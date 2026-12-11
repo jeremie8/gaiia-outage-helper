@@ -72,6 +72,22 @@ Filled in by session 32.
 - Self-review (`/simplify` + `/code-review high --fix`, repeated until clean) became part of the definition of done.
 - Agents now make their one commit. The orchestrator merges and pushes after the human's accept.
 
+### 01 — Monorepo scaffold
+
+- **Prompt file**: `01-scaffold.v1.md`
+- **Date**: 2026-12-11
+- **Branch / worktree**: session/01-scaffold-v1
+- **Outcome**: accepted
+- **One-shot**: yes. Two follow-up prompts in the same session, after the process changed mid-run: one ran the self-review pass, one asked for a single commit made by the agent.
+- **Diff stats**: 42 files changed, +5677 / −0 (5128 lines are `pnpm-lock.yaml`; ~550 hand-written)
+- **Commit**: 3ad39c7 chore: scaffold pnpm monorepo with web, api, core and shared
+- **What it produced**: pnpm workspace with `apps/api` (Fastify, `/api/health`, codegen wiring and the `Ping` operation), `apps/web` (Vite + React + TanStack Query health page), and `@oca/shared` / `@oca/core` loaded from source in dev via a `development` export condition.
+- **What surprised me / lesson**:
+  - The first result was correct but arrived as one large diff, mostly lockfile. That triggered the replan above.
+  - Codegen dropped the `typescript` plugin: with it the generated file was 13.6k lines; `typescript-operations` alone gives 11. `CLAUDE.md`'s Stack section still lists the plugin.
+  - The review pass made an unknown `DATA_SOURCE` value throw instead of silently hitting the live sandbox.
+  - Left open: `@types/node` `^26` vs `engines` `>=22.13`; `@oca/web` can't build alone on a clean clone; TanStack Query's default retries delay the "API unreachable" state by ~7s.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.
