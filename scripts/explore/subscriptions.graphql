@@ -1,0 +1,12 @@
+query Subs($after: String) {
+  billingSubscriptions(first: 100, after: $after) {
+    nodes {
+      id status quantity assignedAt activatedAt suspendedAt unassignedAt unassignAt startsAt expiresAt numberOfRecurrenceDelay
+      customPrice { priceInCents reason } discountedPrice { priceInCents reason } customPercent { percent reason }
+      entity { id }
+      productVersion { id price currency paymentStrategy usageType percentage percentageApplicationType
+        product { name type numberOfRecurrences productCategory { name type } } }
+    }
+    pageInfo { hasNextPage endCursor }
+  }
+}

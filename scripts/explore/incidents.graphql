@@ -1,0 +1,9 @@
+query Incidents {
+  incidents(first: 20) {
+    nodes { id readableId name status severity startedAt resolvedAt estimatedResolvedAt
+      impactedAccounts(first: 10) { nodes { id addition { id } account { id readableId displayName } } pageInfo { hasNextPage endCursor } }
+      impactedNetworkSites(first: 10) { nodes { id } }
+    }
+    pageInfo { hasNextPage endCursor }
+  }
+}

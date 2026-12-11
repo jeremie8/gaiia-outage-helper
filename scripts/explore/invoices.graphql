@@ -1,0 +1,3 @@
+query Inv {
+  invoices(first: 50) { nodes { id fromDate toDate status billingReason createdAt total currency entity { id } } pageInfo { hasNextPage } }
+}

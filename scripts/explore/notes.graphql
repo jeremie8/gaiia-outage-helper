@@ -1,0 +1,3 @@
+query Notes {
+  notes(first: 5) { nodes { id content isPinned createdAt deletedAt creator { id } parentNote { id } } }
+}

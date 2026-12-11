@@ -1,0 +1,7 @@
+query AccountNotes($id: GlobalID!) {
+  account(id: $id) {
+    notes(first: 250, filter: { isDeleted: { equals: false }, isReply: { equals: false } }, orderBy: [{ field: CREATED_AT, direction: DESC }]) {
+      nodes { id content createdAt }
+    }
+  }
+}

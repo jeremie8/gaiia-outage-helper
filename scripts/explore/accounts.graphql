@@ -1,0 +1,10 @@
+query Accts {
+  accounts(first: 100) {
+    nodes { id readableId displayName status { name } activationDate
+      communicationPreferences { smsMessagingEnabled emailMessagingEnabled }
+      primaryContact { email mobilePhone communicationTypeSubscriptions }
+      billingSettings { billingPeriodDay invoiceDay billingCycleEnabled minimumMonthsToBill currency nextInvoiceDate }
+    }
+    pageInfo { hasNextPage endCursor }
+  }
+}
