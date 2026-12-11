@@ -1,6 +1,6 @@
 # Prompting journey
 
-This project is built by coding agents, one prompt per session, one commit per session. The human reviews every diff and commits; agents never commit or push. This file records every prompt version, what happened, and what changed between attempts.
+This project is built by coding agents, one prompt per session. Each session is a project: a lead agent makes small commits on its own branch, the human reviews the branch as a whole, and the orchestrator merges and pushes on "accept". Agents never push or merge. This file records every prompt version, what happened, and what changed between attempts.
 
 ## Prompt file convention
 
@@ -59,7 +59,7 @@ Copy this block for each session run, accepted or rejected. For a rejected attem
 - **Outcome**: accepted | rejected
 - **One-shot**: yes | no (accepted on vK after K-1 rejections)
 - **Diff stats**: N files changed, +X / −Y
-- **Commit**: <hash> <message>   (accepted only, filled after the human commits)
+- **Commits**: <`git log --oneline main..<branch>`>   (accepted only)
 - **What it produced**: <one or two lines>
 - **Rejected because**: <the human's reason, verbatim>   (rejected only)
 - **Changed in the next version**: <what vK+1 adds, removes or clarifies, and why>   (rejected only)

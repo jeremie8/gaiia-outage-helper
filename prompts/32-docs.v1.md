@@ -1,8 +1,8 @@
-# Session 13: README and prompting journal
+# Session 32: README and prompting journal
 
 Outage Credit Assistant POC. Read `CLAUDE.md`, `SPEC.md`, `PLAN.md`, `prompts/README.md`, every file in `prompts/`, and `git log --oneline`.
 
-**Workflow rule:** never run `git commit` or `git push` (no merges, no rebases either). When the work is done and all checks pass, stop and give a short summary of what changed, anything you were unsure about, and a proposed commit message. The human reviews the diff and commits.
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `CLAUDE.md`: one commit, made by you on your branch after the review loop. Never push or merge.
 
 ## Goal
 
@@ -19,7 +19,7 @@ A README a reviewer can follow in five minutes, and a finished prompting journal
    - **Scope & priorities**: core first, then E1 → E2 → E3, and why that order.
    - **What was cut and why**: from SPEC.md out-of-scope plus anything dropped during the build (check `prompts/README.md` and git log; don't invent).
    - **What I would do next**: 5–8 concrete items (e.g. real credit mutation, policy per tenant, open questions still unanswered).
-   - How it was built: one paragraph on the one-prompt-per-session workflow, link to `prompts/README.md`.
+   - How it was built: one paragraph on the one-prompt, one-session, one-commit workflow, link to `prompts/README.md`.
    - Commands table (copy from CLAUDE.md).
 2. `prompts/README.md`: fill the summary table (session, versions tried, one-shot yes/no, lesson) from the journal entries. Keep every entry; only add the table and fix inconsistencies. Write a closing "Lessons" section of 3–6 bullets drawn from the entries, not generic advice.
 3. Check every command in the README actually works (`pnpm dev:mock` starts, `pnpm test` passes). Report anything that doesn't.
@@ -34,4 +34,4 @@ A README a reviewer can follow in five minutes, and a finished prompting journal
 - Every relative link in `README.md` resolves to an existing file.
 - `prompts/README.md` has one table row per session that was run.
 
-Then stop. Summary, uncertainties, proposed commit message (`docs: add readme and finalize prompting journal`). No commit.
+Then stop with `git show --stat HEAD`, what the reviews changed, and uncertainties. Commit message: `docs: add readme and finalize prompting journal`.

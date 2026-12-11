@@ -4,9 +4,15 @@ Outage Credit Assistant: a local full-stack POC on top of the gaiia GraphQL API.
 
 ## Workflow rule (every session)
 
-- **Never run `git commit` or `git push`.** No merges, no rebases, no branch deletion.
+One prompt, one fresh session, one commit. The session runs on its own branch and worktree; the prompt is its only input.
+
+- The change stays around ≤ 300 hand-written lines. Lockfiles, generated code and fixture JSON don't count.
+- You may delegate to subagents: Sonnet by default, Haiku for trivial mechanical work. Read their diffs. It is still one session.
+- You make the session's one commit yourself, on your branch, with the Conventional Commits message the prompt gives. Stage by explicit path, never `git add -A`. No `Co-Authored-By` or any Claude attribution.
+- **Never push, merge, rebase or delete a branch.** The only exception is session 30, whose prompt orders one `git merge`.
 - Work only on the files your session's prompt allows. If you must touch another file, say so in your summary.
-- When done and the definition of done is green, stop and reply with: what changed, anything you were unsure about, and a proposed Conventional Commits message. The human reviews the diff and commits.
+- If the work can't fit in one session, stop without committing and say why: what you tried, what broke, what forces the split.
+- The human reviews your commit. On "accept", the orchestrator merges it into `main` and pushes.
 
 ## Stack
 
@@ -84,6 +90,7 @@ prompts/              session prompts and the prompting journal
 
 1. `pnpm typecheck && pnpm lint && pnpm test && pnpm build` is green. (Before session 01 there is no `package.json`; session 00 is docs only.)
 2. No new warnings you introduced.
-3. `git status` shows only files your session was allowed to touch.
-4. Before stopping, run `/simplify`, then `/code-review high --fix` on your diff against `main` (include untracked files). Re-run step 1. Repeat until the review finds nothing new. List what the reviews changed in your summary.
-5. Stop with a summary, open questions, and a proposed commit message. **No `git commit`, no `git push`.**
+3. Your changes touch only files your session was allowed to touch.
+4. Before committing, run `/simplify`, then `/code-review high --fix` on your changes against `main` (include untracked files). Re-run step 1. Repeat until the review finds nothing new.
+5. Make the one commit. `git status` is clean afterwards.
+6. Stop with `git show --stat HEAD`, what the reviews changed, and uncertainties. **Never push or merge.**
