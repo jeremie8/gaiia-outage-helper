@@ -91,6 +91,6 @@ prompts/              session prompts and the prompting journal
 1. `pnpm typecheck && pnpm lint && pnpm test && pnpm build` is green. (Before session 01 there is no `package.json`; session 00 is docs only.)
 2. No new warnings you introduced.
 3. Your changes touch only files your session was allowed to touch.
-4. Before committing, run `/simplify`, then `/code-review high --fix` on your changes against `main` (include untracked files). Re-run step 1. Repeat until the review finds nothing new.
+4. Before committing, run `/self-review`. It reviews your changes against `main`, including untracked files, in a fresh subagent and fixes the findings. Re-run step 1 after its fixes. List what it fixed, rejected and deferred in your summary.
 5. Make the one commit. `git status` is clean afterwards.
 6. Stop with `git show --stat HEAD`, what the reviews changed, and uncertainties. **Never push or merge.**
