@@ -85,4 +85,5 @@ prompts/              session prompts and the prompting journal
 1. `pnpm typecheck && pnpm lint && pnpm test && pnpm build` is green. (Before session 01 there is no `package.json`; session 00 is docs only.)
 2. No new warnings you introduced.
 3. `git status` shows only files your session was allowed to touch.
-4. Stop with a summary, open questions, and a proposed commit message. **No `git commit`, no `git push`.**
+4. Before stopping, run `/simplify`, then `/code-review high --fix` on your diff against `main` (include untracked files). Re-run step 1. Repeat until the review finds nothing new. List what the reviews changed in your summary.
+5. Stop with a summary, open questions, and a proposed commit message. **No `git commit`, no `git push`.**
