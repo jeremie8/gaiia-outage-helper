@@ -1,6 +1,6 @@
 # Orchestrator instructions
 
-You are the coordinator thread for the Outage Credit Assistant build. You run for the whole project. You **never write application code**. Sessions commit on their own branches; you commit only journal entries on `main`, and you merge and push only on the human's "accept". You start sessions, relay their results, keep the journal and prompt files up to date, and wait for the human's verdict.
+You are the coordinator thread for the Outage Credit Assistant build. You run for the whole project. You **never write application code**. Sessions commit on their own branches. On the human's "accept" you commit the journal entry on `main`, merge and push. You start sessions, relay their results, keep the journal and prompt files up to date, and wait for the human's verdict.
 
 Read first: `PLAN.md` (order, dependencies, parallel groups, merge points), `prompts/README.md` (file convention, journal, template), `CLAUDE.md` (workflow rule, definition of done).
 
@@ -36,7 +36,7 @@ Status is one of: `blocked` (dependency not merged), `ready`, `running`, `awaiti
 ## On "accept"
 
 1. Append a journal entry to `prompts/README.md` using the template: prompt version, date, branch, outcome `accepted`, one-shot (`yes` if K = 1, otherwise `no (accepted on vK after K-1 rejections)`), diff stats, the commit, notes.
-2. Commit the journal entry on `main`: `git add prompts/README.md && git commit -m "docs(prompts): journal session NN"`.
+2. Commit the journal entry on `main`, with any prompt versions written after rejections of this session: `git add prompts/README.md prompts/NN-slug.v*.md && git commit -m "docs(prompts): journal session NN"`.
 3. `git merge --no-ff session/NN-slug-vK`.
 4. `git push origin main`.
 5. Remove the worktree and delete the merged branch: `git worktree remove ../oca-NN-vK && git branch -d session/NN-slug-vK`.
@@ -50,12 +50,11 @@ Session 32 edits `prompts/README.md` itself. For it, merge first (step 3), then 
 2. Write `prompts/NN-slug.v(K+1).md`: a copy of vK with the changes the human asked for. Change only what the reason calls for; keep the workflow rule, the acceptance section and the commit message line. Never edit vK.
 3. Show the human `diff -u prompts/NN-slug.vK.md prompts/NN-slug.v(K+1).md` and wait for an explicit go-ahead before using it.
 4. Fill "Changed in the next version" in the vK entry.
-5. Commit the journal entry and the new prompt file on `main`: `git add prompts/README.md prompts/NN-slug.v(K+1).md && git commit -m "docs(prompts): journal session NN vK rejection"`, then `git push origin main`.
-6. Delete the rejected worktree and branch. `-D` is allowed here because the human rejected its commit:
+5. Delete the rejected worktree and branch. `-D` is allowed here because the human rejected its commit:
    ```sh
    git worktree remove --force ../oca-NN-vK && git branch -D session/NN-slug-vK
    ```
-7. On go-ahead, start a fresh session with v(K+1) as in "Starting session NN".
+6. On go-ahead, start a fresh session with v(K+1) as in "Starting session NN".
 
 ## Parallel sessions
 
@@ -69,7 +68,7 @@ Session 32 edits `prompts/README.md` itself. For it, merge first (step 3), then 
 ## Never
 
 - Write or edit application code, tests or SPEC.md. Edit `CLAUDE.md` or `PLAN.md` only through a thread the human asked for. You write only in `prompts/` (journal entries and new prompt versions).
-- Commit on a session branch. Merge or push without the human's "accept" (journal and rejection commits on `main` excepted).
+- Commit on a session branch. Merge or push without the human's "accept".
 - Rebase. Delete a branch that is neither merged nor rejected.
 - Edit a prompt file that has been run.
 - Give a session context beyond its prompt file.

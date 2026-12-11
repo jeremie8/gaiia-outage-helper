@@ -1,10 +1,10 @@
 # Prompting journey
 
-This project is built by coding agents, one prompt per session. Each session is a project: a lead agent makes small commits on its own branch, the human reviews the branch as a whole, and the orchestrator merges and pushes on "accept". Agents never push or merge. This file records every prompt version, what happened, and what changed between attempts.
+This project is built by coding agents: one prompt, one fresh session, one commit. The session's agent makes that commit on its own branch. The human reviews it, and on "accept" the orchestrator merges it into `main` and pushes. Agents never push or merge. This file records every prompt version, what happened, and what changed between attempts.
 
 ## Prompt file convention
 
-- Every session prompt is a file: `prompts/NN-slug.vK.md` (`NN` = session number from `PLAN.md`, `K` = version, starting at 1). Parallel sessions use a letter suffix: `11a-`, `11b-`, `11c-`.
+- Every session prompt is a file: `prompts/NN-slug.vK.md` (`NN` = session number from `PLAN.md`, `K` = version, starting at 1). Parallel sessions use a letter suffix: `29a-`, `29b-`, `29c-`.
 - **A prompt that was run is never edited in place.** If its result is rejected, the next attempt is a new file `NN-slug.v(K+1).md`; the old file stays as the record.
 - The latest version of a session is the highest `K`. `PLAN.md` embeds v1 of each prompt; later versions live only here in `prompts/`.
 - Exception: session 00's prompt was given as `00-discovery-and-plan.md` with no suffix. It counts as v1. A rerun would be `00-discovery-and-plan.v2.md`.
@@ -12,7 +12,7 @@ This project is built by coding agents, one prompt per session. Each session is 
 
 ## Summary
 
-Filled in by session 13.
+Filled in by session 32.
 
 | Session | Versions tried | One-shot? | Lesson |
 |---|---|---|---|
@@ -46,6 +46,32 @@ Filled in by session 13.
   - the test-data prefix was renamed from `[JD-POC]` to `[JV-POC]`, including in this session's own brief.
 - **Notes**: no sandbox data was created. `.env` in this worktree is a symlink to the main checkout's `.env` (git-ignored).
 
+## Replan (2026-12-11)
+
+- Session 01's first result was one large diff, mostly `pnpm-lock.yaml`, but still too big to review comfortably.
+- The plan was re-split so every session yields one commit of about ≤ 300 hand-written lines (lockfiles, generated code and fixture JSON don't count). None of the replaced prompts had run. Old → new:
+
+  | Old | New |
+  |---|---|
+  | 02 shared types | 02 domain + policy, 03 contracts + core stubs |
+  | 03 credit engine | 04 rules, 05 compute, 06 explanations, 07 note + CSV builders |
+  | 04 gaiia client | 08 client, 09 mappers + live data source, 10 mock data source |
+  | 05 seed + fixtures | 11 incident A, 12 customers, 13 incident B + `--resolve`, 14 fixtures + note check |
+  | 06 read API | 15 app factory + policy, 16 incident routes |
+  | 07 approval API | 17 note writer, 18 approval endpoint |
+  | 08 web review | 19 incident list, 20 review state, 21 review table |
+  | 09 web approval | 22 approve + download, 23 approval results |
+  | 10 extension seams | 27 API seams, 28 web seams |
+  | 11a E1 runs | 24 run deltas, 26 run store + routes, 29a runs UI + SQLite switch-on |
+  | 11b E2 notices | 25 notice drafts, 29b notices panel |
+  | 11c E3 policy editor | 29c policy editor |
+  | 12 merge extensions | 30 merge (only on conflict), 31 integration pass |
+  | 13 docs | 32 docs |
+
+- E1 and E2 were too big for one parallel session each, so their pure logic and storage (24–26) moved before the seams. E1, E2 and E3 still run as three parallel sessions from one commit.
+- Self-review (`/simplify` + `/code-review high --fix`, repeated until clean) became part of the definition of done.
+- Agents now make their one commit. The orchestrator merges and pushes after the human's accept.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.
@@ -59,7 +85,7 @@ Copy this block for each session run, accepted or rejected. For a rejected attem
 - **Outcome**: accepted | rejected
 - **One-shot**: yes | no (accepted on vK after K-1 rejections)
 - **Diff stats**: N files changed, +X / −Y
-- **Commits**: <`git log --oneline main..<branch>`>   (accepted only)
+- **Commit**: <`git log --oneline main..<branch>`, exactly one line>   (accepted only)
 - **What it produced**: <one or two lines>
 - **Rejected because**: <the human's reason, verbatim>   (rejected only)
 - **Changed in the next version**: <what vK+1 adds, removes or clarifies, and why>   (rejected only)
