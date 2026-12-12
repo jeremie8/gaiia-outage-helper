@@ -88,6 +88,25 @@ Filled in by session 32.
   - The review pass made an unknown `DATA_SOURCE` value throw instead of silently hitting the live sandbox.
   - Left open: `@types/node` `^26` vs `engines` `>=22.13`; `@oca/web` can't build alone on a clean clone; TanStack Query's default retries delay the "API unreachable" state by ~7s.
 
+### 02 — Shared domain and policy schemas
+
+- **Prompt file**: `02-shared-domain-policy.v1.md`
+- **Date**: 2026-12-12
+- **Branch / worktree**: session/02-shared-domain-policy-v1
+- **Outcome**: accepted
+- **One-shot**: no. One follow-up prompt in the same session after the human's review: unknown gaiia enum strings must fall back (`'UNKNOWN'`, or `'OTHER'` for product category) instead of failing the parse. Cheaper than a full v2 rerun for a contained change.
+- **Diff stats**: 5 files changed, +539 / −0 (~185 code, ~352 tests)
+- **Commit**: c9c911c feat(shared): add domain and policy schemas
+- **What it produced**: Zod schemas and types for `Incident`, `Account`, `Subscription`, `IncidentContext`; `CreditPolicy`, a frozen `DEFAULT_POLICY`, `CreditPolicyOverride` and `mergePolicy`.
+- **What surprised me / lesson**:
+  - v1 rejected unknown enum values, so any new gaiia value would have broken the incident parse. The prompt didn't say how to treat API drift. Later prompts that touch external data should say it.
+  - The commit went over the line budget mostly through tests, which led to excluding test files from the budget (fca57f2).
+  - Empty `creditable*` lists stay allowed (human's decision).
+  - Left open for the engine (04–05) and mapper (09) sessions:
+    - every unknown currency becomes `'UNKNOWN'`, so two different unknown currencies would share one total; keep the raw value or refuse to sum them;
+    - the default `excludedStatuses: ['PENDING']` doesn't exclude `'UNKNOWN'`, so a subscription with an unrecognised status is credited;
+    - cross-field checks (orphan subscriptions, `resolvedAt` before `startedAt`) are the mapper's job.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.
