@@ -6,7 +6,7 @@ Outage Credit Assistant: a local full-stack POC on top of the gaiia GraphQL API.
 
 One prompt, one fresh session, one commit. The session runs on its own branch and worktree; the prompt is its only input.
 
-- The change stays around ≤ 300 hand-written lines. Lockfiles, generated code and fixture JSON don't count.
+- The change stays around ≤ 300 hand-written lines. Lockfiles, generated code, fixture JSON and test files (`*.test.ts`, `*.test.tsx`) don't count.
 - You may delegate to subagents: Sonnet by default, Haiku for trivial mechanical work. Read their diffs. It is still one session.
 - You make the session's one commit yourself, on your branch, with the Conventional Commits message the prompt gives. Stage by explicit path, never `git add -A`. No `Co-Authored-By` or any Claude attribution.
 - **Never push, merge, rebase or delete a branch.** The only exception is session 30, whose prompt orders one `git merge`.
