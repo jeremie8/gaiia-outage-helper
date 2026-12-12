@@ -225,7 +225,7 @@ Outage Credit Assistant POC. Read `CLAUDE.md`, then `SPEC.md` ("Architecture in 
 ## Do
 
 1. `packages/shared/src/credit.ts` — result types:
-   - `ExplanationStep` (discriminated union: `price`, `outageWindow`, `serviceOverlap`, `rounding`, `billingPeriod`, `proration`, `cap`, `notCredited` with a `reason` code enum).
+   - `ExplanationStep` (discriminated union: `price`, `outageWindow`, `serviceOverlap`, `rounding`, `billingPeriod`, `proration`, `cap`, `notCredited` with a `reason` code enum). The enum includes `unknownStatus` and `unknownCurrency` for a subscription status or currency the shared schemas mapped to `'UNKNOWN'`.
    - `CreditLine { subscriptionId, accountId, productName, currency, monthlyPriceCents, affectedHours, creditedDays, periodDays, creditCents, credited: boolean, reason, steps: ExplanationStep[], warnings: "customPercentIgnored"[], previouslyCreditedCents?: number, deltaCents?: number }` (the last two are filled by E1 later; keep them optional).
    - `AccountCredit { accountId, lines, totalCents, currency }`, `CreditResult { incidentId, policy, accounts, totalsByCurrency, computedForWindow { startedAt, endedAt, provisional } }`.
 2. `packages/shared/src/dto.ts` — API contracts:
@@ -284,9 +284,9 @@ The pure helpers `computeCredits` will assemble next session: outage window and 
    - `window.ts`: outage window (`resolvedAt`, or `now` passed in when null, flagged provisional), service interval (start `activatedAt`; end = earliest of `unassignedAt` and, when status is `SUSPENDED`, `suspendedAt`), overlap in hours.
    - `period.ts`: billing period containing a date for a given `billingPeriodDay`, including day 29–31 clamping and the `null` fallback from policy (`calendarMonth` or `fixed30Days`).
    - `price.ts`: effective monthly price (first non-null of custom, discounted, product version price) × `quantity`; reports whether `customPercent` is set.
-   - `eligibility.ts`: payment strategy, product type, category type and status rules from the policy, returning the reason code of the first failing rule.
+   - `eligibility.ts`: payment strategy, product type, category type and status rules from the policy, returning the reason code of the first failing rule. A subscription with status `'UNKNOWN'` or `productVersion.currency` `'UNKNOWN'` is never eligible, whatever the policy says: it fails with `unknownStatus` or `unknownCurrency` so a human sees it as a `notCredited` step. Two different unknown currencies would otherwise be summed into one `'UNKNOWN'` total, and an unrecognised status must not pay out silently. An `'OTHER'` category (the shared fallback) follows the normal `creditableCategoryTypes` rule.
 2. Times are UTC epoch milliseconds inside core; money is integer cents.
-3. Tests (vitest), table-driven where possible: billing period day 31 in February, leap year, `noBillingPeriodFallback: "fixed30Days"`, `billingPeriodDay` null; `quantity` 2; custom price beating discounted price; discounted beating list; suspended before and during the outage; cancelled before; pending; activated after; each eligibility rule on and off.
+3. Tests (vitest), table-driven where possible: billing period day 31 in February, leap year, `noBillingPeriodFallback: "fixed30Days"`, `billingPeriodDay` null; `quantity` 2; custom price beating discounted price; discounted beating list; suspended before and during the outage; cancelled before; pending; activated after; each eligibility rule on and off; status `'UNKNOWN'` and currency `'UNKNOWN'` not credited even under a policy that allows everything; category `'OTHER'` credited or not per `creditableCategoryTypes`.
 4. Add `vitest --coverage` config for core only (add the coverage provider as a core dev dependency if missing). Coverage of `packages/core/src/credits` ≥ 95% lines.
 
 ## Files you may touch
@@ -338,7 +338,8 @@ Implement `computeCredits(context, policy, now)` in `@oca/core`. Pure, no I/O, n
 4. Replace the `computeCredits` stub in `packages/core/src/index.ts`.
 5. Tests (vitest), table-driven where possible:
    - every worked example in SPEC.md (1–13 and the account-level table) as its own named test with the exact expected cents;
-   - boundaries: 3h59m vs 4h00m of affected time (incident long, subscription activated late), 24h00m vs 24h01m, a raw amount that is already a whole cent (no extra cent added), outage crossing the period boundary, incident with `resolvedAt` null (provisional, uses `now`), `customPercent` set (ignored + warning), multiple currencies.
+   - boundaries: 3h59m vs 4h00m of affected time (incident long, subscription activated late), 24h00m vs 24h01m, a raw amount that is already a whole cent (no extra cent added), outage crossing the period boundary, incident with `resolvedAt` null (provisional, uses `now`), `customPercent` set (ignored + warning), multiple currencies;
+   - a context with an `'UNKNOWN'` currency line: the line is not credited and `totalsByCurrency` has no `'UNKNOWN'` key.
 6. Keep coverage of `packages/core/src/credits` ≥ 95% lines.
 
 ## Files you may touch
@@ -531,7 +532,7 @@ Map gaiia responses to `@oca/shared` domain types and read them through a `DataS
 
 ## Do
 
-1. `apps/api/src/gaiia/mappers.ts`: generated types → `@oca/shared` domain types. Parse the result through the shared Zod schemas (no `as` casts).
+1. `apps/api/src/gaiia/mappers.ts`: generated types → `@oca/shared` domain types. Parse the result through the shared Zod schemas (no `as` casts). Unknown enum strings must not fail the mapper; they go through the schemas' `'UNKNOWN'` / `'OTHER'` fallback. The mapper also does the cross-field checks the schemas don't: a subscription whose account isn't in the incident's accounts, `resolvedAt` before `startedAt`, status `RESOLVED` with no `resolvedAt`. Decide per case whether to drop the record or fail with an error that names the record and the problem; list the decisions in your summary.
 2. `apps/api/src/datasource/types.ts`:
    ```ts
    interface DataSource {
@@ -542,7 +543,7 @@ Map gaiia responses to `@oca/shared` domain types and read them through a `DataS
    }
    ```
 3. `apps/api/src/datasource/live.ts`: implements it with the client. `getIncidentContext` fetches the incident, all impacted accounts (paginated), then each account's subscriptions; limit concurrency to 4. An unknown incident throws an error with code `INCIDENT_NOT_FOUND`.
-4. Tests with a fake client (no network): mapper of a realistic `AccountForCredit` response (use values shaped like the sandbox: Super 500 5799 USD, a Router, a DISCOUNT); `getIncidentContext` paginates impacted accounts and never runs more than 4 account fetches at once; unknown incident; notes list and create.
+4. Tests with a fake client (no network): mapper of a realistic `AccountForCredit` response (use values shaped like the sandbox: Super 500 5799 USD, a Router, a DISCOUNT); an unknown enum string maps to the fallback; each cross-field check (dropped or failing, as decided); `getIncidentContext` paginates impacted accounts and never runs more than 4 account fetches at once; unknown incident; notes list and create.
 
 ## Files you may touch
 

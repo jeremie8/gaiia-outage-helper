@@ -109,8 +109,26 @@ describe('accountSchema', () => {
     ]);
   });
 
-  it('rejects an empty contact email at its path', () => {
-    const input = { ...account, primaryContact: { ...account.primaryContact, email: '' } };
+  it('parses an omitted contact email to null', () => {
+    const contact: Record<string, unknown> = { ...account.primaryContact };
+    delete contact.email;
+    expect(
+      accountSchema.parse({ ...account, primaryContact: contact }).primaryContact.email,
+    ).toBeNull();
+  });
+
+  it('trims a contact email', () => {
+    const input = { ...account, primaryContact: { ...account.primaryContact, email: ' a@b.co ' } };
+    expect(accountSchema.parse(input).primaryContact.email).toBe('a@b.co');
+  });
+
+  it.each([null, '', '   '])('parses a missing contact email (%o) to null', (email) => {
+    const input = { ...account, primaryContact: { ...account.primaryContact, email } };
+    expect(accountSchema.parse(input).primaryContact.email).toBeNull();
+  });
+
+  it('rejects a non-string contact email at its path', () => {
+    const input = { ...account, primaryContact: { ...account.primaryContact, email: 42 } };
     expect(firstIssuePath(accountSchema, input)).toEqual(['primaryContact', 'email']);
   });
 

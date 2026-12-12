@@ -10,7 +10,7 @@ Map gaiia responses to `@oca/shared` domain types and read them through a `DataS
 
 ## Do
 
-1. `apps/api/src/gaiia/mappers.ts`: generated types → `@oca/shared` domain types. Parse the result through the shared Zod schemas (no `as` casts).
+1. `apps/api/src/gaiia/mappers.ts`: generated types → `@oca/shared` domain types. Parse the result through the shared Zod schemas (no `as` casts). Unknown enum strings must not fail the mapper; they go through the schemas' `'UNKNOWN'` / `'OTHER'` fallback. The mapper also does the cross-field checks the schemas don't: a subscription whose account isn't in the incident's accounts, `resolvedAt` before `startedAt`, status `RESOLVED` with no `resolvedAt`. Decide per case whether to drop the record or fail with an error that names the record and the problem; list the decisions in your summary.
 2. `apps/api/src/datasource/types.ts`:
    ```ts
    interface DataSource {
@@ -21,7 +21,7 @@ Map gaiia responses to `@oca/shared` domain types and read them through a `DataS
    }
    ```
 3. `apps/api/src/datasource/live.ts`: implements it with the client. `getIncidentContext` fetches the incident, all impacted accounts (paginated), then each account's subscriptions; limit concurrency to 4. An unknown incident throws an error with code `INCIDENT_NOT_FOUND`.
-4. Tests with a fake client (no network): mapper of a realistic `AccountForCredit` response (use values shaped like the sandbox: Super 500 5799 USD, a Router, a DISCOUNT); `getIncidentContext` paginates impacted accounts and never runs more than 4 account fetches at once; unknown incident; notes list and create.
+4. Tests with a fake client (no network): mapper of a realistic `AccountForCredit` response (use values shaped like the sandbox: Super 500 5799 USD, a Router, a DISCOUNT); an unknown enum string maps to the fallback; each cross-field check (dropped or failing, as decided); `getIncidentContext` paginates impacted accounts and never runs more than 4 account fetches at once; unknown incident; notes list and create.
 
 ## Files you may touch
 

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+export const idSchema = z.string().min(1);
 export const isoDateTimeSchema = z.iso.datetime({ offset: true });
 export const centsSchema = z.number().int().nonnegative();
 
@@ -11,10 +12,8 @@ function withFallback<Value extends string>(known: z.ZodType<Value>, fallback: N
   });
 }
 
-export const currencySchema = withFallback(
-  z.enum(['CAD', 'USD', 'ARS', 'COP', 'BMD', 'GBP', 'EUR', 'UNKNOWN']),
-  'UNKNOWN',
-);
+export const currencyEnum = z.enum(['CAD', 'USD', 'ARS', 'COP', 'BMD', 'GBP', 'EUR', 'UNKNOWN']);
+export const currencySchema = withFallback(currencyEnum, 'UNKNOWN');
 export type Currency = z.infer<typeof currencySchema>;
 
 export const incidentStatusSchema = withFallback(
@@ -63,7 +62,7 @@ export const productCategoryTypeSchema = withFallback(productCategoryTypeEnum, '
 export type ProductCategoryType = z.infer<typeof productCategoryTypeSchema>;
 
 export const incidentSchema = z.object({
-  id: z.string().min(1),
+  id: idSchema,
   readableId: z.number().int(),
   name: z.string(),
   status: incidentStatusSchema,
@@ -71,12 +70,12 @@ export const incidentSchema = z.object({
   startedAt: isoDateTimeSchema,
   resolvedAt: isoDateTimeSchema.nullable(),
   estimatedResolvedAt: isoDateTimeSchema.nullable(),
-  impactedAccountIds: z.array(z.string().min(1)),
+  impactedAccountIds: z.array(idSchema),
 });
 export type Incident = z.infer<typeof incidentSchema>;
 
 export const accountSchema = z.object({
-  id: z.string().min(1),
+  id: idSchema,
   readableId: z.number().int(),
   displayName: z.string(),
   billingPeriodDay: z.number().int().min(1).max(31).nullable(),
@@ -86,7 +85,10 @@ export const accountSchema = z.object({
     sms: z.boolean(),
   }),
   primaryContact: z.object({
-    email: z.string().min(1),
+    email: z
+      .string()
+      .nullish()
+      .transform((email) => email?.trim() || null),
     mobilePhone: z.string().nullable(),
     communicationTypeSubscriptions: z.array(z.string()),
   }),
@@ -94,8 +96,8 @@ export const accountSchema = z.object({
 export type Account = z.infer<typeof accountSchema>;
 
 export const subscriptionSchema = z.object({
-  id: z.string().min(1),
-  accountId: z.string().min(1),
+  id: idSchema,
+  accountId: idSchema,
   status: subscriptionStatusSchema,
   quantity: z.number().int().nonnegative(),
   activatedAt: isoDateTimeSchema.nullable(),
@@ -105,7 +107,7 @@ export const subscriptionSchema = z.object({
   discountedPriceCents: centsSchema.nullable(),
   customPercent: z.number().nullable(),
   productVersion: z.object({
-    id: z.string().min(1),
+    id: idSchema,
     priceCents: centsSchema,
     currency: currencySchema,
     paymentStrategy: paymentStrategySchema,

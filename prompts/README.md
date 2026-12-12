@@ -107,6 +107,24 @@ Filled in by session 32.
     - the default `excludedStatuses: ['PENDING']` doesn't exclude `'UNKNOWN'`, so a subscription with an unrecognised status is credited;
     - cross-field checks (orphan subscriptions, `resolvedAt` before `startedAt`) are the mapper's job.
 
+### 03 — Credit result, API contracts and core contract
+
+- **Prompt file**: `03-shared-contracts.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/03-shared-contracts-v1
+- **Outcome**: accepted
+- **One-shot**: no. One follow-up prompt in the same session after the human's review: `AccountCredit` gets `totalsByCurrency` (an account can have lines in several currencies), and `primaryContact.email` becomes nullable so a missing email doesn't fail the incident parse.
+- **Diff stats**: 11 files changed, +776 / −15 (~290 code, the rest tests and lockfile)
+- **Commit**: feat(shared): add credit result and api contract types
+- **What it produced**: `credit.ts` (explanation steps, `CreditLine`, `AccountCredit`, `CreditResult`), `dto.ts` (every API contract, E1/E2 types, API error schemas), and `@oca/core`'s function contract as stubs.
+- **Process changes folded into this commit**:
+  - prompts 03, 04, 05 and 09 (and their `PLAN.md` copies) now say how to handle gaiia enum values that fell back to `'UNKNOWN'`: never credited automatically, never in a currency total, and the mapper does cross-field checks;
+  - `ORCHESTRATOR.md`: `main` stays linear. Accept fast-forwards, then folds the journal and pending process edits into the session's commit. No merge commits, no separate docs commits.
+- **What surprised me / lesson**:
+  - The self-review read the later prompts and caught that `priorRuns` must hold full runs, not summaries, for session 28's delta logic. Reading downstream prompts is worth asking for in contract sessions.
+  - The prompt didn't allow `pnpm-lock.yaml`, but linking `@oca/core` to `@oca/shared` needed it. Allowed files should include the lockfile whenever a session may add a dependency.
+  - Left for later: totals vs. line sums are checked in session 05's tests, not the schema; `CreditLine` has refines, so a Zod 4 `.extend()` on it fails; SMS bodies are capped at 160 characters.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.

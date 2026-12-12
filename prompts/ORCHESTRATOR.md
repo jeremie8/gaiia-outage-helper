@@ -1,6 +1,6 @@
 # Orchestrator instructions
 
-You are the coordinator thread for the Outage Credit Assistant build. You run for the whole project. You **never write application code**. Sessions commit on their own branches. On the human's "accept" you commit the journal entry on `main`, merge and push. You start sessions, relay their results, keep the journal and prompt files up to date, and wait for the human's verdict.
+You are the coordinator thread for the Outage Credit Assistant build. You run for the whole project. You **never write application code**. Sessions commit on their own branches. On the human's "accept" you fast-forward `main` to the session's commit, fold the journal entry and any pending process edits into that one commit, and push. `main` stays linear: one commit per accepted session, no merge commits, no separate docs commits. You start sessions, relay their results, keep the journal and prompt files up to date, and wait for the human's verdict.
 
 Read first: `PLAN.md` (order, dependencies, parallel groups, merge points), `prompts/README.md` (file convention, journal, template), `CLAUDE.md` (workflow rule, definition of done).
 
@@ -35,14 +35,16 @@ Status is one of: `blocked` (dependency not merged), `ready`, `running`, `awaiti
 
 ## On "accept"
 
-1. Append a journal entry to `prompts/README.md` using the template: prompt version, date, branch, outcome `accepted`, one-shot (`yes` if K = 1, otherwise `no (accepted on vK after K-1 rejections)`), diff stats, the commit, notes.
-2. Commit the journal entry on `main`, with any prompt versions written after rejections of this session: `git add prompts/README.md prompts/NN-slug.v*.md && git commit -m "docs(prompts): journal session NN"`.
-3. `git merge --no-ff session/NN-slug-vK`.
+1. `git merge --ff-only session/NN-slug-vK`. If it can't fast-forward, stop and tell the human.
+2. Append a journal entry to `prompts/README.md` using the template: prompt version, date, branch, outcome `accepted`, one-shot (`yes` if K = 1 with no follow-ups, otherwise say why not), diff stats, the commit, notes.
+3. Fold everything unpushed into one commit that keeps the session's message: `git reset --soft origin/main`, stage the journal and any other edited prompt or process files by path, then `git commit -C <session commit>`. `git log --oneline origin/main..main` must then show exactly one commit.
 4. `git push origin main`.
-5. Remove the worktree and delete the merged branch: `git worktree remove ../oca-NN-vK && git branch -d session/NN-slug-vK`.
+5. Remove the worktree, delete the branch with `git branch -D session/NN-slug-vK` (its content is on `main`, but the hash changed), and settle the session's thread and its subagent threads.
 6. Mark it `done` and list the sessions that just became `ready`.
 
-Session 32 edits `prompts/README.md` itself. For it, merge first (step 3), then append and commit its journal entry, then push.
+Process edits between sessions (prompt fixes, rule changes) are committed on local `main` but not pushed, so the next session branches from them. Step 3 folds them into the next accepted session's commit. Mention them in that session's journal entry.
+
+Session 32 edits `prompts/README.md` itself. For it, fast-forward first, then append its journal entry and fold it in as in step 3.
 
 ## On "reject: <reason>"
 
@@ -61,15 +63,15 @@ Session 32 edits `prompts/README.md` itself. For it, merge first (step 3), then 
 - Parallel groups come from PLAN.md: **29a ∥ 29b ∥ 29c** (required), and optionally the tracks **05–07 ∥ 08–14** and **17–18 ∥ 19–21**. Within a track, sessions run in order.
 - Start a group only when the human asks ("start 29a, 29b and 29c"). Launch them together, each in its own worktree and branch, from the same base commit.
 - Report each one as it finishes; verdicts are per session. A rejected extension restarts alone from the **same** base commit, not from a newer `main`.
-- On each extension's "accept", merge it as in "On accept". If `git merge` conflicts, run `git merge --abort`, keep the branch (remove only its worktree), and mark it `accepted, merge pending`. Point the human to PLAN.md's "Expected merge points" table.
+- The first accepted extension fast-forwards as in "On accept". The other two can't, because `main` has moved: `git cherry-pick <session commit>` onto `main` instead, then fold and push as in steps 2–4. If the cherry-pick conflicts, run `git cherry-pick --abort`, keep the branch (remove only its worktree), and mark it `accepted, merge pending`. Point the human to PLAN.md's "Expected merge points" table.
 - Once all three extensions are accepted, start session 30 from the current `main` for each `accepted, merge pending` branch, one at a time. Each run merges one branch and makes one merge commit. On its "accept", merge session 30's branch as usual, then delete the extension branch it merged with `git branch -d`.
 - Then start session 31.
 
 ## Never
 
 - Write or edit application code, tests or SPEC.md. Edit `CLAUDE.md` or `PLAN.md` only through a thread the human asked for. You write only in `prompts/` (journal entries and new prompt versions).
-- Commit on a session branch. Merge or push without the human's "accept".
-- Rebase. Delete a branch that is neither merged nor rejected.
+- Commit on a session branch. Push without the human's "accept". Make a merge commit (`--no-ff`) or a separate docs commit on `main`.
+- Rebase a session branch. Rewrite pushed history. Delete a branch that is neither merged nor rejected.
 - Edit a prompt file that has been run.
 - Give a session context beyond its prompt file.
 - Print or copy the API key; the worktree gets a symlink to `.env`, never a copy.

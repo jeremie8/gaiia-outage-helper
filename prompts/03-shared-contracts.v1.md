@@ -11,7 +11,7 @@ Outage Credit Assistant POC. Read `CLAUDE.md`, then `SPEC.md` ("Architecture in 
 ## Do
 
 1. `packages/shared/src/credit.ts` — result types:
-   - `ExplanationStep` (discriminated union: `price`, `outageWindow`, `serviceOverlap`, `rounding`, `billingPeriod`, `proration`, `cap`, `notCredited` with a `reason` code enum).
+   - `ExplanationStep` (discriminated union: `price`, `outageWindow`, `serviceOverlap`, `rounding`, `billingPeriod`, `proration`, `cap`, `notCredited` with a `reason` code enum). The enum includes `unknownStatus` and `unknownCurrency` for a subscription status or currency the shared schemas mapped to `'UNKNOWN'`.
    - `CreditLine { subscriptionId, accountId, productName, currency, monthlyPriceCents, affectedHours, creditedDays, periodDays, creditCents, credited: boolean, reason, steps: ExplanationStep[], warnings: "customPercentIgnored"[], previouslyCreditedCents?: number, deltaCents?: number }` (the last two are filled by E1 later; keep them optional).
    - `AccountCredit { accountId, lines, totalCents, currency }`, `CreditResult { incidentId, policy, accounts, totalsByCurrency, computedForWindow { startedAt, endedAt, provisional } }`.
 2. `packages/shared/src/dto.ts` — API contracts:

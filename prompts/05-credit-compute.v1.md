@@ -16,7 +16,8 @@ Implement `computeCredits(context, policy, now)` in `@oca/core`. Pure, no I/O, n
 4. Replace the `computeCredits` stub in `packages/core/src/index.ts`.
 5. Tests (vitest), table-driven where possible:
    - every worked example in SPEC.md (1–13 and the account-level table) as its own named test with the exact expected cents;
-   - boundaries: 3h59m vs 4h00m of affected time (incident long, subscription activated late), 24h00m vs 24h01m, a raw amount that is already a whole cent (no extra cent added), outage crossing the period boundary, incident with `resolvedAt` null (provisional, uses `now`), `customPercent` set (ignored + warning), multiple currencies.
+   - boundaries: 3h59m vs 4h00m of affected time (incident long, subscription activated late), 24h00m vs 24h01m, a raw amount that is already a whole cent (no extra cent added), outage crossing the period boundary, incident with `resolvedAt` null (provisional, uses `now`), `customPercent` set (ignored + warning), multiple currencies;
+   - a context with an `'UNKNOWN'` currency line: the line is not credited and `totalsByCurrency` has no `'UNKNOWN'` key.
 6. Keep coverage of `packages/core/src/credits` ≥ 95% lines.
 
 ## Files you may touch
