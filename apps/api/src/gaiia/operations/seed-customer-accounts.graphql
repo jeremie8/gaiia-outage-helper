@@ -17,6 +17,8 @@ query SeedCustomerAccounts(
           id
           name
           status
+          assignedAt
+          activatedAt
         }
         pageInfo {
           hasNextPage

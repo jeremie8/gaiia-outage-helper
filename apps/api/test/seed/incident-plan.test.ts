@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  accountsToImpact,
+  findIncidentByName,
   planIncident,
   type ExistingIncident,
   type IncidentSeed,
@@ -57,5 +59,37 @@ describe('planIncident', () => {
     expect(() => planIncident(seed, [existing(), existing({ id: 'incident_b' })])).toThrow(
       /Found 2 incidents/,
     );
+  });
+});
+
+describe('findIncidentByName', () => {
+  const name = '[JV-POC] Seeded customers outage';
+
+  it('finds the incident with the exact name', () => {
+    const b = { id: 'incident_b', name };
+    expect(findIncidentByName(name, [{ id: 'other', name: `${name} 2` }, b])).toBe(b);
+  });
+
+  it('returns nothing when not seeded yet', () => {
+    expect(findIncidentByName(name, [{ id: 'other', name: `${name} 2` }])).toBeUndefined();
+  });
+
+  it('refuses to pick between duplicates', () => {
+    expect(() =>
+      findIncidentByName(name, [
+        { id: 'b1', name },
+        { id: 'b2', name },
+      ]),
+    ).toThrow(/b1, b2/);
+  });
+});
+
+describe('accountsToImpact', () => {
+  it('returns seeded accounts not yet impacted, once each', () => {
+    expect(accountsToImpact(['a1', 'a2', 'a3', 'a2'], new Set(['a1']))).toEqual(['a2', 'a3']);
+  });
+
+  it('returns nothing when every seeded account is impacted', () => {
+    expect(accountsToImpact(['a1', 'a2'], new Set(['a1', 'a2', 'other']))).toEqual([]);
   });
 });

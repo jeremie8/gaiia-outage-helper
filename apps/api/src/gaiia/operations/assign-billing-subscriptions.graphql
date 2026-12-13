@@ -4,6 +4,8 @@ mutation AssignBillingSubscriptions($input: AssignBillingSubscriptionsMutationIn
       id
       name
       status
+      assignedAt
+      activatedAt
     }
     errors {
       code

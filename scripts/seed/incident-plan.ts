@@ -29,13 +29,27 @@ function sameInstant(a: string | null, b: string | null): boolean {
   return Date.parse(a) === Date.parse(b);
 }
 
-export function planIncident(seed: IncidentSeed, incidents: ExistingIncident[]): IncidentPlan {
-  const matches = incidents.filter((incident) => incident.name === seed.name);
+export function findIncidentByName<T extends Pick<ExistingIncident, 'id' | 'name'>>(
+  name: string,
+  incidents: readonly T[],
+): T | undefined {
+  const matches = incidents.filter((incident) => incident.name === name);
   if (matches.length > 1) {
     const ids = matches.map((incident) => incident.id).join(', ');
-    throw new Error(`Found ${matches.length} incidents named "${seed.name}" (${ids}); keep one.`);
+    throw new Error(`Found ${matches.length} incidents named "${name}" (${ids}); keep one.`);
   }
-  const [existing] = matches;
+  return matches[0];
+}
+
+export function accountsToImpact(
+  accountIds: readonly string[],
+  impacted: ReadonlySet<string>,
+): string[] {
+  return [...new Set(accountIds)].filter((id) => !impacted.has(id));
+}
+
+export function planIncident(seed: IncidentSeed, incidents: ExistingIncident[]): IncidentPlan {
+  const existing = findIncidentByName(seed.name, incidents);
   if (!existing) return { action: 'create' };
   const upToDate =
     existing.status === seed.status &&

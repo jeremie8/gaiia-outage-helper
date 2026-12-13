@@ -21,6 +21,7 @@ import {
   type Preferences,
   type ProbeResult,
 } from './customer-plan.js';
+import type { LineStart } from './incident-b-plan.js';
 import { throwOnErrors, type SeedLogger } from './incident-a.js';
 
 const EMAIL_PREFIX = 'jv-poc-seed-';
@@ -42,6 +43,8 @@ export interface CustomersSummary {
   subscriptionsExisting: number;
   skipped: string[];
   billingCycleProbe: ProbeResult;
+  accountIds: string[];
+  lineStarts: LineStart[];
 }
 
 function accountInput(seed: CustomerSeed): CreateAccountInput {
@@ -119,6 +122,8 @@ export async function seedCustomers(
     subscriptionsExisting: 0,
     skipped: [],
     billingCycleProbe: 'not run',
+    accountIds: [],
+    lineStarts: [],
   };
 
   for (const seed of CUSTOMER_SEEDS) {
@@ -142,7 +147,7 @@ export async function seedCustomers(
 
     const accountPlan = planAccount(seed, accounts);
     let accountId: string;
-    let subscriptions: ExistingSubscription[] = [];
+    let subscriptions: (ExistingSubscription & LineStart)[] = [];
     if (accountPlan.action === 'existing') {
       accountId = accountPlan.account.id;
       subscriptions = accountPlan.account.billingSubscriptions.nodes;
@@ -187,6 +192,12 @@ export async function seedCustomers(
       for (const s of assigned) log(`  ${s.name}: assigned ${s.status} (${s.id})`);
     }
     if (seed === PROBE_SEED) summary.billingCycleProbe = probeResult(subscriptions);
+    summary.accountIds.push(accountId);
+    summary.lineStarts.push(
+      ...subscriptions
+        .filter((s) => s.status !== 'CANCELLED' && seed.lines.some((l) => l.name === s.name))
+        .map(({ assignedAt, activatedAt }) => ({ assignedAt, activatedAt })),
+    );
   }
   return summary;
 }

@@ -6,9 +6,11 @@ import {
   ListIncidentsDocument,
   SeedCandidateAccountsDocument,
   UpdateIncidentDocument,
+  type CreateIncidentInput,
+  type UpdateIncidentInput,
 } from '../../apps/api/src/gaiia/generated/graphql.js';
 import { MAX_PAGE_SIZE, paginate } from '../../apps/api/src/gaiia/paginate.js';
-import { planIncident, type IncidentSeed } from './incident-plan.js';
+import { accountsToImpact, planIncident, type IncidentSeed } from './incident-plan.js';
 import { SEED_PREFIX, selectAccounts, type CandidateAccount } from './select-accounts.js';
 
 const INCIDENT_A: IncidentSeed = {
@@ -41,7 +43,7 @@ export function throwOnErrors(
   }
 }
 
-async function findIncidents(client: GaiiaClient, name: string) {
+export async function findIncidents(client: GaiiaClient, name: string) {
   return paginate(
     async ({ first, after }) =>
       (
@@ -53,6 +55,32 @@ async function findIncidents(client: GaiiaClient, name: string) {
       ).incidents,
     { maxPageSize: MAX_PAGE_SIZE.default },
   );
+}
+
+export async function createIncident(client: GaiiaClient, input: CreateIncidentInput) {
+  const { createIncident: result } = await client.request(CreateIncidentDocument, { input });
+  throwOnErrors('createIncident', result.errors);
+  if (!result.incident) throw new Error('createIncident returned no incident');
+  return result.incident.id;
+}
+
+export async function updateIncident(client: GaiiaClient, input: UpdateIncidentInput) {
+  const { updateIncident: result } = await client.request(UpdateIncidentDocument, { input });
+  throwOnErrors('updateIncident', result.errors);
+}
+
+export async function addImpactedAccounts(
+  client: GaiiaClient,
+  incidentId: string,
+  accountIds: string[],
+) {
+  if (!accountIds.length) return 0;
+  const { addImpactedAccountsToIncident: result } = await client.request(
+    AddImpactedAccountsDocument,
+    { input: { incidentId, accountIds } },
+  );
+  throwOnErrors('addImpactedAccountsToIncident', result.errors);
+  return result.numberOfNewlyAddedAccounts ?? accountIds.length;
 }
 
 async function upsertIncident(client: GaiiaClient, seed: IncidentSeed) {
@@ -67,19 +95,13 @@ async function upsertIncident(client: GaiiaClient, seed: IncidentSeed) {
     resolvedAt: seed.resolvedAt,
   };
   if (plan.action === 'create') {
-    const { createIncident } = await client.request(CreateIncidentDocument, { input: fields });
-    throwOnErrors('createIncident', createIncident.errors);
-    if (!createIncident.incident) throw new Error('createIncident returned no incident');
-    return { id: createIncident.incident.id, outcome: 'created' as const };
+    return { id: await createIncident(client, fields), outcome: 'created' as const };
   }
-  const { updateIncident } = await client.request(UpdateIncidentDocument, {
-    input: { id: plan.id, ...fields },
-  });
-  throwOnErrors('updateIncident', updateIncident.errors);
+  await updateIncident(client, { id: plan.id, ...fields });
   return { id: plan.id, outcome: 'updated' as const };
 }
 
-async function fetchImpactedAccountIds(client: GaiiaClient, incidentId: string) {
+export async function fetchImpactedAccountIds(client: GaiiaClient, incidentId: string) {
   const rows = await paginate(
     async ({ first, after }) =>
       (await client.request(IncidentWithImpactedAccountsDocument, { id: incidentId, first, after }))
@@ -142,15 +164,13 @@ export async function seedIncidentA(
     throw new Error(`Only ${selected.length} accounts selected; need ${MIN_ACCOUNTS}`);
   }
 
-  const toAdd = selected.map((s) => s.account.id).filter((id) => !impacted.has(id));
-  let addedAccounts = 0;
-  if (toAdd.length) {
-    const { addImpactedAccountsToIncident: result } = await client.request(
-      AddImpactedAccountsDocument,
-      { input: { incidentId: incident.id, accountIds: toAdd } },
-    );
-    throwOnErrors('addImpactedAccountsToIncident', result.errors);
-    addedAccounts = result.numberOfNewlyAddedAccounts ?? toAdd.length;
-  }
+  const addedAccounts = await addImpactedAccounts(
+    client,
+    incident.id,
+    accountsToImpact(
+      selected.map((s) => s.account.id),
+      impacted,
+    ),
+  );
   return { incidentId: incident.id, incident: incident.outcome, addedAccounts };
 }

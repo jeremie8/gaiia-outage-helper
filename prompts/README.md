@@ -253,6 +253,20 @@ Filled in by session 32.
   - Live `createAccount` needs `languagePreference`, which introspection hides, so the session patched `docs/schema.graphql` outside its allowed files. Also undocumented: US addresses need a `county`, accounts need the `Facilities Location` custom field.
   - Over budget (~440 lines); the review found no part worth cutting.
 
+### 13 — Seed incident B and `--resolve`
+
+- **Prompt file**: `13-seed-incident-b.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/13-seed-incident-b-v1
+- **Outcome**: accepted (by the coordinator, under the human's hand-off through session 14)
+- **One-shot**: yes
+- **Diff stats**: 11 files changed, +324 / −35
+- **Commit**: feat(seed): seed incident b with a resolve flag
+- **What it produced**: `[JV-POC] Seeded customers outage` (`incident_dnxZhFJF2qwmdtaZrdYrAH`, `ONGOING`, started 2026-12-13T15:03:56Z) on both seed accounts, and `pnpm seed --resolve` (resolves only when ongoing and ≥ 4h old). Incident A/B helpers were de-duplicated.
+- **What surprised me / lesson**:
+  - The prompt derived B's start from `activatedAt`, which session 12's failed probe left null on every line. The session fell back to `assignedAt` − 2h, which matches SPEC Decision 13. A prompt written before a probe should say what to do on each probe outcome.
+  - B credits $0 until the billing cycle can be enabled on the seed accounts.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.
