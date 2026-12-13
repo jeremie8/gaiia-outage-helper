@@ -48,7 +48,7 @@ export async function findIncidents(client: GaiiaClient, name: string) {
   return paginate(
     async ({ first, after }) =>
       (
-        await client.request(ListIncidentsDocument, {
+        await client.requestUncheckedForSeed(ListIncidentsDocument, {
           first,
           after,
           filters: { name: { equals: name }, isArchived: { equals: false } },
@@ -59,14 +59,18 @@ export async function findIncidents(client: GaiiaClient, name: string) {
 }
 
 export async function createIncident(client: GaiiaClient, input: CreateIncidentInput) {
-  const { createIncident: result } = await client.request(CreateIncidentDocument, { input });
+  const { createIncident: result } = await client.requestUncheckedForSeed(CreateIncidentDocument, {
+    input,
+  });
   throwOnErrors('createIncident', result.errors);
   if (!result.incident) throw new Error('createIncident returned no incident');
   return result.incident.id;
 }
 
 export async function updateIncident(client: GaiiaClient, input: UpdateIncidentInput) {
-  const { updateIncident: result } = await client.request(UpdateIncidentDocument, { input });
+  const { updateIncident: result } = await client.requestUncheckedForSeed(UpdateIncidentDocument, {
+    input,
+  });
   throwOnErrors('updateIncident', result.errors);
 }
 
@@ -76,7 +80,7 @@ export async function addImpactedAccounts(
   accountIds: string[],
 ) {
   if (!accountIds.length) return 0;
-  const { addImpactedAccountsToIncident: result } = await client.request(
+  const { addImpactedAccountsToIncident: result } = await client.requestUncheckedForSeed(
     AddImpactedAccountsDocument,
     { input: { incidentId, accountIds } },
   );
@@ -105,8 +109,13 @@ async function upsertIncident(client: GaiiaClient, seed: IncidentSeed) {
 export async function fetchImpactedAccountIds(client: GaiiaClient, incidentId: string) {
   const rows = await paginate(
     async ({ first, after }) =>
-      (await client.request(IncidentWithImpactedAccountsDocument, { id: incidentId, first, after }))
-        .incident.impactedAccounts,
+      (
+        await client.requestUncheckedForSeed(IncidentWithImpactedAccountsDocument, {
+          id: incidentId,
+          first,
+          after,
+        })
+      ).incident.impactedAccounts,
     { maxPageSize: MAX_PAGE_SIZE.default },
   );
   return new Set(rows.map((row) => row.account.id));
@@ -116,7 +125,7 @@ export async function fetchCandidateAccounts(client: GaiiaClient): Promise<Candi
   const nodes = await paginate(
     async ({ first, after }) =>
       (
-        await client.request(SeedCandidateAccountsDocument, {
+        await client.requestUncheckedForSeed(SeedCandidateAccountsDocument, {
           first,
           after,
           subscriptionsFirst: SUBSCRIPTIONS_PER_ACCOUNT,

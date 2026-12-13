@@ -41,7 +41,16 @@ describe('paginate', () => {
 
     const incidents = await paginate(
       async (page) => {
-        const data = await client.request(ListIncidentsDocument, page);
+        const data = await client.request(
+          ListIncidentsDocument,
+          page,
+          z.object({
+            incidents: z.object({
+              nodes: z.array(z.object({ id: z.string() })),
+              pageInfo: z.object({ hasNextPage: z.boolean(), endCursor: z.string().nullable() }),
+            }),
+          }),
+        );
         return data.incidents;
       },
       { maxPageSize: MAX_PAGE_SIZE.default },

@@ -27,7 +27,12 @@ export interface GaiiaClientOptions {
 }
 
 export interface GaiiaClient {
-  request<TResult, TVariables extends Record<string, unknown>>(
+  request<TResult, TVariables extends Record<string, unknown>, TOutput>(
+    document: TypedDocumentNode<TResult, TVariables>,
+    variables: TVariables,
+    schema: z.ZodType<TOutput>,
+  ): Promise<TOutput>;
+  requestUncheckedForSeed<TResult, TVariables extends Record<string, unknown>>(
     document: TypedDocumentNode<TResult, TVariables>,
     variables: TVariables,
   ): Promise<TResult>;
@@ -108,27 +113,35 @@ export function createGaiiaClient({
     return parsed.data.data;
   }
 
+  async function requestData<TResult, TVariables extends Record<string, unknown>>(
+    document: TypedDocumentNode<TResult, TVariables>,
+    variables: TVariables,
+  ): Promise<unknown> {
+    const body = JSON.stringify({ query: print(document), variables });
+    try {
+      return await send(body);
+    } catch (error) {
+      // Assumes a RATE_LIMITED call never ran, so mutations are retried too (unverified).
+      if (!(error instanceof GaiiaError) || error.code !== 'RATE_LIMITED') throw error;
+      const waitMs =
+        error.retryAt === undefined
+          ? MAX_RATE_LIMIT_WAIT_MS
+          : Math.min(Math.max(error.retryAt - Date.now(), 0), MAX_RATE_LIMIT_WAIT_MS);
+      await new Promise((resolve) => setTimeout(resolve, waitMs));
+      return send(body);
+    }
+  }
+
   return {
-    async request<TResult, TVariables extends Record<string, unknown>>(
-      document: TypedDocumentNode<TResult, TVariables>,
-      variables: TVariables,
-    ) {
-      const body = JSON.stringify({ query: print(document), variables });
-      let data: unknown;
-      try {
-        data = await send(body);
-      } catch (error) {
-        // Assumes a RATE_LIMITED call never ran, so mutations are retried too (unverified).
-        if (!(error instanceof GaiiaError) || error.code !== 'RATE_LIMITED') throw error;
-        const waitMs =
-          error.retryAt === undefined
-            ? MAX_RATE_LIMIT_WAIT_MS
-            : Math.min(Math.max(error.retryAt - Date.now(), 0), MAX_RATE_LIMIT_WAIT_MS);
-        await new Promise((resolve) => setTimeout(resolve, waitMs));
-        data = await send(body);
+    async request(document, variables, schema) {
+      const result = schema.safeParse(await requestData(document, variables));
+      if (!result.success) {
+        throw new GaiiaError('INVALID_RESPONSE', 'gaiia returned invalid data', 200);
       }
-      // Unchecked: codegen types are trusted here; mappers validate the values.
-      return z.custom<TResult>().parse(data);
+      return result.data;
+    },
+    async requestUncheckedForSeed(document, variables) {
+      return (await requestData(document, variables)) as never;
     },
   };
 }

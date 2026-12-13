@@ -16,6 +16,7 @@ import type {
   AccountNotesQuery,
   IncidentWithImpactedAccountsQuery,
 } from './generated/graphql.js';
+import { accountPageSchema, incidentHeaderSchema, subscriptionWireSchema } from './schemas.js';
 import { DataSourceError } from '../datasource/types.js';
 
 export type GaiiaIncident = Omit<IncidentWithImpactedAccountsQuery['incident'], 'impactedAccounts'>;
@@ -33,7 +34,10 @@ function parseRecord<T>(schema: z.ZodType<T>, input: unknown, record: string): T
   return result.data;
 }
 
-export function mapIncident(raw: GaiiaIncident, impactedAccountIds: string[]): Incident {
+export function mapIncident(
+  raw: z.infer<typeof incidentHeaderSchema>,
+  impactedAccountIds: string[],
+): Incident {
   const record = `incident ${raw.id}`;
   const incident = parseRecord(
     incidentSchema,
@@ -70,7 +74,7 @@ export function toIncidentSummary(incident: Incident): IncidentSummary {
   );
 }
 
-export function mapAccount(raw: GaiiaAccount): Account {
+export function mapAccount(raw: z.infer<typeof accountPageSchema>): Account {
   return parseRecord(
     accountSchema,
     {
@@ -93,7 +97,10 @@ export function mapAccount(raw: GaiiaAccount): Account {
   );
 }
 
-export function mapSubscription(raw: GaiiaSubscription, accountId: string): Subscription {
+export function mapSubscription(
+  raw: z.infer<typeof subscriptionWireSchema>,
+  accountId: string,
+): Subscription {
   const version = raw.productVersion;
   return parseRecord(
     subscriptionSchema,

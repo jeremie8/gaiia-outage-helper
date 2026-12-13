@@ -14,9 +14,17 @@ import {
   assembleIncidentContext,
   mapNote,
   mapSubscription,
-  type GaiiaAccount,
-  type GaiiaIncident,
 } from '../gaiia/mappers.js';
+import {
+  accountNotesSchema,
+  accountPageSchema,
+  accountResponseSchema,
+  createNoteSchema,
+  incidentResponseSchema,
+  incidentRowSchema,
+  listIncidentsSchema,
+  subscriptionWireSchema,
+} from '../gaiia/schemas.js';
 import { MAX_PAGE_SIZE, paginate } from '../gaiia/paginate.js';
 import { incidentSummarySchema } from '@oca/shared';
 import { z } from 'zod';
@@ -60,16 +68,20 @@ export function createLiveDataSource({
   async function fetchIncident(
     incidentId: string,
   ): Promise<{ incident: Incident; unreadable: number }> {
-    const headers: GaiiaIncident[] = [];
+    const headers: z.infer<typeof incidentResponseSchema>['incident'][] = [];
     let impacted;
     try {
       impacted = await paginate(
         async ({ first, after }) => {
-          const { incident } = await client.request(IncidentWithImpactedAccountsDocument, {
-            id: incidentId,
-            first,
-            after,
-          });
+          const { incident } = await client.request(
+            IncidentWithImpactedAccountsDocument,
+            {
+              id: incidentId,
+              first,
+              after,
+            },
+            incidentResponseSchema,
+          );
           headers.push(incident);
           return incident.impactedAccounts;
         },
@@ -96,31 +108,31 @@ export function createLiveDataSource({
   async function fetchAccount(
     accountId: string,
   ): Promise<{ account: Account; subscriptions: Subscription[] }> {
-    const headers: GaiiaAccount[] = [];
+    const headers: z.infer<typeof accountPageSchema>[] = [];
     const rawSubscriptions = await paginate(
       async ({ first, after }) => {
-        const { account } = await client.request(AccountForCreditDocument, {
-          id: accountId,
-          first,
-          after,
-        });
-        if (!account) {
+        const { account } = await client.request(
+          AccountForCreditDocument,
+          {
+            id: accountId,
+            first,
+            after,
+          },
+          accountResponseSchema,
+        );
+        if (account === null) {
           throw new DataSourceError('ACCOUNT_NOT_FOUND', `account ${accountId} not found`);
         }
-        const connection = z
-          .object({
-            nodes: z.array(z.unknown()),
-            pageInfo: z.object({ hasNextPage: z.boolean(), endCursor: z.string().nullable() }),
-          })
-          .safeParse(account.billingSubscriptions);
+        const parsed = accountPageSchema.safeParse(account);
         if (
-          !connection.success ||
-          (connection.data.pageInfo.hasNextPage &&
-            (!connection.data.pageInfo.endCursor || connection.data.pageInfo.endCursor === after))
+          !parsed.success ||
+          (parsed.data.billingSubscriptions.pageInfo.hasNextPage &&
+            (!parsed.data.billingSubscriptions.pageInfo.endCursor ||
+              parsed.data.billingSubscriptions.pageInfo.endCursor === after))
         )
-          throw invalidData(`account ${accountId}`, 'invalid subscription connection');
-        headers.push(account);
-        return account.billingSubscriptions;
+          throw invalidData(`account ${accountId}`, 'invalid account or subscription connection');
+        headers.push(parsed.data);
+        return parsed.data.billingSubscriptions;
       },
       { maxPageSize: MAX_PAGE_SIZE.billingSubscriptions },
     );
@@ -129,7 +141,11 @@ export function createLiveDataSource({
     try {
       return {
         account: mapAccount(header),
-        subscriptions: rawSubscriptions.map((raw) => mapSubscription(raw, accountId)),
+        subscriptions: rawSubscriptions.map((raw) => {
+          const parsed = subscriptionWireSchema.safeParse(raw);
+          if (!parsed.success) throw invalidData(`account ${accountId}`, 'malformed subscription');
+          return mapSubscription(parsed.data, accountId);
+        }),
       };
     } catch (error) {
       if (error instanceof TypeError)
@@ -142,16 +158,18 @@ export function createLiveDataSource({
     async listIncidents() {
       const rows = await paginate(
         async ({ first, after }) =>
-          (await client.request(ListIncidentsDocument, { first, after })).incidents,
+          (await client.request(ListIncidentsDocument, { first, after }, listIncidentsSchema))
+            .incidents,
         { maxPageSize: MAX_PAGE_SIZE.default },
       );
       return rows.flatMap((row) => {
         try {
-          const incident = mapIncident(row, []);
+          const parsed = incidentRowSchema.parse(row);
+          const incident = mapIncident(parsed, []);
           return [
             incidentSummarySchema.parse({
               ...incident,
-              impactedAccountCount: row.impactedAccounts.totalCount,
+              impactedAccountCount: parsed.impactedAccounts.totalCount,
             }),
           ];
         } catch {
@@ -173,7 +191,8 @@ export function createLiveDataSource({
             if (
               (error instanceof DataSourceError &&
                 (error.code === 'ACCOUNT_NOT_FOUND' || error.code === 'INVALID_DATA')) ||
-              (error instanceof GaiiaError && error.code === 'ACCOUNT_NOT_FOUND')
+              (error instanceof GaiiaError &&
+                (error.code === 'ACCOUNT_NOT_FOUND' || error.code === 'INVALID_RESPONSE'))
             )
               return null;
             throw error;
@@ -203,11 +222,15 @@ export function createLiveDataSource({
     async listAccountNotes(accountId) {
       const notes = await paginate(
         async ({ first, after }) => {
-          const { account } = await client.request(AccountNotesDocument, {
-            id: accountId,
-            first,
-            after,
-          });
+          const { account } = await client.request(
+            AccountNotesDocument,
+            {
+              id: accountId,
+              first,
+              after,
+            },
+            accountNotesSchema,
+          );
           if (!account) {
             throw new DataSourceError('ACCOUNT_NOT_FOUND', `account ${accountId} not found`);
           }
@@ -219,9 +242,13 @@ export function createLiveDataSource({
     },
 
     async createAccountNote(accountId, html) {
-      const { createNote } = await client.request(CreateNoteDocument, {
-        input: { linkedEntityId: accountId, linkedEntityType: 'ACCOUNT', content: html },
-      });
+      const { createNote } = await client.request(
+        CreateNoteDocument,
+        {
+          input: { linkedEntityId: accountId, linkedEntityType: 'ACCOUNT', content: html },
+        },
+        createNoteSchema,
+      );
       if (!createNote.note) {
         throw invalidData(`note on account ${accountId}`, 'createNote returned no note');
       }

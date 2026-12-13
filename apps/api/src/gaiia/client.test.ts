@@ -39,6 +39,13 @@ async function catchError(promise: Promise<unknown>): Promise<GaiiaError> {
   return error;
 }
 
+const schema = z.object({
+  incidents: z.object({
+    nodes: z.array(z.unknown()),
+    pageInfo: z.object({ hasNextPage: z.boolean(), endCursor: z.string().nullable() }),
+  }),
+});
+
 const vars = { first: 250, after: null };
 
 describe('createGaiiaClient', () => {
@@ -54,7 +61,7 @@ describe('createGaiiaClient', () => {
     const fetch = fakeFetch(jsonResponse(incidentsPage));
     const client = createGaiiaClient({ apiKey: API_KEY, endpoint: ENDPOINT, fetch });
 
-    const data = await client.request(ListIncidentsDocument, vars);
+    const data = await client.request(ListIncidentsDocument, vars, schema);
 
     expect(data).toEqual(incidentsPage.data);
     const [url, init] = fetch.mock.calls[0] ?? [];
@@ -68,11 +75,27 @@ describe('createGaiiaClient', () => {
     expect(body.query).toContain('query ListIncidents');
   });
 
+  it('rejects missing fields without exposing the response', async () => {
+    const fetch = fakeFetch(jsonResponse({ data: { incidents: { nodes: [], secret: API_KEY } } }));
+    const client = createGaiiaClient({ apiKey: API_KEY, fetch });
+    const error = await catchError(client.request(ListIncidentsDocument, vars, schema));
+    expect(error.code).toBe('INVALID_RESPONSE');
+    expect(error.message).not.toContain(API_KEY);
+  });
+
+  it('accepts extra fields', async () => {
+    const fetch = fakeFetch(jsonResponse({ data: { ...incidentsPage.data, extra: 'new' } }));
+    const client = createGaiiaClient({ apiKey: API_KEY, fetch });
+    await expect(client.request(ListIncidentsDocument, vars, schema)).resolves.toEqual(
+      incidentsPage.data,
+    );
+  });
+
   it('waits until retryAt then retries once after RATE_LIMITED', async () => {
     const fetch = fakeFetch(rateLimited('2026-12-13T12:00:05.000Z'), jsonResponse(incidentsPage));
     const client = createGaiiaClient({ apiKey: API_KEY, endpoint: ENDPOINT, fetch });
 
-    const pending = client.request(ListIncidentsDocument, vars);
+    const pending = client.request(ListIncidentsDocument, vars, schema);
     await vi.advanceTimersByTimeAsync(4_999);
     expect(fetch).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(1);
@@ -85,7 +108,7 @@ describe('createGaiiaClient', () => {
     const fetch = fakeFetch(rateLimited(Date.now() + 10 * 60_000), jsonResponse(incidentsPage));
     const client = createGaiiaClient({ apiKey: API_KEY, endpoint: ENDPOINT, fetch });
 
-    const pending = client.request(ListIncidentsDocument, vars);
+    const pending = client.request(ListIncidentsDocument, vars, schema);
     await vi.advanceTimersByTimeAsync(MAX_RATE_LIMIT_WAIT_MS);
 
     await expect(pending).resolves.toEqual(incidentsPage.data);
@@ -98,7 +121,7 @@ describe('createGaiiaClient', () => {
     );
     const client = createGaiiaClient({ apiKey: API_KEY, endpoint: ENDPOINT, fetch });
 
-    const pending = client.request(ListIncidentsDocument, vars);
+    const pending = client.request(ListIncidentsDocument, vars, schema);
     await vi.advanceTimersByTimeAsync(MAX_RATE_LIMIT_WAIT_MS - 1);
     expect(fetch).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(1);
@@ -114,7 +137,7 @@ describe('createGaiiaClient', () => {
     const fetch = fakeFetch(limited, jsonResponse(incidentsPage));
     const client = createGaiiaClient({ apiKey: API_KEY, endpoint: ENDPOINT, fetch });
 
-    const pending = client.request(ListIncidentsDocument, vars);
+    const pending = client.request(ListIncidentsDocument, vars, schema);
     await vi.advanceTimersByTimeAsync(2_000);
 
     await expect(pending).resolves.toEqual(incidentsPage.data);
@@ -124,7 +147,7 @@ describe('createGaiiaClient', () => {
     const fetch = fakeFetch(rateLimited(Date.now() / 1000 + 3), jsonResponse(incidentsPage));
     const client = createGaiiaClient({ apiKey: API_KEY, endpoint: ENDPOINT, fetch });
 
-    const pending = client.request(ListIncidentsDocument, vars);
+    const pending = client.request(ListIncidentsDocument, vars, schema);
     await vi.advanceTimersByTimeAsync(2_999);
     expect(fetch).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(1);
@@ -150,7 +173,7 @@ describe('createGaiiaClient', () => {
     );
     const client = createGaiiaClient({ apiKey: API_KEY, endpoint: ENDPOINT, fetch });
 
-    const pending = client.request(ListIncidentsDocument, vars);
+    const pending = client.request(ListIncidentsDocument, vars, schema);
     await vi.advanceTimersByTimeAsync(0);
 
     await expect(pending).resolves.toEqual(incidentsPage.data);
@@ -161,7 +184,7 @@ describe('createGaiiaClient', () => {
     const fetch = fakeFetch(rateLimited(retryAt), rateLimited(retryAt));
     const client = createGaiiaClient({ apiKey: API_KEY, endpoint: ENDPOINT, fetch });
 
-    const pending = catchError(client.request(ListIncidentsDocument, vars));
+    const pending = catchError(client.request(ListIncidentsDocument, vars, schema));
     await vi.advanceTimersByTimeAsync(1_000);
     const error = await pending;
 
@@ -185,7 +208,7 @@ describe('createGaiiaClient', () => {
     );
     const client = createGaiiaClient({ apiKey: API_KEY, endpoint: ENDPOINT, fetch });
 
-    const error = await catchError(client.request(ListIncidentsDocument, { first: 251 }));
+    const error = await catchError(client.request(ListIncidentsDocument, { first: 251 }, schema));
 
     expect(error).toMatchObject({
       code: 'EXCESSIVE_PAGINATION',
@@ -204,7 +227,7 @@ describe('createGaiiaClient', () => {
     );
     const client = createGaiiaClient({ apiKey: API_KEY, endpoint: ENDPOINT, fetch });
 
-    const error = await catchError(client.request(ListIncidentsDocument, vars));
+    const error = await catchError(client.request(ListIncidentsDocument, vars, schema));
 
     expect(error).toMatchObject({ code: 'INCIDENT_NOT_FOUND', httpStatus: 200 });
   });
@@ -213,7 +236,7 @@ describe('createGaiiaClient', () => {
     const fetch = fakeFetch(new Response('<html>Bad Gateway</html>', { status: 502 }));
     const client = createGaiiaClient({ apiKey: API_KEY, endpoint: ENDPOINT, fetch });
 
-    const error = await catchError(client.request(ListIncidentsDocument, vars));
+    const error = await catchError(client.request(ListIncidentsDocument, vars, schema));
 
     expect(error).toMatchObject({ code: 'HTTP_ERROR', httpStatus: 502 });
   });
@@ -222,7 +245,7 @@ describe('createGaiiaClient', () => {
     const fetch = fakeFetch(new Response('Bad Gateway', { status: 502 }));
     const client = createGaiiaClient({ apiKey: API_KEY, endpoint: ENDPOINT, fetch });
 
-    await catchError(client.request(ListIncidentsDocument, vars));
+    await catchError(client.request(ListIncidentsDocument, vars, schema));
 
     expect(fetch).toHaveBeenCalledTimes(1);
   });
@@ -233,7 +256,7 @@ describe('createGaiiaClient', () => {
       .mockRejectedValueOnce(new TypeError(`fetch failed ${API_KEY}`));
     const client = createGaiiaClient({ apiKey: API_KEY, endpoint: ENDPOINT, fetch });
 
-    const error = await catchError(client.request(ListIncidentsDocument, vars));
+    const error = await catchError(client.request(ListIncidentsDocument, vars, schema));
 
     expect(error).toMatchObject({ code: 'NETWORK_ERROR', httpStatus: 0 });
     expect(error.message).not.toContain(API_KEY);
@@ -248,7 +271,7 @@ describe('createGaiiaClient', () => {
       fetch: fakeFetch(broken),
     });
 
-    const error = await catchError(client.request(ListIncidentsDocument, vars));
+    const error = await catchError(client.request(ListIncidentsDocument, vars, schema));
 
     expect(error.code).toBe('NETWORK_ERROR');
     expect(error.message).not.toContain(API_KEY);
@@ -258,7 +281,7 @@ describe('createGaiiaClient', () => {
     const fetch = fakeFetch(jsonResponse({}));
     const client = createGaiiaClient({ apiKey: API_KEY, endpoint: ENDPOINT, fetch });
 
-    const error = await catchError(client.request(ListIncidentsDocument, vars));
+    const error = await catchError(client.request(ListIncidentsDocument, vars, schema));
 
     expect(error.code).toBe('INVALID_RESPONSE');
   });
@@ -281,7 +304,7 @@ describe('createGaiiaClient', () => {
         endpoint: ENDPOINT,
         fetch: fakeFetch(response()),
       });
-      const error = await catchError(client.request(ListIncidentsDocument, vars));
+      const error = await catchError(client.request(ListIncidentsDocument, vars, schema));
       expect(error.message).not.toContain(API_KEY);
       expect(String(error)).not.toContain(API_KEY);
       expect(JSON.stringify(error)).not.toContain(API_KEY);

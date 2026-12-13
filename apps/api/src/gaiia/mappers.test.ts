@@ -1,6 +1,5 @@
 import type { Account, IncidentContext, Subscription } from '@oca/shared';
 import { describe, expect, it } from 'vitest';
-import { z } from 'zod';
 import { DataSourceError } from '../datasource/types.js';
 import {
   mapAccount,
@@ -108,7 +107,7 @@ const incidentNode: GaiiaIncident = {
 
 // Simulates gaiia sending a value the codegen types don't allow, like a new enum member.
 function fromWire<T>(value: unknown): T {
-  return z.custom<T>().parse(value);
+  return value as T;
 }
 
 describe('mapAccount and mapSubscription', () => {

@@ -183,6 +183,53 @@ describe('getIncidentContext', () => {
     expect(context.warnings).toHaveLength(1);
   });
 
+  it('omits an account with a missing response field and warns', async () => {
+    const { dataSource } = fakeGaiia({
+      IncidentWithImpactedAccounts: () => incident('incident_a', ['bad', 'good']),
+      AccountForCredit: ({ id }) => (id === 'bad' ? { data: {} } : account(String(id), [])),
+    });
+    const context = await dataSource.getIncidentContext('incident_a');
+    expect(context.accounts.map((item) => item.id)).toEqual(['good']);
+    expect(context.warnings).toMatchObject([{ code: 'IMPACTED_ACCOUNT_UNREADABLE' }]);
+  });
+
+  it('omits an account with a malformed payload and warns', async () => {
+    const { dataSource } = fakeGaiia({
+      IncidentWithImpactedAccounts: () => incident('incident_a', ['bad', 'good']),
+      AccountForCredit: ({ id }) =>
+        id === 'bad' ? { data: { account: 'invalid' } } : account(String(id), []),
+    });
+    const context = await dataSource.getIncidentContext('incident_a');
+    expect(context.accounts.map((item) => item.id)).toEqual(['good']);
+    expect(context.warnings).toMatchObject([{ code: 'IMPACTED_ACCOUNT_UNREADABLE' }]);
+  });
+
+  it('omits an account with a malformed subscription and warns', async () => {
+    const bad = account('bad', ['sub_bad']);
+    const node = bad.data.account.billingSubscriptions.nodes[0];
+    if (!node) throw new Error('missing test subscription');
+    const { dataSource } = fakeGaiia({
+      IncidentWithImpactedAccounts: () => incident('incident_a', ['bad', 'good']),
+      AccountForCredit: ({ id }) =>
+        id === 'bad'
+          ? {
+              data: {
+                account: {
+                  ...bad.data.account,
+                  billingSubscriptions: {
+                    ...bad.data.account.billingSubscriptions,
+                    nodes: [{ ...node, productVersion: null }],
+                  },
+                },
+              },
+            }
+          : account(String(id), []),
+    });
+    const context = await dataSource.getIncidentContext('incident_a');
+    expect(context.accounts.map((item) => item.id)).toEqual(['good']);
+    expect(context.warnings).toMatchObject([{ code: 'IMPACTED_ACCOUNT_UNREADABLE' }]);
+  });
+
   it('throws INCIDENT_NOT_FOUND for an unknown incident', async () => {
     const { dataSource } = fakeGaiia({ IncidentWithImpactedAccounts: () => notFound });
     const error = await dataSource.getIncidentContext('incident_nope').catch((e: unknown) => e);

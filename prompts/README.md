@@ -651,6 +651,19 @@ Filled in by session 32.
 - **What surprised me / lesson**:
   - Seams built before the parallel group keep each extension inside folders it owns; this session was small and had no review findings.
 
+### 23m — Parse gaiia responses instead of casting them
+
+- **Prompt file**: `23m-gaiia-client-parse.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/23m-gaiia-client-parse-v1
+- **Outcome**: accepted (partial by design)
+- **One-shot**: no (stopped once after only reading; a follow-up told it to implement and allowed a split)
+- **Diff stats**: 12 files changed, +316 / −99
+- **Commit**: fix(api): parse gaiia responses instead of casting them
+- **What it produced**: `request` takes a schema; the live data source validates each response and each account separately (a malformed account is dropped with a warning). The seed scripts call a clearly named `requestUncheckedForSeed` for now; giving them schemas is a known follow-up (dev tooling only, not on the app path).
+- **What surprised me / lesson**:
+  - Twice in a row Codex ended a session after reading the code, without trying, when the change crossed many files. An explicit "nothing is blocking you; here is the approach and an allowed split" got it done in four minutes.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.

@@ -76,7 +76,7 @@ async function fetchSeedAccounts(client: GaiiaClient) {
   const nodes = await paginate(
     async ({ first, after }) =>
       (
-        await client.request(SeedCustomerAccountsDocument, {
+        await client.requestUncheckedForSeed(SeedCustomerAccountsDocument, {
           first,
           after,
           emailPrefix: EMAIL_PREFIX,
@@ -96,13 +96,14 @@ async function fetchSeedAccounts(client: GaiiaClient) {
 async function fetchProductVersions(client: GaiiaClient) {
   return paginate(
     async ({ first, after }) =>
-      (await client.request(SeedProductVersionsDocument, { first, after })).productVersions,
+      (await client.requestUncheckedForSeed(SeedProductVersionsDocument, { first, after }))
+        .productVersions,
     { maxPageSize: MAX_PAGE_SIZE.default },
   );
 }
 
 async function assign(client: GaiiaClient, inputs: BillingSubscriptionInput[]) {
-  const { assignBillingSubscriptions: result } = await client.request(
+  const { assignBillingSubscriptions: result } = await client.requestUncheckedForSeed(
     AssignBillingSubscriptionsDocument,
     { input: { billingSubscriptions: inputs } },
   );
@@ -153,7 +154,7 @@ export async function seedCustomers(
       subscriptions = accountPlan.account.billingSubscriptions.nodes;
       summary.accountsExisting += 1;
     } else {
-      const { createAccount } = await client.request(CreateAccountDocument, {
+      const { createAccount } = await client.requestUncheckedForSeed(CreateAccountDocument, {
         input: accountInput(seed),
       });
       throwOnErrors(`createAccount "${seed.name}"`, createAccount.errors);

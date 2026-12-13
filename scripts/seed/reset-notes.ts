@@ -18,7 +18,7 @@ export async function resetNotes(client: GaiiaClient, log: SeedLogger): Promise<
     const rows = await paginate(
       async ({ first, after }) =>
         (
-          await client.request(IncidentWithImpactedAccountsDocument, {
+          await client.requestUncheckedForSeed(IncidentWithImpactedAccountsDocument, {
             id: incident.id,
             first,
             after,
@@ -33,7 +33,11 @@ export async function resetNotes(client: GaiiaClient, log: SeedLogger): Promise<
   for (const [id, readableId] of accounts) {
     const notes = await paginate(
       async ({ first, after }) => {
-        const { account } = await client.request(AccountNotesDocument, { id, first, after });
+        const { account } = await client.requestUncheckedForSeed(AccountNotesDocument, {
+          id,
+          first,
+          after,
+        });
         if (!account) throw new Error(`Account ${id} not found`);
         return account.notes;
       },
@@ -42,7 +46,9 @@ export async function resetNotes(client: GaiiaClient, log: SeedLogger): Promise<
     for (const note of selectApprovalNotes(notes)) {
       const ref = noteRef(note.content);
       try {
-        const { deleteNote } = await client.request(DeleteNoteDocument, { noteId: note.id });
+        const { deleteNote } = await client.requestUncheckedForSeed(DeleteNoteDocument, {
+          noteId: note.id,
+        });
         if (deleteNote.errors?.length) {
           throw new Error(
             deleteNote.errors.map((error) => `${error.code}: ${error.message}`).join('; '),

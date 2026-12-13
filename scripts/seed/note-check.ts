@@ -16,7 +16,10 @@ export interface NoteCheckResult {
 }
 
 async function readStoredContent(client: GaiiaClient, accountId: string, noteId: string) {
-  const { account } = await client.request(AccountNotesDocument, { id: accountId, first: 50 });
+  const { account } = await client.requestUncheckedForSeed(AccountNotesDocument, {
+    id: accountId,
+    first: 50,
+  });
   const stored = account?.notes.nodes.find((note) => note.id === noteId)?.content;
   if (stored === undefined) throw new Error(`Note ${noteId} not found on account ${accountId}`);
   return stored;
@@ -26,7 +29,7 @@ export async function checkNoteHtml(
   client: GaiiaClient,
   accountId: string,
 ): Promise<NoteCheckResult> {
-  const { createNote } = await client.request(CreateNoteDocument, {
+  const { createNote } = await client.requestUncheckedForSeed(CreateNoteDocument, {
     input: { linkedEntityId: accountId, linkedEntityType: 'ACCOUNT', content: CONTENT },
   });
   if (!createNote.note) throw new Error('createNote returned no note');
@@ -35,7 +38,7 @@ export async function checkNoteHtml(
     (stored) => ({ stored }),
     (error: unknown) => ({ error }),
   );
-  const { deleteNote } = await client.request(DeleteNoteDocument, { noteId });
+  const { deleteNote } = await client.requestUncheckedForSeed(DeleteNoteDocument, { noteId });
   if ('error' in read) throw read.error;
   throwOnErrors(`deleteNote ${noteId}`, deleteNote.errors);
   return { commentKept: read.stored.includes(COMMENT), stored: read.stored };
