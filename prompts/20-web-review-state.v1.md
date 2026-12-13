@@ -10,6 +10,7 @@ Opening an incident shows its review page: credits computed in the browser by `@
 
 ## Do
 
+0. `apps/web` doesn't depend on `@oca/core` yet: add `"@oca/core": "workspace:*"` to `apps/web/package.json`, update `pnpm-lock.yaml` with `pnpm install --offline` (a workspace link needs no network), and adjust `apps/web/tsconfig*.json` references if the build needs it.
 1. `apps/web/src/features/review/useReviewState.ts`: holds `context`, `basePolicy` (the ISP policy from `GET /api/policy`), `policy` (starts as `basePolicy`), `setPolicy`, `excludedAccountIds`, `toggleExcluded`; derives `result = computeCredits(context, policy, now)` with `useMemo`, and `includedTotalsByCurrency`. `setPolicy` and `basePolicy` are unused in this session but exported: E3 depends on them.
 2. `apps/web/src/features/review/ReviewPage.tsx`: header (incident name, window, duration, provisional banner if ongoing) and a sticky totals bar. Loading and error states. It replaces the placeholder view from session 19.
 3. Money formatted with `Intl.NumberFormat` per currency, in one small helper.
@@ -18,7 +19,7 @@ Opening an incident shows its review page: credits computed in the browser by `@
 
 ## Files you may touch
 
-`apps/web/src/features/review/**`, `apps/web/src/App.tsx` (routing to the review page), a shared money-format helper under `apps/web/src/`, colocated tests.
+`apps/web/src/features/review/**`, `apps/web/src/App.tsx` (routing to the review page), `apps/web/package.json` and `apps/web/tsconfig*.json` (the `@oca/core` dependency only), `pnpm-lock.yaml`, a shared money-format helper under `apps/web/src/`, colocated tests.
 
 ## Acceptance
 

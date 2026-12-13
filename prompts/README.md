@@ -339,6 +339,21 @@ Filled in by session 32.
   - Codex's sandbox also blocks local sockets, so it can't run `pnpm dev:mock` for the browser check; the coordinator has to run UI acceptance checks.
   - Ran in parallel with 17; accepted by cherry-pick.
 
+### 18 — Approval endpoint
+
+- **Prompt file**: `18-approval-api.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/18-approval-api-v1
+- **Outcome**: accepted
+- **One-shot**: yes (a mid-run coordinator note allowed adding the `@oca/core` dependency)
+- **Diff stats**: 5 files changed, +213 / −0
+- **Commit**: feat(api): add approval endpoint with csv export
+- **What it produced**: `POST /api/incidents/:id/approve`: fresh context, 409 for ongoing incidents and total mismatches, notes via `writeNotes`, CSV and file name in the response; Fastify 4xx errors keep their status.
+- **Process edits folded in**: prompt 20 now allows adding `@oca/core` to `apps/web`.
+- **What surprised me / lesson**:
+  - The prompt planned to import `computeCredits` but never let the session add `@oca/core` to `apps/api`. The coordinator caught it mid-run. Prompts that first use a workspace package should list its `package.json` and the lockfile.
+  - Ran in parallel with 19 and 20; accepted by cherry-pick.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.

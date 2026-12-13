@@ -2,6 +2,7 @@ import type { CreditPolicy, DataSourceKind } from '@oca/shared';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { DataSourceError, type DataSource } from './datasource/types.js';
 import { GaiiaError } from './gaiia/client.js';
+import { approveRoutes } from './routes/approve.js';
 import { healthRoutes } from './routes/health.js';
 import { incidentRoutes } from './routes/incidents.js';
 import { policyRoutes } from './routes/policy.js';
@@ -33,10 +34,20 @@ export async function buildApp({
           : {}),
       });
     }
+    if (
+      error instanceof Error &&
+      'statusCode' in error &&
+      typeof error.statusCode === 'number' &&
+      error.statusCode >= 400 &&
+      error.statusCode < 500
+    ) {
+      return reply.code(error.statusCode).send({ error: 'INVALID_REQUEST' });
+    }
     return reply.code(502).send({ error: 'UPSTREAM_ERROR' });
   });
   await app.register(healthRoutes, { dataSource: dataSourceKind });
   await app.register(policyRoutes, { policy });
   await app.register(incidentRoutes, { dataSource });
+  await app.register(approveRoutes, { dataSource });
   return app;
 }
