@@ -124,12 +124,12 @@ Account-level example, same 3-day outage as #3, real sandbox products:
   ```html
   <div><strong>[JV-POC] Outage credit approved: $5.80 USD</strong></div>
   <div>Incident: Upper Westside fiber cut (#3), Jun 10 00:00 → Jun 13 00:00 UTC, 72h.</div>
-  <div>Super 500: 3 days × $57.99 ÷ 30 days = $5.80</div>
+  <div>Super 500 — $57.99/month. Outage 72h (Jun 10 00:00 → Jun 13 00:00 UTC), in service the whole time. 72h is 3 days. Billing period Jun 1 → Jun 30 = 30 days. $57.99 × 3 ÷ 30 = $5.80.</div>
   <div>To be applied by billing. Ref: OC-incident_3KvR4AZGWxLFctDi4sWbuK-R1</div>
   ```
 
 - **Dedupe key**: the visible `Ref: OC-<incidentId>-R<runNumber>` string. Before creating, the API reads the account's notes (non-deleted, non-reply) and skips the account if any note contains that ref. The source of truth is gaiia itself, so a re-run from another machine or after wiping local state is still safe. Without E1, `runNumber` is always 1.
-- A visible ref is used instead of an HTML comment because sanitization of comments is unverified. The seed session checks how gaiia stores note HTML.
+- A visible ref is used because gaiia strips HTML comments on write (verified with `pnpm seed --check-notes`), so a hidden marker can't carry the dedupe key.
 - Per-account results are reported back: `created`, `already-existed`, `failed (message)`. A partial failure doesn't roll back created notes (there is no transaction); re-running fills the gaps.
 
 ## CSV export

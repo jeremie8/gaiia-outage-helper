@@ -17,7 +17,7 @@ Show the drafted notices on the review page: who gets an email, who gets an SMS,
    - A list with a channel badge (Email / SMS / Skipped + reason) per account.
    - Click to preview the full message.
    - Excluded accounts are not listed.
-2. Fix `draftNotices` only if the panel exposes a bug in it.
+2. Rewrite the notice text in `draftNotices`: today it is one long sentence ("Hello <name>: $X USD credit for outage …"). Email: a greeting line, two or three short sentences (what happened, the credit amount, where it appears), and a sign-off; the subject date comes from a date formatter, not from splitting a formatted string. SMS stays one message ≤ 160 characters. Otherwise fix `draftNotices` only if the panel exposes a bug in it.
 3. Tests: counts by channel, preview content, exclusion.
 
 ## Files you may touch

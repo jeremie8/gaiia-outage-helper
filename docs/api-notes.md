@@ -114,15 +114,17 @@ From all 72 sandbox subscriptions (`billingSubscriptions(first: 100)`, one page,
 
 ## Seeding constraints
 
-Read from the schema only. Nothing was created during discovery.
+Verified during sandbox seeding in sessions 11–14.
 
 - `createAccount` needs a primary contact (first/last name, email) and communication preferences. It also needs exactly one of `physicalAddress`, `unitId` or `geoAddressId`. The result carries `errors`.
+- US physical addresses require `county`. New accounts require the `Facilities Location` custom field.
+- `languagePreference` on `CreateAccountInput` is hand-patched in `docs/schema.graphql` because introspection hides it; refreshing the schema loses the patch.
 - `assignBillingSubscriptions` takes `BillingSubscriptionInput[]`:
   - `entityId` (the account) and `productVersionId`;
   - optional `name`, `quantity`, `customPrice`, `discountedPrice` and `customPercent`, each price with a required `reason`;
   - `status` (`PENDING | ACTIVE | SUSPENDED`; default `ACTIVE`).
 - **No way to set `activatedAt`.** A seeded subscription starts "now", so it can't overlap a past outage.
-- **Billing cycle.** The error `DISABLED_BILLING_CYCLE_NEEDS_PENDING_STATUS` says a non-`PENDING` subscription needs the account's billing cycle enabled. No mutation sets `billingSettings` or enables the cycle, and it's unknown whether new accounts start with it enabled. Session 05 checks this with one probe.
+- **Billing cycle.** New accounts start with the billing cycle disabled, so their subscriptions can only be `PENDING`. The error for another status is `DISABLED_BILLING_CYCLE_NEEDS_PENDING_STATUS`. No mutation sets `billingSettings` or enables the cycle.
 - `cancelBillingSubscriptions` cancels 1–40 subscriptions of one entity (all-or-nothing). There is no delete-account mutation; `updateAccount` can set `deactivationDate`.
 
 ## Mutation inputs

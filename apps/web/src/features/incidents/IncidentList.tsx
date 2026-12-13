@@ -16,7 +16,12 @@ export function IncidentList({ onSelect }: { onSelect: (id: string) => void }) {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('ALL');
   const [sort, setSort] = useState<Sort<'name' | 'status' | 'start' | 'duration' | 'count'>>(null);
-  const incidents = useQuery({ queryKey: ['incidents'], queryFn: getIncidents });
+  const incidents = useQuery({
+    queryKey: ['incidents'],
+    queryFn: getIncidents,
+    refetchInterval: (query) =>
+      query.state.data?.some((incident) => incident.status === 'ONGOING') ? 60_000 : false,
+  });
   if (incidents.isPending)
     return (
       <Card>
@@ -25,7 +30,7 @@ export function IncidentList({ onSelect }: { onSelect: (id: string) => void }) {
         </div>
       </Card>
     );
-  if (incidents.isError)
+  if (incidents.isError && !incidents.data)
     return <Alert variant="danger">Could not load incidents. Please reload the page.</Alert>;
   if (!incidents.data.length)
     return (

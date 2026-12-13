@@ -11,7 +11,7 @@ One prompt, one fresh session, one commit. The session runs on its own branch an
 - The change stays around ≤ 300 hand-written lines. Lockfiles, generated code, fixture JSON and test files (`*.test.ts`, `*.test.tsx`) don't count.
 - You may delegate to subagents. Read their diffs. It is still one session.
 - You make the session's one commit yourself, on your branch, with the Conventional Commits message the prompt gives. Stage by explicit path, never `git add -A`. No `Co-Authored-By` or any AI attribution.
-- **Never push, merge, rebase or delete a branch.** The only exception is session 30, whose prompt orders one `git merge`.
+- **Never push, merge, rebase or delete a branch.** The only exception is session 30, whose prompt orders one `git cherry-pick`.
 - Work only on the files your session's prompt allows. If you must touch another file, say so in your summary.
 - If the work can't fit in one session, stop without committing and say why: what you tried, what broke, what forces the split.
 - Assume no network access except where the prompt asks for live gaiia work. Don't add or upgrade packages: if the work needs a package that isn't installed, stop and say which one. If `node_modules` is missing, reuse the main checkout's install; never change `pnpm-lock.yaml` for that.
@@ -25,7 +25,7 @@ One prompt, one fresh session, one commit. The session runs on its own branch an
 - `packages/shared` (`@oca/shared`) — domain types and Zod schemas shared by web, api and core. API request/response DTOs live here too.
 - `packages/core` (`@oca/core`) — pure domain logic: credit engine, CSV builder, note builder, later run deltas (E1) and notices (E2). Runs in the browser and in Node.
 - **vitest** for all packages; `@testing-library/react` + jsdom for web.
-- **GraphQL codegen** (`@graphql-codegen/cli`, `typescript` + `typescript-operations` + `typed-document-node`) from `docs/schema.graphql`. Operations live in `apps/api/src/gaiia/operations/*.graphql`; output in `apps/api/src/gaiia/generated/` is committed.
+- **GraphQL codegen** (`@graphql-codegen/cli`, `typescript-operations` + `typed-document-node`) from `docs/schema.graphql`. Operations live in `apps/api/src/gaiia/operations/*.graphql`; output in `apps/api/src/gaiia/generated/` is committed.
 - ESLint (flat config, `typescript-eslint`) + Prettier.
 - Persistence (E1 only): built-in `node:sqlite`, file `data/credit-runs.sqlite`.
 

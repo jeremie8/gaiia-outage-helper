@@ -26,12 +26,13 @@ Ordered sessions after session 00. One prompt, one fresh session, one commit. Th
                                          → 23f review header, totals and dialog polish
                                          → 23g table toolbars and $0 accounts
                                          → 23h quieter badges (∥ 24)
+                                         → 23i core hardening → 23j api hardening; ∥ 23k dev fixes; ∥ 23l more seed incidents
                                      └─ 24 run deltas → 25 notice drafts → 26 run store
                                          └─ 27 api seams → 28 web seams
                                              ├─ 29a E1 credit runs      ┐
                                              ├─ 29b E2 customer notices ├─ parallel worktrees, same base commit
                                              └─ 29c E3 policy editor    ┘
-                                                 └─ 30 merge (only if a merge conflicts)
+                                                 └─ 30 resolve (only if a cherry-pick conflicts)
                                                      └─ 31 integration pass
                                                          └─ 32 docs
 ```
@@ -69,15 +70,19 @@ Ordered sessions after session 00. One prompt, one fresh session, one commit. Th
 | 23f | Review header, totals and dialog polish | `23f-review-header-polish.v1.md` | 23d | — |
 | 23g | Table toolbars and $0 accounts | `23g-table-toolbar-zero-credit.v1.md` | 23f | — |
 | 23h | Quieter badges | `23h-quieter-badges.v1.md` | 23g | 24 |
+| 23i | Core hardening: totals, CSV safety, warnings | `23i-core-hardening.v1.md` | 27 | 23k, 23l |
+| 23j | API hardening: tolerant data, clearer errors, policy edits | `23j-api-hardening.v1.md` | 23i | 23k, 23l |
+| 23k | Small dev-experience fixes | `23k-dev-experience.v1.md` | 27 | 23i, 23j, 23l |
+| 23l | Seed more test incidents on existing accounts | `23l-seed-more-incidents.v1.md` | 27 | 23i, 23j, 23k |
 | 24 | E1 groundwork: credit deltas against prior runs | `24-run-deltas.v1.md` | 23e, 23g | — |
 | 25 | E2 groundwork: draft customer notices | `25-notice-drafts.v1.md` | 24 | — |
 | 26 | E1 groundwork: run store and run routes | `26-run-store.v1.md` | 25 | — |
 | 27 | Extension seams: API | `27-api-seams.v1.md` | 26 | — |
-| 28 | Extension seams: web | `28-web-seams.v1.md` | 27 | — |
+| 28 | Extension seams: web | `28-web-seams.v1.md` | 27, 23j, 23k, 23l | — |
 | 29a | E1: credit runs and recalculation | `29a-credit-runs.v1.md` | 28 | 29b, 29c |
 | 29b | E2: customer notices panel | `29b-customer-notices.v1.md` | 28 | 29a, 29c |
 | 29c | E3: policy editor with live preview | `29c-policy-editor.v1.md` | 28 | 29a, 29b |
-| 30 | Merge a conflicting extension | `30-merge-extensions.v1.md` | 29a, 29b, 29c; only if a merge conflicts | — |
+| 30 | Resolve a conflicting extension | `30-merge-extensions.v1.md` | 29a, 29b, 29c; only if a merge conflicts | — |
 | 31 | Cross-extension integration pass | `31-integration.v1.md` | 29a, 29b, 29c (and 30 if it ran) | — |
 | 32 | README and prompting journal | `32-docs.v1.md` | 31 | — |
 
@@ -99,7 +104,7 @@ Each extension would exceed one commit on its own, so its pure logic and storage
 
 ### Expected merge points
 
-The orchestrator merges each extension into `main` on its "accept". With the ownership above, the three merges should be textually clean. If one conflicts, the orchestrator aborts it and runs session 30, once per conflicting branch. The places where a conflict can still appear, and how to resolve each:
+The orchestrator cherry-picks each extension onto `main` on its "accept" (the first one fast-forwards). With the ownership above, the three should apply cleanly. If one conflicts, the orchestrator aborts it and runs session 30, once per conflicting branch. The places where a conflict can still appear, and how to resolve each:
 
 | File | Why it might conflict | Resolution |
 |---|---|---|
@@ -1864,6 +1869,209 @@ Then stop with `git show --stat HEAD`, what the reviews changed, and uncertainti
 
 </details>
 
+### Session 23i: Core hardening: totals, CSV safety, warnings
+
+- **Goal**: `sumTotals`, CSV injection escaping and BOM, `explainLine` never throws, missing end-date warning.
+- **Files it may touch**: `packages/shared/src/credit.ts`, `packages/core/src/**`, approve route, web review/approval
+- **Prompt file**: [`prompts/23i-core-hardening.v1.md`](prompts/23i-core-hardening.v1.md)
+- **Acceptance**:
+
+```sh
+pnpm typecheck && pnpm lint && pnpm test && pnpm build
+```
+
+<details><summary>Full prompt (v1)</summary>
+
+````markdown
+# Session 23i: Core hardening: totals, CSV safety, warnings
+
+Outage Credit Assistant POC. Read `AGENTS.md` (especially "Tolerate unexpected data"), `SPEC.md` ("Credit policy", "CSV export"), `packages/shared/src/credit.ts`, `packages/core/src/`, `apps/api/src/routes/approve.ts`, `apps/web/src/features/{review,approval}/`.
+
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+
+## Goal
+
+Decisions the human made after reviewing the first build: one shared way to add up totals, a CSV that is safe to open in Excel, explanations that never crash, and a visible warning when a subscription ended without an end date.
+
+Don't add packages.
+
+## Do
+
+1. **`sumTotals`** in `packages/core`: sums account totals (or credit lines) by currency into `TotalsByCurrency` without `as` casts (iterate over typed entries or the shared currency list). Replace the hand-written sums in `apps/api/src/routes/approve.ts` and `apps/web/src/features/review/useReviewState.ts` with it. Behaviour unchanged.
+2. **CSV formula injection.** In `buildCsv`, any text cell that starts with `=`, `+`, `-`, `@`, tab or carriage return gets a leading `'`. Numbers stay numbers (a negative amount is not text).
+3. **UTF-8 BOM.** The downloaded CSV starts with a BOM so Excel on Windows reads `—` and `→`. Add it where the browser builds the `Blob` (approval download and "Download CSV again"), not inside `buildCsv`, so the API response and tests keep the plain text.
+4. **`explainLine` never throws.** On malformed or missing steps it returns a generic sentence ("Credit details unavailable for <product>.") instead of throwing. Remove now-redundant try/catch wrappers around it in the web app.
+5. **Missing end-date warning.** A cancelled subscription with no `unassignedAt`, or a suspended one with no `suspendedAt`, is still credited for the whole outage (unchanged), but the credit line carries a warning:
+   - `packages/shared`: add a `warnings` list to the credit line schema (known value `missingEndDate`, default `[]`). Parsing tolerates unknown values: they are dropped, never fatal.
+   - `packages/core`: set it in the computation.
+   - Web: the expanded line shows a small warning badge "No end date — credited for the full outage"; the collapsed account summary shows a warning icon with the same text as `title`.
+6. Remove the redundant `onKeyDown` on the review table's expand button (buttons already handle Enter and Space).
+7. Tests: `sumTotals` with several currencies and empty input; each injection prefix escaped and negative numbers untouched; the BOM is the first character of the downloaded blob; `explainLine` with malformed steps returns the generic sentence; the warning appears for both statuses and not for normal lines; unknown warning values parse without failing.
+
+## Files you may touch
+
+`packages/shared/src/credit.ts`, `packages/core/src/**`, `apps/api/src/routes/approve.ts`, `apps/web/src/features/{review,approval}/**`, colocated tests.
+
+## Acceptance
+
+- `pnpm typecheck && pnpm lint && pnpm test && pnpm build` exits 0.
+- `grep -rn " as keyof TotalsByCurrency" apps packages` returns nothing.
+
+Then stop with `git show --stat HEAD`, what the reviews changed, and uncertainties. Commit message: `fix(core): harden totals, csv output, explanations and end-date warnings`.
+````
+
+</details>
+
+### Session 23j: API hardening: tolerant data, clearer errors, policy edits
+
+- **Goal**: No cast on gaiia responses, bad accounts dropped with a warning, cheaper incident list, safe error logs, edited policy recorded in notes and CSV.
+- **Files it may touch**: `apps/api/src/**`, `packages/shared/src/dto.ts`, core notes/csv, review page alert
+- **Prompt file**: [`prompts/23j-api-hardening.v1.md`](prompts/23j-api-hardening.v1.md)
+- **Acceptance**:
+
+```sh
+pnpm typecheck && pnpm lint && pnpm test && pnpm build
+```
+
+<details><summary>Full prompt (v1)</summary>
+
+````markdown
+# Session 23j: API hardening: tolerant data, clearer errors, policy edits recorded
+
+Outage Credit Assistant POC. Read `AGENTS.md` (especially "Tolerate unexpected data" and "Secrets"), `SPEC.md` ("Notes and idempotency", "CSV export"), `docs/api-notes.md`, `packages/shared/src/dto.ts`, `apps/api/src/` and `packages/core/src/{notes,csv}/`.
+
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+
+## Goal
+
+Decisions the human made after reviewing the first build: unexpected gaiia data never fails a whole page, errors say what happened without leaking secrets, and an approval with an edited policy is recorded as such.
+
+Don't add packages. `pnpm codegen` works offline.
+
+## Do
+
+1. **No cast on gaiia responses.** `apps/api/src/gaiia/client.ts`: `request` returns `unknown` data (or takes a parser); each operation's result is parsed at the call site with a small Zod schema or the mapper, instead of `z.custom<TResult>()`. Keep the generated types for building queries.
+2. **A deleted or unreadable impacted account doesn't fail the incident.** The live mapper (and the mock data source, which must behave the same) drops it and records a warning. Add `warnings: { code: string; message: string }[]` (default `[]`) to the shared incident context DTO. One bad incident in the incident list is skipped with a warning in mock mode too, as live already does.
+3. The review page shows context warnings as one warning `Alert` under the header ("1 impacted account couldn't be read and was left out").
+4. **Incident list cost.** Ask for `impactedAccounts { totalCount }` in the list operation instead of one extra query per incident; regenerate types.
+5. **Errors.** The app error handler logs `error.name` and, for `GaiiaError`, its code (never the message or the key) before answering 502. Note failures in `write-notes.ts` map known gaiia codes to short messages ("Rate limited, retry later", "Account not found") and keep the generic message otherwise.
+6. **Approve response** is parsed with the shared response schema before sending, like the other routes.
+7. **Edited policy.** The approve route compares the posted policy with the server's loaded policy. If they differ, the note gets one extra line "Policy edited for this run." and the CSV `explanation` column of each row starts with "[edited policy] ". Add an optional flag to `buildNoteHtml`/`buildCsv` for this; default output is unchanged.
+8. Tests: a context with one missing account returns the others plus a warning; mock and live agree on a bad incident; the list query reads `totalCount`; logs never contain the key (inject an error whose message contains it); note error messages per code; the approve response validates; edited policy changes the note and CSV, unedited doesn't.
+
+## Files you may touch
+
+`packages/shared/src/dto.ts`, `packages/core/src/{notes,csv}/**`, `apps/api/src/**` (including `gaiia/operations/**` and `gaiia/generated/**`), `apps/web/src/features/review/ReviewPage.tsx` (the warnings alert only), colocated tests.
+
+## Acceptance
+
+- `pnpm typecheck && pnpm lint && pnpm test && pnpm build` exits 0.
+- `grep -rn "z.custom" apps/api/src` returns nothing.
+
+Then stop with `git show --stat HEAD`, what the reviews changed, and uncertainties. Commit message: `fix(api): tolerate bad gaiia data, clarify errors, record policy edits`.
+````
+
+</details>
+
+### Session 23k: Small dev-experience fixes
+
+- **Goal**: Web builds alone, fast "API unreachable", ongoing incidents refresh, seeding facts in api-notes.
+- **Files it may touch**: web config, `main.tsx`, incidents feature, `docs/api-notes.md`
+- **Prompt file**: [`prompts/23k-dev-experience.v1.md`](prompts/23k-dev-experience.v1.md)
+- **Acceptance**:
+
+```sh
+pnpm typecheck && pnpm lint && pnpm test && pnpm build
+```
+
+<details><summary>Full prompt (v1)</summary>
+
+````markdown
+# Session 23k: Small dev-experience fixes
+
+Outage Credit Assistant POC. Read `AGENTS.md`, the root and `apps/web` `package.json` and `tsconfig*.json` files, `apps/web/src/main.tsx`, `apps/web/src/features/incidents/` and `docs/api-notes.md`.
+
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+
+## Goal
+
+Leftovers from session 01 and from the seed sessions, each small.
+
+Don't add packages.
+
+## Do
+
+1. **Web builds alone on a clean clone.** `pnpm --filter @oca/web build` must work without building `@oca/shared` and `@oca/core` first (for example: point the web build at their sources through the existing `development` export condition or TypeScript project references, whichever the repo already uses for the API). Prove it by deleting `packages/*/dist` and running the filtered build.
+2. **"API unreachable" shows fast.** The TanStack Query client retries at most once, with a short delay, so the unreachable state appears in about a second instead of seven.
+3. **Ongoing incidents refresh.** The incident list refetches every 60 seconds while any listed incident is ongoing, so durations tick.
+4. **`docs/api-notes.md`** gains the seeding facts learned in sessions 11–14: US addresses need `county`; new accounts need the `Facilities Location` custom field; new accounts start with the billing cycle disabled, so their subscriptions can only be `PENDING`; and the `languagePreference` hand-patch in `docs/schema.graphql` (introspection hides it; a schema refresh loses it).
+5. Tests: the query client's retry setting; the list sets a refetch interval only when an incident is ongoing.
+
+## Files you may touch
+
+`apps/web/package.json` (scripts only), `apps/web/tsconfig*.json`, `apps/web/vite.config.ts`, `apps/web/src/main.tsx`, `apps/web/src/features/incidents/**`, `docs/api-notes.md`, colocated tests.
+
+## Acceptance
+
+- `pnpm typecheck && pnpm lint && pnpm test && pnpm build` exits 0.
+- `rm -rf packages/*/dist && pnpm --filter @oca/web build` exits 0.
+
+Then stop with `git show --stat HEAD`, what the reviews changed, and uncertainties. Commit message: `chore(web): build alone, fail fast and refresh ongoing incidents`.
+````
+
+</details>
+
+### Session 23l: Seed more test incidents on existing accounts
+
+- **Goal**: Three `[JV-POC]` incidents on existing accounts: 3h rounding, month boundary, ongoing.
+- **Files it may touch**: `scripts/seed*`, `apps/api/test/seed/**`
+- **Prompt file**: [`prompts/23l-seed-more-incidents.v1.md`](prompts/23l-seed-more-incidents.v1.md)
+- **Acceptance**:
+
+```sh
+pnpm typecheck && pnpm lint && pnpm test && pnpm build
+```
+
+<details><summary>Full prompt (v1)</summary>
+
+````markdown
+# Session 23l: Seed more test incidents on existing accounts
+
+Outage Credit Assistant POC. Read `AGENTS.md` (especially "Test data", "Secrets" and "Tolerate unexpected data"), `SPEC.md` ("Credit policy" and "Worked examples"), `docs/api-notes.md` ("Seeding constraints"), `scripts/seed.ts`, `scripts/seed/` and `apps/api/test/seed/`.
+
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+
+## Goal
+
+The demo must not depend on seeded customers (new accounts can't hold active subscriptions). Incident A already uses existing sandbox accounts; add three more `[JV-POC]` incidents the same way, each showing a different credit rule, so the human can test more cases.
+
+You have no network access. Write and test the code against a fake client, like the existing seed modules; the coordinator runs `pnpm seed` live afterwards and refreshes the fixtures.
+
+## Do
+
+1. Three incident seeds, built on the same plan/apply pattern and account selection as incident A (existing non-`[JV-POC]` accounts with active, creditable subscriptions; only adding them to the incident, never modifying them):
+   - `[JV-POC] Short power blip — Eastgate`: resolved, 3 hours, so whole-day rounding shows (3h → 1 day).
+   - `[JV-POC] Month-end outage — Northfield`: resolved, about 3 days crossing a month boundary (for example Oct 30 18:00 → Nov 2 06:00 UTC), with at least one account whose `billingPeriodDay` is set.
+   - `[JV-POC] Ongoing node failure — Westbrook`: ongoing, started 2 days before the seed run (computed from the run time passed in, not a hard-coded date), so the provisional preview shows.
+   - About 5 accounts each; overlap with incident A is fine.
+2. Idempotent like the rest of the seed: re-running finds each incident by name, adds only missing accounts, and updates nothing else. The ongoing incident keeps its original start time on re-runs.
+3. The fixture snapshot includes the three new incidents (same pinned `fetchedAt` rule as session 14).
+4. Tests with a fake client: each plan, idempotent re-run, the ongoing start time stays fixed on a re-run, and account selection never picks a `[JV-POC]` account.
+
+## Files you may touch
+
+`scripts/seed.ts`, `scripts/seed/**`, `apps/api/test/seed/**`, `apps/api/src/gaiia/operations/**` and `generated/**` (only if an operation is missing), colocated tests. Not `fixtures/` (the coordinator refreshes it live).
+
+## Acceptance
+
+- `pnpm typecheck && pnpm lint && pnpm test && pnpm build` exits 0.
+- Live (coordinator, not this session): `pnpm seed` creates the three incidents; a second run reports no changes; `pnpm dev:mock` lists them.
+
+Then stop with `git show --stat HEAD`, what the reviews changed, and uncertainties. Commit message: `feat(seed): add three incidents on existing accounts`.
+````
+
+</details>
+
 ### Session 28: Extension seams: web
 
 - **Goal**: Three empty panels in `ReviewPage`, `applyPriorRuns` in review state, ownership in `AGENTS.md`.
@@ -1947,6 +2155,7 @@ Every approval is saved as a credit run. When the incident changes after a run, 
 2. Flow test under `apps/api/src/extensions/runs/`: `buildApp` with a fake data source and an SQLite `:memory:` store; approval → change the window in the fake data source → approval again produces `R2` notes with only the delta.
 3. `apps/web/src/features/runs/`: `RunsPanel` shows a change banner (from `detectIncidentChanges(context.incident, latest run)`) with old → new values, and a collapsible list of past runs (number, date, total, policy summary). Clicking a run opens a read-only view of it (snapshot, policy, lines, totals). Add the fetchers it needs **inside this folder** (`runs-api.ts`), not in the shared client.
 4. Tests for the panel: no runs → renders nothing; changed window → banner text; run list → opens a run.
+5. Two leftovers from earlier sessions: the SQLite store skips a stored run it can't parse (log it, keep the others) instead of failing the whole list; and the "Already credited $X; this run adds $Y." text built in `apps/api/src/routes/approve.ts` moves to `@oca/core` (export the existing helper or add one) so notes, CSV and saved runs word it the same way.
 
 ## Files you may touch
 
@@ -1997,7 +2206,7 @@ Show the drafted notices on the review page: who gets an email, who gets an SMS,
    - A list with a channel badge (Email / SMS / Skipped + reason) per account.
    - Click to preview the full message.
    - Excluded accounts are not listed.
-2. Fix `draftNotices` only if the panel exposes a bug in it.
+2. Rewrite the notice text in `draftNotices`: today it is one long sentence ("Hello <name>: $X USD credit for outage …"). Email: a greeting line, two or three short sentences (what happened, the credit amount, where it appears), and a sign-off; the subject date comes from a date formatter, not from splitting a formatted string. SMS stays one message ≤ 160 characters. Otherwise fix `draftNotices` only if the panel exposes a bug in it.
 3. Tests: counts by channel, preview content, exclusion.
 
 ## Files you may touch
@@ -2069,7 +2278,7 @@ Then stop with `git show --stat HEAD`, what the reviews changed, and uncertainti
 
 </details>
 
-### Session 30: Merge a conflicting extension
+### Session 30: Resolve a conflicting extension
 
 - **Goal**: Only if an extension merge conflicted: merge that branch, resolve conflicts, one merge commit.
 - **Files it may touch**: conflicted files only
@@ -2085,7 +2294,7 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 <details><summary>Full prompt (v1)</summary>
 
 ````markdown
-# Session 30: Merge a conflicting extension
+# Session 30: Resolve a conflicting extension
 
 Outage Credit Assistant POC. Read `AGENTS.md`, `PLAN.md` ("Parallel extensions" and the merge-point table), and `SPEC.md` sections E1–E3.
 
@@ -2093,28 +2302,28 @@ Outage Credit Assistant POC. Read `AGENTS.md`, `PLAN.md` ("Parallel extensions" 
 
 ## Goal
 
-Sessions 29a (E1 runs), 29b (E2 notices) and 29c (E3 policy editor) were built in parallel from the same commit. The orchestrator merges each accepted branch into `main`; when a merge conflicts, it aborts it and starts this session from the current `main`. Your one commit is the merge of one extension branch, with its conflicts resolved. This session is the only one allowed to run `git merge`, and only as described here.
+Sessions 29a (E1 runs), 29b (E2 notices) and 29c (E3 policy editor) were built in parallel from the same commit. The orchestrator cherry-picks each accepted extension onto `main`; when a cherry-pick conflicts, it aborts it and starts this session from the current `main`. Your one commit is that extension's commit replayed on `main` with its conflicts resolved, so `main` stays linear (no merge commits). This session is the only one allowed to run `git cherry-pick`, and only as described here.
 
 ## Do
 
-1. Find the branch: `git branch --list 'session/29*' --no-merged HEAD`. Take the first by name. If there is none, stop without committing and say so.
-2. `git merge --no-ff --no-commit <branch>`.
-3. List conflicted files. For each, read both sides and the merge base (`git show :1:<path>`, `:2:`, `:3:`) and keep **both** extensions' behaviour. Never drop one side to make it compile.
+1. Find the branch: `git branch --list 'session/29*' --no-merged HEAD`. Take the first by name. If there is none, stop without committing and say so. Its commit is `git log -1 --format=%H <branch>`.
+2. `git cherry-pick --no-commit <commit>`.
+3. List conflicted files. For each, read both sides and the base (`git show :1:<path>`, `:2:`, `:3:`) and keep **both** extensions' behaviour. Never drop one side to make it compile.
 4. Expected conflict spots are listed in PLAN.md's merge-point table. Anything outside that table: explain why it happened in your summary.
 5. Run the review loop on your resolutions only (the conflicted files), not on the extension code the human already accepted.
-6. `git add` the resolved files and commit the merge with the message below. If another `session/29*` branch is still unmerged, say so: the orchestrator runs this session again for it.
+6. `git add` the resolved files and the rest of the cherry-picked changes, then `git commit -C <commit>` so the commit keeps the extension's own message. If another `session/29*` branch is still unapplied, say so: the orchestrator runs this session again for it.
 
 ## Files you may touch
 
-Conflicted files only. Nothing else without explaining why.
+The extension's files and the conflicted files. Nothing else without explaining why.
 
 ## Acceptance
 
 - No conflict markers: `git grep -nE '^(<<<<<<<|=======|>>>>>>>)'` returns nothing.
-- `HEAD` is a merge commit with two parents.
+- `HEAD` has exactly one parent and the extension's commit message.
 - `pnpm typecheck && pnpm lint && pnpm test && pnpm build` exits 0.
 
-Then stop with `git show --stat HEAD`, what the reviews changed, and uncertainties (which branch, each conflict and how you resolved it). Commit message: `chore: merge <branch>`.
+Then stop with `git show --stat HEAD`, what the reviews changed, and uncertainties (which branch, each conflict and how you resolved it).
 ````
 
 </details>

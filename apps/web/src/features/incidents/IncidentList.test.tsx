@@ -57,3 +57,68 @@ it('filters incidents and toggles sorting', async () => {
   fireEvent.click(screen.getByRole('button', { name: /Name/ }));
   expect(header.getAttribute('aria-sort')).toBe('descending');
 });
+
+it.each([
+  ['ONGOING', 60_000],
+  ['RESOLVED', false],
+  ['POTENTIAL', false],
+] as const)('sets the polling interval for %s incidents', async (status, expected) => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(
+      Response.json([
+        {
+          id: '1',
+          readableId: 1,
+          name: 'Incident',
+          status,
+          severity: 'HIGH',
+          startedAt: '2026-01-01T00:00:00Z',
+          resolvedAt: null,
+          impactedAccountCount: 0,
+        },
+      ]),
+    ),
+  );
+  const client = new QueryClient();
+  render(
+    <QueryClientProvider client={client}>
+      <IncidentList onSelect={() => {}} />
+    </QueryClientProvider>,
+  );
+  await screen.findByText('Incident');
+  const query = client.getQueryCache().find({ queryKey: ['incidents'] });
+  const interval = query?.observers[0]?.options.refetchInterval;
+  expect(typeof interval === 'function' && query ? interval(query) : interval).toBe(expected);
+});
+
+it('keeps cached incidents visible when a refresh fails', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValueOnce(
+      Response.json([
+        {
+          id: '1',
+          readableId: 1,
+          name: 'Cached incident',
+          status: 'ONGOING',
+          severity: 'HIGH',
+          startedAt: '2026-01-01T00:00:00Z',
+          resolvedAt: null,
+          impactedAccountCount: 0,
+        },
+      ]),
+    )
+    .mockRejectedValue(new Error('offline'));
+  vi.stubGlobal('fetch', fetchMock);
+  render(
+    <QueryClientProvider client={client}>
+      <IncidentList onSelect={() => {}} />
+    </QueryClientProvider>,
+  );
+  await screen.findByText('Cached incident');
+  await client.refetchQueries({ queryKey: ['incidents'] });
+  expect(screen.getByText('Cached incident')).toBeDefined();
+  expect(screen.queryByText(/Could not load incidents/)).toBeNull();
+});

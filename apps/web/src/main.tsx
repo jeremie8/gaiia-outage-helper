@@ -7,7 +7,9 @@ import './index.css';
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element');
 
-const queryClient = new QueryClient();
+export const queryClient = new QueryClient({
+  defaultOptions: { queries: { retry: 1, retryDelay: 1_000 } },
+});
 
 createRoot(root).render(
   <StrictMode>

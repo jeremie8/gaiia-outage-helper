@@ -581,6 +581,20 @@ Filled in by session 32.
   - The partial-failure conflict was a real gap in SPEC (re-running fills gaps vs. a new run number per approval). Codex's review found it before any code shipped.
   - Remaining limitation (logged): if inputs change between a partial failure and its retry, existing R1 notes can differ from the saved run.
 
+### 23k — Small dev-experience fixes
+
+- **Prompt file**: `23k-dev-experience.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/23k-dev-experience-v1
+- **Outcome**: accepted
+- **One-shot**: yes
+- **Diff stats**: 6 files changed, +89 / −5
+- **Commit**: chore(web): build alone, fail fast and refresh ongoing incidents
+- **What it produced**: the web build resolves workspace sources (no prebuilt `dist` needed), one retry after 1 s, a 60 s refresh while an incident is ongoing, seeding facts in `docs/api-notes.md`.
+- **Process edits folded in**: the human's pass over the decision log: `SPEC.md` note example and comment-stripping fact updated; session 30 replays a cherry-pick instead of making a merge commit (`AGENTS.md`, `PLAN.md`, prompt 30, `ORCHESTRATOR.md`); stale codegen line fixed; `@types/node` pinned to Node 22; prompts 23i–23l written and 29a/29b given their leftovers.
+- **What surprised me / lesson**:
+  - Most of the 68 logged decisions were either already settled or small fixes; batching them into a few themed sessions was cheaper than deciding them one by one as they came up.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.

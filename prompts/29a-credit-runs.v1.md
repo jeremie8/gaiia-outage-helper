@@ -16,6 +16,7 @@ Every approval is saved as a credit run. When the incident changes after a run, 
 2. Flow test under `apps/api/src/extensions/runs/`: `buildApp` with a fake data source and an SQLite `:memory:` store; approval → change the window in the fake data source → approval again produces `R2` notes with only the delta.
 3. `apps/web/src/features/runs/`: `RunsPanel` shows a change banner (from `detectIncidentChanges(context.incident, latest run)`) with old → new values, and a collapsible list of past runs (number, date, total, policy summary). Clicking a run opens a read-only view of it (snapshot, policy, lines, totals). Add the fetchers it needs **inside this folder** (`runs-api.ts`), not in the shared client.
 4. Tests for the panel: no runs → renders nothing; changed window → banner text; run list → opens a run.
+5. Two leftovers from earlier sessions: the SQLite store skips a stored run it can't parse (log it, keep the others) instead of failing the whole list; and the "Already credited $X; this run adds $Y." text built in `apps/api/src/routes/approve.ts` moves to `@oca/core` (export the existing helper or add one) so notes, CSV and saved runs word it the same way.
 
 ## Files you may touch
 

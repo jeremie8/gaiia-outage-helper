@@ -64,7 +64,7 @@ Session 32 edits `prompts/README.md` itself. For it, fast-forward first, then ap
 - Start a group only when the human asks ("start 29a, 29b and 29c"). Launch them together, each in its own worktree and branch, from the same base commit.
 - Report each one as it finishes; verdicts are per session. A rejected extension restarts alone from the **same** base commit, not from a newer `main`.
 - The first accepted extension fast-forwards as in "On accept". The other two can't, because `main` has moved: `git cherry-pick <session commit>` onto `main` instead, then fold and push as in steps 2–4. If the cherry-pick conflicts, run `git cherry-pick --abort`, keep the branch (remove only its worktree), and mark it `accepted, merge pending`. Point the human to PLAN.md's "Expected merge points" table.
-- Once all three extensions are accepted, start session 30 from the current `main` for each `accepted, merge pending` branch, one at a time. Each run merges one branch and makes one merge commit. On its "accept", merge session 30's branch as usual, then delete the extension branch it merged with `git branch -d`.
+- Once all three extensions are accepted, start session 30 from the current `main` for each `accepted, merge pending` branch, one at a time. Each run replays one extension's commit with its conflicts resolved (no merge commit). On its "accept", fast-forward to session 30's branch as usual, then delete the extension branch with `git branch -D`.
 - Then start session 31.
 
 ## Never
