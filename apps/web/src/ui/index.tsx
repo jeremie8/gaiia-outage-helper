@@ -18,7 +18,7 @@ export function Button({
   );
 }
 const badgeStyles = {
-  neutral: 'bg-surface-muted text-text-muted',
+  neutral: 'bg-surface-muted text-text',
   success: 'bg-success text-success-foreground',
   warning: 'bg-warning text-warning-foreground',
   danger: 'bg-danger text-danger-foreground',
@@ -33,7 +33,7 @@ export function Badge({
 }) {
   return (
     <span
-      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${badgeStyles[variant]}`}
+      className={`inline-flex rounded-md px-2.5 py-1 text-xs font-semibold ${badgeStyles[variant]}`}
     >
       {children}
     </span>

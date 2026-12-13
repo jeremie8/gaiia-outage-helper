@@ -409,5 +409,5 @@ it('groups repeated plans by credit state', () => {
   expect(
     credited.compareDocumentPosition(uncredited) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
-  expect(credited.className).toContain('bg-success');
+  expect(credited.className).toContain('bg-surface-muted');
 });

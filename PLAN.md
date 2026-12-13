@@ -25,6 +25,7 @@ Ordered sessions after session 00. One prompt, one fresh session, one commit. Th
                                          ∥ 23e seed --reset-notes
                                          → 23f review header, totals and dialog polish
                                          → 23g table toolbars and $0 accounts
+                                         → 23h quieter badges (∥ 24)
                                      └─ 24 run deltas → 25 notice drafts → 26 run store
                                          └─ 27 api seams → 28 web seams
                                              ├─ 29a E1 credit runs      ┐
@@ -67,6 +68,7 @@ Ordered sessions after session 00. One prompt, one fresh session, one commit. Th
 | 23e | Reset approval notes for repeat testing | `23e-seed-reset-notes.v1.md` | 23b | 23c, 23d |
 | 23f | Review header, totals and dialog polish | `23f-review-header-polish.v1.md` | 23d | — |
 | 23g | Table toolbars and $0 accounts | `23g-table-toolbar-zero-credit.v1.md` | 23f | — |
+| 23h | Quieter badges | `23h-quieter-badges.v1.md` | 23g | 24 |
 | 24 | E1 groundwork: credit deltas against prior runs | `24-run-deltas.v1.md` | 23e, 23g | — |
 | 25 | E2 groundwork: draft customer notices | `25-notice-drafts.v1.md` | 24 | — |
 | 26 | E1 groundwork: run store and run routes | `26-run-store.v1.md` | 25 | — |
@@ -1625,6 +1627,53 @@ Don't add packages. Icons are inline SVG.
 - `pnpm dev:mock`: both tables have a polished toolbar; on Riverside the strip reads 9 credited · 2 no credit owed · 0 excluded. The coordinator checks this with screenshots.
 
 Then stop with `git show --stat HEAD`, what the reviews changed, and uncertainties. Commit message: `feat(web): add table toolbars and set apart accounts owed nothing`.
+````
+
+</details>
+
+### Session 23h: Quieter badges
+
+- **Goal**: Squarer badges; credited plan badges neutral instead of green.
+- **Files it may touch**: `apps/web/src/ui/**`, `apps/web/src/features/review/**`
+- **Prompt file**: [`prompts/23h-quieter-badges.v1.md`](prompts/23h-quieter-badges.v1.md)
+- **Acceptance**:
+
+```sh
+pnpm typecheck && pnpm lint && pnpm test && pnpm build
+```
+
+<details><summary>Full prompt (v1)</summary>
+
+````markdown
+# Session 23h: Quieter badges
+
+Outage Credit Assistant POC. Read `AGENTS.md`, `apps/web/src/ui/` and `apps/web/src/features/review/ReviewTable.tsx`.
+
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+
+## Goal
+
+The review table asks for less attention. Feedback from the human: the green credited-plan badges are too loud, and pill-shaped badges should be square with slightly rounded corners.
+
+Don't add packages.
+
+## Do
+
+1. All `Badge` variants use a small corner radius (about 4–6 px, e.g. `rounded-md`) instead of `rounded-full`. Keep padding and font size so they don't get bigger.
+2. Plan badges in the review table drop the green tint. Credited plans: the neutral solid badge (light gray fill, normal text). Not-credited plans: no fill, muted text, faint dashed border. The distinction is fill vs outline, not color. Keep the accessible "…, not credited" label, the grouping (`Mega 250 ×2`) and credited-first order.
+3. Status badges (resolved, ongoing, note results) keep their colors; only their shape changes.
+4. Adjust tests only if they assert on the removed classes; say which.
+
+## Files you may touch
+
+`apps/web/src/ui/**`, `apps/web/src/features/review/**`, colocated tests.
+
+## Acceptance
+
+- `pnpm typecheck && pnpm lint && pnpm test && pnpm build` exits 0.
+- `pnpm dev:mock`: badges are squarish; credited plan badges are neutral gray, not green. The coordinator checks this with a screenshot.
+
+Then stop with `git show --stat HEAD`, what the reviews changed, and uncertainties. Commit message: `style(web): quieter, squarer badges`.
 ````
 
 </details>

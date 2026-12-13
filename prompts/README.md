@@ -511,6 +511,20 @@ Filled in by session 32.
   - The first commit passed every test but the search input rendered broken (icon above a 22 px input). Tests can't catch layout; the screenshot did. For UI sessions the coordinator's screenshot is the real acceptance check.
   - The human suggested counting $0 accounts as "excluded"; the coordinator kept "excluded" for the user's own choice and added a separate "No credit owed" count instead, and said so.
 
+### 23h — Quieter badges
+
+- **Prompt file**: `23h-quieter-badges.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/23h-quieter-badges-v1
+- **Outcome**: accepted
+- **One-shot**: yes
+- **Diff stats**: 3 files changed, +5 / −5
+- **Commit**: style(web): quieter, squarer badges
+- **What it produced**: badges with small rounded corners instead of pills; credited plan badges neutral gray (fill vs outline instead of green vs outline).
+- **Process edits folded in**: session 23h added to `PLAN.md`.
+- **What surprised me / lesson**:
+  - The human asked to fold this into "the next session", which was session 24 (pure `core` logic). It ran as its own tiny session in parallel with 24 instead, so each commit stays about one thing.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.

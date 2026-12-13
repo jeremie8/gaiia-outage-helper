@@ -203,7 +203,7 @@ export function ReviewTable({
                             .sort(([, a], [, b]) => Number(b.credited) - Number(a.credited))
                             .map(([key, plan]) =>
                               plan.credited ? (
-                                <Badge key={key} variant="success">
+                                <Badge key={key}>
                                   {plan.name}
                                   {plan.count > 1 && ` ×${plan.count}`}
                                 </Badge>
@@ -211,7 +211,7 @@ export function ReviewTable({
                                 <span
                                   key={key}
                                   aria-label={`${plan.name}, not credited${plan.count > 1 ? `, ${plan.count} plans` : ''}`}
-                                  className="inline-flex rounded-full border border-dashed border-border px-2.5 py-1 text-xs font-semibold text-text-muted"
+                                  className="inline-flex rounded-md border border-dashed border-border px-2.5 py-1 text-xs font-semibold text-text-muted"
                                 >
                                   {plan.name}
                                   {plan.count > 1 && ` ×${plan.count}`}
