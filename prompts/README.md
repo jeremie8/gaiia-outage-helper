@@ -167,6 +167,20 @@ Filled in by session 32.
   - The review flagged the same `z.custom<TResult>()` (an unchecked cast) in all three rounds; the session kept it and left the call to the human. A prompt that says "no casts on external data" should also say where validation happens.
   - The `retryAt` format is undocumented; the client guesses ISO, epoch seconds or milliseconds.
 
+### 06 — Plain-language credit explanations
+
+- **Prompt file**: `06-credit-explanations.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/06-credit-explanations-v1 (parallel with 08–09; cherry-picked)
+- **Outcome**: accepted (by the coordinator, under the human's hand-off through session 14)
+- **One-shot**: yes
+- **Diff stats**: 5 files changed, +511 / −0 (~205 code, the rest tests)
+- **Commit**: feat(core): add plain-language credit explanations
+- **What it produced**: `explainLine` (one sentence per line, matching SPEC's example exactly) and `format.ts` (UTC dates, money by currency, hours/days), both exported for the CSV and notes builders.
+- **What surprised me / lesson**:
+  - The `rounding` step can't tell "rounded up" from "already whole" when whole-day rounding is off, so a 48h outage reads "rounds up to 2 days". Fixing it needs a shared-type flag, which the session wasn't allowed to add. Contract sessions should list every consumer's needs, not just the producer's.
+  - The review caught "72h00m30s rounds up to 4 days" looking wrong; hours now show seconds.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.

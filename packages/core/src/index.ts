@@ -1,6 +1,8 @@
 import type { AccountCredit, CreditResult, IncidentContext } from '@oca/shared';
 
 export { computeCredits } from './credits/compute.js';
+export { explainLine } from './credits/explain.js';
+export * from './format.js';
 export * from './money.js';
 
 export type BuildCsv = (result: CreditResult, context: IncidentContext, runRef: string) => string;
