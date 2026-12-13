@@ -369,6 +369,19 @@ Filled in by session 32.
   - Totals summing now exists twice (approve route and this hook), both with a key cast. A shared helper in `@oca/core` would remove both.
   - Ran in parallel with 18; both touched `pnpm-lock.yaml` in separate importer blocks, and the cherry-pick applied cleanly.
 
+### 21 — Web: credit review table
+
+- **Prompt file**: `21-web-review-table.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/21-web-review-table-v1
+- **Outcome**: accepted
+- **One-shot**: yes
+- **Diff stats**: 4 files changed, +296 / −2
+- **Commit**: feat(web): add credit review table
+- **What it produced**: `ReviewTable`: one row per account with credit, short explanation and exclude checkbox; expandable subscription lines with `explainLine` text (falls back to "Explanation unavailable"); delta columns only when E1 data exists.
+- **What surprised me / lesson**:
+  - The browser acceptance step can't run in Codex's sandbox; component tests cover the toggle-updates-totals behaviour instead.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.

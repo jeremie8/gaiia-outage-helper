@@ -1,8 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { computeCredits, explainLine } from '@oca/core';
 import { DEFAULT_POLICY, incidentContextSchema } from '@oca/shared';
-import { act, cleanup, render, renderHook, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { formatMoney } from '../../money.js';
+import { ReviewTable } from './ReviewTable.js';
 import { ReviewPage } from './ReviewPage.js';
 import { useReviewState } from './useReviewState.js';
 
@@ -118,4 +120,112 @@ it('shows an error when the context request fails', async () => {
 
 it('preserves cents for currencies whose usual display has no decimals', () => {
   expect(formatMoney(5799, 'COP')).toMatch(/57[.,]99/);
+});
+
+it('shows account rows and updates totals when excluded', async () => {
+  vi.setSystemTime(new Date('2026-06-11T00:00:00Z'));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string) =>
+      Promise.resolve(
+        Response.json(url === '/api/policy' ? DEFAULT_POLICY : { ...context, priorRuns: [] }),
+      ),
+    ),
+  );
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <ReviewPage id="i" />
+    </QueryClientProvider>,
+  );
+  const checkbox = await screen.findByRole('checkbox', { name: 'Exclude a (#1)' });
+  expect(screen.getByRole('button', { name: 'a (#1)' })).toBeDefined();
+  fireEvent.click(checkbox);
+  expect(screen.queryByText(/USD.*1\.00/)).toBeNull();
+  fireEvent.click(checkbox);
+  expect(screen.getByText(/USD.*1\.00/)).toBeDefined();
+});
+
+it('expands subscription explanations and conditionally shows deltas', () => {
+  const result = computeCredits(context, DEFAULT_POLICY, Date.parse('2026-06-11T00:00:00Z'));
+  const line = result.accounts[0]!.lines[0]!;
+  const props = {
+    accounts: result.accounts,
+    context,
+    excludedAccountIds: [],
+    toggleExcluded: vi.fn(),
+  };
+  const { rerender } = render(<ReviewTable {...props} />);
+  expect(screen.queryByText('Delta')).toBeNull();
+  const button = screen.getByRole('button', { name: 'a (#1)' });
+  button.focus();
+  expect(document.activeElement).toBe(button);
+  fireEvent.keyDown(button, { key: 'Enter' });
+  expect(button.getAttribute('aria-expanded')).toBe('true');
+  expect(screen.getAllByText(explainLine(line)).length).toBeGreaterThan(0);
+  fireEvent.keyDown(button, { key: ' ' });
+  expect(button.getAttribute('aria-expanded')).toBe('false');
+  fireEvent.keyDown(button, { key: 'Enter' });
+  rerender(
+    <ReviewTable
+      {...props}
+      accounts={[{ ...result.accounts[0]!, lines: [{ ...line, deltaCents: 0 }] }]}
+    />,
+  );
+  expect(screen.getByText('Delta')).toBeDefined();
+});
+
+it('shows a zero credit reason and handles malformed explanations', () => {
+  const result = computeCredits(
+    context,
+    { ...DEFAULT_POLICY, minimumOutageHours: 100 },
+    Date.parse('2026-06-11T00:00:00Z'),
+  );
+  const line = result.accounts[0]!.lines[0]!;
+  const props = {
+    accounts: [result.accounts[0]!],
+    context,
+    excludedAccountIds: [],
+    toggleExcluded: vi.fn(),
+  };
+  const { rerender } = render(<ReviewTable {...props} />);
+  fireEvent.click(screen.getByRole('button', { name: 'a (#1)' }));
+  expect(screen.getAllByText(/under the 100h minimum/).length).toBeGreaterThan(0);
+  rerender(
+    <ReviewTable
+      {...props}
+      accounts={[{ ...result.accounts[0]!, lines: [{ ...line, steps: [] }] }]}
+    />,
+  );
+  expect(screen.getAllByText('Explanation unavailable').length).toBeGreaterThan(0);
+});
+
+it('shows no credit for accounts without currency totals', () => {
+  const result = computeCredits(context, DEFAULT_POLICY, Date.parse('2026-06-11T00:00:00Z'));
+  const account = result.accounts[0]!;
+  const { rerender } = render(
+    <ReviewTable
+      accounts={[{ ...account, lines: [], totalsByCurrency: {} }]}
+      context={context}
+      excludedAccountIds={[]}
+      toggleExcluded={vi.fn()}
+    />,
+  );
+  expect(screen.getByText('No credit')).toBeDefined();
+  rerender(
+    <ReviewTable
+      accounts={[
+        {
+          ...account,
+          lines: [{ ...account.lines[0]!, currency: 'UNKNOWN' }],
+          totalsByCurrency: {},
+        },
+      ]}
+      context={context}
+      excludedAccountIds={[]}
+      toggleExcluded={vi.fn()}
+    />,
+  );
+  expect(screen.getByText('No credit')).toBeDefined();
 });

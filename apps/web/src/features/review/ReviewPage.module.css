@@ -15,3 +15,29 @@
   border: 1px solid #ccc;
   font-variant-numeric: tabular-nums;
 }
+
+.scroll {
+  overflow-x: auto;
+}
+
+.scroll table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.scroll th,
+.scroll td {
+  padding: 8px;
+  text-align: left;
+  border-bottom: 1px solid #ccc;
+}
+
+.zero {
+  color: #666;
+  background: #f3f3f3;
+}
+
+.excluded th,
+.excluded td:not(:last-child) {
+  text-decoration: line-through;
+}
