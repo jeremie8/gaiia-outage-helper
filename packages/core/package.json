@@ -17,5 +17,8 @@
   },
   "dependencies": {
     "@oca/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "5.1.2"
   }
 }

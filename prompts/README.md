@@ -125,6 +125,20 @@ Filled in by session 32.
   - The prompt didn't allow `pnpm-lock.yaml`, but linking `@oca/core` to `@oca/shared` needed it. Allowed files should include the lockfile whenever a session may add a dependency.
   - Left for later: totals vs. line sums are checked in session 05's tests, not the schema; `CreditLine` has refines, so a Zod 4 `.extend()` on it fails; SMS bodies are capped at 160 characters.
 
+### 04 — Credit rules: window, period, price, eligibility
+
+- **Prompt file**: `04-credit-rules.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/04-credit-rules-v1
+- **Outcome**: accepted (by the coordinator, under the human's hand-off through session 14)
+- **One-shot**: yes
+- **Diff stats**: 13 files changed, +753 / −3 (~195 code, the rest tests and lockfile)
+- **Commit**: feat(core): add credit window, period, price and eligibility rules
+- **What it produced**: pure `window`, `period`, `price` and `eligibility` modules in `packages/core/src/credits/`, a small `time.ts`, and a core vitest config with a 95% line threshold on `src/credits` (100% reached).
+- **What surprised me / lesson**:
+  - `pnpm --filter @oca/core test -- --coverage` drops the flag after the literal `--`, so the acceptance command in the prompt measured nothing. The session turned coverage on in the config instead. Prompts should give commands that were run once, not guessed.
+  - Spec gaps it resolved itself (logged for the human): cancelled/suspended subscriptions with no end date are treated as in service; `fixed30Days` starts at UTC midnight of the outage start; billing periods use UTC days; `billingCycleEnabled` is ignored.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.
