@@ -4,6 +4,7 @@ import type { AccountCredit, CreditLine, IncidentContext } from '@oca/shared';
 import { formatMoney } from '../../money.js';
 import { Badge, Card, table } from '../../ui/index.js';
 import { matchesSearch, nextSort, sortRows, SortHeader, type Sort } from '../../ui/sort.js';
+import { SearchInput } from '../../ui/toolbar.js';
 import { visualExplanation } from './visualExplanation.js';
 
 function explanation(line: CreditLine) {
@@ -58,17 +59,18 @@ export function ReviewTable({
             .map(([currency, cents]) => `${currency}:${String(cents).padStart(16, '0')}`)
             .join('|'),
   );
+  if (!sort)
+    visible.sort(
+      (a, b) =>
+        Number(!Object.values(a.totalsByCurrency).some((cents) => cents > 0)) -
+        Number(!Object.values(b.totalsByCurrency).some((cents) => cents > 0)),
+    );
   return (
-    <Card title="Accounts">
-      <div className="p-4">
-        <label>
-          Search accounts{' '}
-          <input
-            className="rounded border border-border px-2 py-1"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </label>
+    <Card
+      title="Accounts"
+      actions={<SearchInput label="Search accounts" value={search} onChange={setSearch} />}
+    >
+      <div className="px-5">
         {search.trim() && (
           <p className="mt-2 text-sm text-text-muted">
             Showing {visible.length} of {accounts.length} accounts
@@ -119,6 +121,18 @@ export function ReviewTable({
               const details = context.accounts.find((item) => item.id === account.accountId);
               const name = details?.displayName ?? account.accountId;
               const isExpanded = expanded.includes(account.accountId);
+              const noCredit = !Object.values(account.totalsByCurrency).some((cents) => cents > 0);
+              const plans = new Map<string, { name: string; credited: boolean; count: number }>();
+              account.lines.forEach((line) => {
+                const credited = line.credited && line.creditCents > 0;
+                const key = JSON.stringify([line.productName, credited]);
+                const plan = plans.get(key);
+                plans.set(key, {
+                  name: line.productName,
+                  credited,
+                  count: (plan?.count ?? 0) + 1,
+                });
+              });
               const excluded = excludedAccountIds.includes(account.accountId);
               const toggleExpanded = () =>
                 setExpanded((ids) =>
@@ -129,7 +143,7 @@ export function ReviewTable({
               return (
                 <Fragment key={account.accountId}>
                   <tr
-                    className={`${table.row} transition-colors duration-150 motion-reduce:transition-none ${excluded ? '[&>td:not(:last-child)]:opacity-50 [&>th]:opacity-50' : ''}`}
+                    className={`${table.row} transition-colors duration-150 motion-reduce:transition-none ${excluded || noCredit ? '[&>td:not(:last-child)]:opacity-50 [&>th]:opacity-50' : ''}`}
                   >
                     <th
                       scope="row"
@@ -165,22 +179,58 @@ export function ReviewTable({
                     </td>
                     <td className={`${table.cell} whitespace-normal break-words`}>
                       {account.lines.length === 0 ? (
-                        'No subscriptions'
+                        <>
+                          <Badge>No credit owed</Badge> <Badge>No subscriptions</Badge>
+                        </>
                       ) : (
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span>
                             {(() => {
-                              const count = account.lines.filter((line) => line.credited).length;
-                              return account.lines.length === 1
-                                ? `${count} plan credited`
-                                : count === account.lines.length
-                                  ? `All ${count} plans credited`
-                                  : `${count} of ${account.lines.length} plans credited`;
+                              const count = account.lines.filter(
+                                (line) => line.credited && line.creditCents > 0,
+                              ).length;
+                              return noCredit || count === 0
+                                ? 'No plans credited'
+                                : account.lines.length === 1
+                                  ? `${count} plan credited`
+                                  : count === account.lines.length
+                                    ? `All ${count} plans credited`
+                                    : `${count} of ${account.lines.length} plans credited`;
                             })()}
                           </span>
-                          {account.lines.map((line) => (
-                            <Badge key={line.subscriptionId}>{line.productName}</Badge>
-                          ))}
+                          {noCredit && <Badge>No credit owed</Badge>}
+                          {[...plans]
+                            .sort(([, a], [, b]) => Number(b.credited) - Number(a.credited))
+                            .map(([key, plan]) =>
+                              plan.credited ? (
+                                <Badge key={key} variant="success">
+                                  {plan.name}
+                                  {plan.count > 1 && ` ×${plan.count}`}
+                                </Badge>
+                              ) : (
+                                <span
+                                  key={key}
+                                  aria-label={`${plan.name}, not credited${plan.count > 1 ? `, ${plan.count} plans` : ''}`}
+                                  className="inline-flex rounded-full border border-dashed border-border px-2.5 py-1 text-xs font-semibold text-text-muted"
+                                >
+                                  {plan.name}
+                                  {plan.count > 1 && ` ×${plan.count}`}
+                                </span>
+                              ),
+                            )}
+                          {noCredit &&
+                            [
+                              ...new Set(
+                                account.lines.map((line) => {
+                                  const visual = visualExplanation(line);
+                                  return visual?.kind === 'reason'
+                                    ? visual.label
+                                    : visual?.kind === 'formula' && visual.price === 0
+                                      ? 'Zero price'
+                                      : 'No credit';
+                                }),
+                              ),
+                            ].map((reason) => <Badge key={reason}>{reason}</Badge>)}
                         </div>
                       )}
                     </td>
@@ -191,12 +241,14 @@ export function ReviewTable({
                       </>
                     )}
                     <td className={table.cell}>
-                      <input
-                        type="checkbox"
-                        aria-label={`Exclude ${name} ${details ? `(#${details.readableId})` : account.accountId}`}
-                        checked={excluded}
-                        onChange={() => toggleExcluded(account.accountId)}
-                      />
+                      {!noCredit && (
+                        <input
+                          type="checkbox"
+                          aria-label={`Exclude ${name} ${details ? `(#${details.readableId})` : account.accountId}`}
+                          checked={excluded}
+                          onChange={() => toggleExcluded(account.accountId)}
+                        />
+                      )}
                     </td>
                   </tr>
                   {account.lines.map((line) => {

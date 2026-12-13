@@ -3,6 +3,7 @@ import { matchesSearch, nextSort, sortRows, SortHeader, type Sort } from '../../
 import { useQuery } from '@tanstack/react-query';
 import { getIncidents } from '../../api/client.js';
 import { Alert, Badge, Card, Spinner, table } from '../../ui/index.js';
+import { SearchInput, SegmentedControl } from '../../ui/toolbar.js';
 
 import { formatDateWithoutTimezone, formatDuration } from '../../dateTime.js';
 
@@ -60,30 +61,30 @@ export function IncidentList({ onSelect }: { onSelect: (id: string) => void }) {
   return (
     <Card
       title="All incidents"
-      actions={<span className="text-sm text-text-muted">{incidents.data.length} total</span>}
-    >
-      <div className="flex flex-wrap gap-3 p-4">
-        <label>
-          Search incidents{' '}
-          <input
-            className="rounded border border-border px-2 py-1"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </label>
-        <label>
-          Status{' '}
-          <select
-            className="rounded border border-border px-2 py-1"
+      actions={
+        <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
+          <SearchInput label="Search incidents" value={search} onChange={setSearch} />
+          <SegmentedControl
+            label="Incident status"
             value={status}
-            onChange={(event) => setStatus(event.target.value)}
-          >
-            <option value="ALL">All</option>
-            <option value="RESOLVED">Resolved</option>
-            <option value="ONGOING">Ongoing</option>
-          </select>
-        </label>
-      </div>
+            onChange={setStatus}
+            options={[
+              { value: 'ALL', label: 'All', count: incidents.data.length },
+              {
+                value: 'RESOLVED',
+                label: 'Resolved',
+                count: incidents.data.filter((incident) => incident.status === 'RESOLVED').length,
+              },
+              {
+                value: 'ONGOING',
+                label: 'Ongoing',
+                count: incidents.data.filter((incident) => incident.status === 'ONGOING').length,
+              },
+            ]}
+          />
+        </div>
+      }
+    >
       {visible.length === 0 && (
         <p className="px-5 pb-4 text-sm text-text-muted">No matching incidents.</p>
       )}

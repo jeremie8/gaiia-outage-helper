@@ -42,10 +42,15 @@ it('filters incidents and toggles sorting', async () => {
   fireEvent.change(screen.getByLabelText('Search incidents'), { target: { value: 'ALP' } });
   expect(screen.getByText('Alpha')).toBeDefined();
   expect(screen.queryByText('Zulu')).toBeNull();
-  fireEvent.change(screen.getByLabelText('Search incidents'), { target: { value: '' } });
-  fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'RESOLVED' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Clear search incidents' }));
+  expect(screen.getByLabelText<HTMLInputElement>('Search incidents').value).toBe('');
+  fireEvent.keyDown(screen.getByRole('radio', { name: /All/ }), { key: 'ArrowRight' });
   expect(screen.queryByText('Alpha')).toBeNull();
-  fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'ALL' } });
+  expect(screen.getByRole('radio', { name: /Resolved/ }).getAttribute('aria-checked')).toBe('true');
+  fireEvent.click(screen.getByRole('radio', { name: /All/ }));
+  expect(screen.getByRole('columnheader', { name: /Name/ }).className).toBe(
+    screen.getByRole('columnheader', { name: 'Severity' }).className,
+  );
   const header = screen.getByRole('columnheader', { name: /Name/ });
   fireEvent.click(screen.getByRole('button', { name: /Name/ }));
   expect(header.getAttribute('aria-sort')).toBe('ascending');

@@ -45,12 +45,23 @@ export function SortHeader<K extends string>({
   return (
     <th
       scope="col"
-      className={`${table.cell} ${numeric ? table.numeric : ''}`}
+      className={`${table.cell}${numeric ? ` ${table.numeric}` : ''}`}
       aria-sort={active ? sort.direction : undefined}
     >
-      <button type="button" onClick={() => onSort(sortKey)}>
-        {label}{' '}
-        <span aria-hidden="true">
+      <button
+        className="group inline-flex items-center gap-1 font-inherit uppercase tracking-inherit focus-visible:outline-2 focus-visible:outline-accent"
+        type="button"
+        onClick={() => onSort(sortKey)}
+      >
+        {label}
+        <span
+          aria-hidden="true"
+          className={
+            active
+              ? 'text-accent'
+              : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
+          }
+        >
           {active ? (sort.direction === 'ascending' ? '↑' : '↓') : '↕'}
         </span>
       </button>

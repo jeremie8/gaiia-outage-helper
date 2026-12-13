@@ -496,6 +496,21 @@ Filled in by session 32.
 - **What surprised me / lesson**:
   - Visual hierarchy problems ("it looks off") are hard for the human to name and easy to fix once translated into concrete layout rules (what's a title, what's meta, what's a stat). The prompt did that translation.
 
+### 23g — Table toolbars and $0 accounts
+
+- **Prompt file**: `23g-table-toolbar-zero-credit.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/23g-table-toolbar-zero-credit-v1
+- **Outcome**: accepted
+- **One-shot**: no (one mid-run note from the human: credited vs not-credited badges; one follow-up after the coordinator's screenshot: broken search input, always-visible sort arrows, weak badge contrast, "0 plan credited")
+- **Diff stats**: 9 files changed, +346 / −79
+- **Commit**: feat(web): add table toolbars and set apart accounts owed nothing
+- **What it produced**: `SearchInput` and `SegmentedControl` in `ui/`; one header style for sortable and plain columns; totals strip with Credited / No credit owed / Excluded (by you); $0 rows muted with no checkbox; plan badges grouped by name and credit state (green for credited, outlined for not).
+- **Process edits folded in**: session 23g added to `PLAN.md`.
+- **What surprised me / lesson**:
+  - The first commit passed every test but the search input rendered broken (icon above a 22 px input). Tests can't catch layout; the screenshot did. For UI sessions the coordinator's screenshot is the real acceptance check.
+  - The human suggested counting $0 accounts as "excluded"; the coordinator kept "excluded" for the user's own choice and added a separate "No credit owed" count instead, and said so.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.

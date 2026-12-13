@@ -24,6 +24,7 @@ Ordered sessions after session 00. One prompt, one fresh session, one commit. Th
                                          → 23c review table UX → 23d approval wording, search, sort
                                          ∥ 23e seed --reset-notes
                                          → 23f review header, totals and dialog polish
+                                         → 23g table toolbars and $0 accounts
                                      └─ 24 run deltas → 25 notice drafts → 26 run store
                                          └─ 27 api seams → 28 web seams
                                              ├─ 29a E1 credit runs      ┐
@@ -65,7 +66,8 @@ Ordered sessions after session 00. One prompt, one fresh session, one commit. Th
 | 23d | Clear approval wording, search and sort | `23d-approval-copy-search-sort.v1.md` | 23c | 23e |
 | 23e | Reset approval notes for repeat testing | `23e-seed-reset-notes.v1.md` | 23b | 23c, 23d |
 | 23f | Review header, totals and dialog polish | `23f-review-header-polish.v1.md` | 23d | — |
-| 24 | E1 groundwork: credit deltas against prior runs | `24-run-deltas.v1.md` | 23e, 23f | — |
+| 23g | Table toolbars and $0 accounts | `23g-table-toolbar-zero-credit.v1.md` | 23f | — |
+| 24 | E1 groundwork: credit deltas against prior runs | `24-run-deltas.v1.md` | 23e, 23g | — |
 | 25 | E2 groundwork: draft customer notices | `25-notice-drafts.v1.md` | 24 | — |
 | 26 | E1 groundwork: run store and run routes | `26-run-store.v1.md` | 25 | — |
 | 27 | Extension seams: API | `27-api-seams.v1.md` | 26 | — |
@@ -1569,6 +1571,60 @@ Don't add packages.
 - `pnpm dev:mock`: the review page top reads as title → meta line → totals strip; the dialog animates in and out. The coordinator checks this with screenshots.
 
 Then stop with `git show --stat HEAD`, what the reviews changed, and uncertainties. Commit message: `feat(web): polish review header, totals and dialog motion`.
+````
+
+</details>
+
+### Session 23g: Table toolbars and $0 accounts
+
+- **Goal**: Styled search and segmented status filter, consistent sortable headers, accounts owed $0 set apart (no checkbox, own count), repeated plan badges collapsed.
+- **Files it may touch**: `apps/web/src/features/{incidents,review,approval}/**`, `apps/web/src/ui/**`
+- **Prompt file**: [`prompts/23g-table-toolbar-zero-credit.v1.md`](prompts/23g-table-toolbar-zero-credit.v1.md)
+- **Acceptance**:
+
+```sh
+pnpm typecheck && pnpm lint && pnpm test && pnpm build
+```
+
+<details><summary>Full prompt (v1)</summary>
+
+````markdown
+# Session 23g: Table toolbars and $0 accounts
+
+Outage Credit Assistant POC. Read `AGENTS.md`, `apps/web/src/ui/` and `apps/web/src/features/{incidents,review,approval}/`.
+
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+
+## Goal
+
+Search, filters and sortable headers look like part of the design, and accounts owed $0 are visibly set apart so "11 included, 9 notes" never needs explaining. Feedback from the human's review of the current UI.
+
+Don't add packages. Icons are inline SVG.
+
+## Do
+
+1. **Toolbar building blocks in `ui/`**, used by both tables:
+   - `SearchInput`: a full-height input with a magnifier icon inside on the left, a placeholder (`Search incidents…`, `Search accounts…`), no visible label (`aria-label` instead), rounded border, focus ring in the accent color, and a clear (×) button when it has text. Same height as buttons.
+   - `SegmentedControl`: a pill group for the incident status filter (`All 4` / `Resolved 2` / `Ongoing 2`, counts in muted text), replacing the native `<select>`. Keyboard: arrow keys move between options; it is a radio group for assistive tech.
+   - The toolbar sits in the card header row, to the right of the card title on wide screens and under it on narrow ones. Remove the separate toolbar row.
+2. **Consistent headers.** Sortable and non-sortable headers share one style (the same uppercase, size, letter spacing, color). Sortable headers show their arrow only on hover/focus or when active; the active column's arrow is in the accent color.
+3. **$0 accounts set apart** in the review table:
+   - A third count in the totals strip: Credited · No credit owed · Excluded (by you). "Included" goes away. Excluded means only what the user excluded.
+   - Rows owed $0 render muted with a "No credit owed" badge and their reason badge(s), sorted after credited rows by default, and have no exclude checkbox (nothing would be written for them anyway); their expand still works.
+   - The approval dialog's groups use the same three words.
+4. **Repeated plan badges** collapse: `Mega 250 ×3` instead of three identical badges; different plans stay separate.
+5. Tests: search clear button empties the search; the segmented control filters and is operable by arrow keys; sortable and plain headers render the same header class; $0 rows have no checkbox and show "No credit owed"; the totals strip shows the three counts; identical plans collapse into one badge with a count. Existing tests keep passing; adjust only where the markup they query changed, and say which.
+
+## Files you may touch
+
+`apps/web/src/features/{incidents,review,approval}/**`, `apps/web/src/ui/**`, colocated tests.
+
+## Acceptance
+
+- `pnpm typecheck && pnpm lint && pnpm test && pnpm build` exits 0.
+- `pnpm dev:mock`: both tables have a polished toolbar; on Riverside the strip reads 9 credited · 2 no credit owed · 0 excluded. The coordinator checks this with screenshots.
+
+Then stop with `git show --stat HEAD`, what the reviews changed, and uncertainties. Commit message: `feat(web): add table toolbars and set apart accounts owed nothing`.
 ````
 
 </details>

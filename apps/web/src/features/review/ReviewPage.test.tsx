@@ -93,8 +93,9 @@ it('shows the ongoing window and totals by currency', async () => {
   expect(screen.getByText('24h 0m').tagName).toBe('STRONG');
   expect(screen.getByText(/Jun 10, 2026, 00:00 → now UTC/)).toBeDefined();
   expect(screen.getByText('Total credit')).toBeDefined();
-  expect(screen.getByText('Included')).toBeDefined();
-  expect(screen.getByText('Excluded')).toBeDefined();
+  expect(screen.getByText('Credited').nextElementSibling?.textContent).toBe('2');
+  expect(screen.getByText('No credit owed').nextElementSibling?.textContent).toBe('0');
+  expect(screen.getByText('Excluded (by you)').nextElementSibling?.textContent).toBe('0');
   expect(screen.getByText('USD').parentElement?.textContent).toContain('1.00');
   expect(screen.getByText('CAD').parentElement?.textContent).toContain('1.00');
 });
@@ -276,7 +277,9 @@ it('shows no credit for accounts without currency totals', () => {
       toggleExcluded={vi.fn()}
     />,
   );
-  expect(screen.getByText('No credit')).toBeDefined();
+  expect(screen.getAllByText('No credit').length).toBeGreaterThan(0);
+  expect(screen.getByText('No credit owed')).toBeDefined();
+  expect(screen.queryByRole('checkbox')).toBeNull();
   rerender(
     <ReviewTable
       accounts={[
@@ -291,7 +294,7 @@ it('shows no credit for accounts without currency totals', () => {
       toggleExcluded={vi.fn()}
     />,
   );
-  expect(screen.getByText('No credit')).toBeDefined();
+  expect(screen.getAllByText('No credit').length).toBeGreaterThan(0);
 });
 
 it('filters and sorts accounts without changing totals', async () => {
@@ -321,4 +324,90 @@ it('filters and sorts accounts without changing totals', async () => {
   expect(header.getAttribute('aria-sort')).toBe('ascending');
   fireEvent.click(screen.getByRole('button', { name: /Account/ }));
   expect(header.getAttribute('aria-sort')).toBe('descending');
+});
+
+it('collapses identical plan badges', () => {
+  const account = computeCredits(context, DEFAULT_POLICY, Date.parse('2026-06-11T00:00:00Z'))
+    .accounts[0]!;
+  const line = account.lines[0]!;
+  render(
+    <ReviewTable
+      accounts={[{ ...account, lines: [line, { ...line, subscriptionId: 'second' }] }]}
+      context={context}
+      excludedAccountIds={[]}
+      toggleExcluded={vi.fn()}
+    />,
+  );
+  expect(screen.getByText('Internet ×2')).toBeDefined();
+});
+
+it('retains exclusions across a temporary zero credit and changes to other accounts', () => {
+  const { result } = renderHook(() =>
+    useReviewState(context, DEFAULT_POLICY, Date.parse('2026-06-11T00:00:00Z')),
+  );
+  act(() => result.current.toggleExcluded('a'));
+  act(() => result.current.setPolicy({ ...DEFAULT_POLICY, minimumOutageHours: 100 }));
+  expect(result.current.excludedAccountIds).toEqual([]);
+  act(() => result.current.toggleExcluded('b'));
+  act(() => result.current.setPolicy(DEFAULT_POLICY));
+  expect(result.current.excludedAccountIds).toEqual(['a', 'b']);
+});
+it('shows a reason for a zero-price plan', () => {
+  const free = {
+    ...context,
+    subscriptions: context.subscriptions.map((subscription) => ({
+      ...subscription,
+      productVersion: { ...subscription.productVersion, priceCents: 0 },
+    })),
+  };
+  const accounts = computeCredits(
+    free,
+    DEFAULT_POLICY,
+    Date.parse('2026-06-11T00:00:00Z'),
+  ).accounts;
+  render(
+    <ReviewTable
+      accounts={[
+        {
+          ...accounts[0]!,
+          lines: [accounts[0]!.lines[0]!, { ...accounts[0]!.lines[0]!, subscriptionId: 'second' }],
+        },
+      ]}
+      context={free}
+      excludedAccountIds={[]}
+      toggleExcluded={vi.fn()}
+    />,
+  );
+  expect(screen.getByText('Zero price')).toBeDefined();
+  expect(screen.getByText('No plans credited')).toBeDefined();
+});
+
+it('groups repeated plans by credit state', () => {
+  const account = computeCredits(context, DEFAULT_POLICY, Date.parse('2026-06-11T00:00:00Z'))
+    .accounts[0]!;
+  const line = account.lines[0]!;
+  render(
+    <ReviewTable
+      accounts={[
+        {
+          ...account,
+          lines: [
+            { ...line, subscriptionId: 'third', credited: false },
+            line,
+            { ...line, subscriptionId: 'second' },
+          ],
+        },
+      ]}
+      context={context}
+      excludedAccountIds={[]}
+      toggleExcluded={vi.fn()}
+    />,
+  );
+  const credited = screen.getByText('Internet ×2');
+  const uncredited = screen.getByLabelText('Internet, not credited');
+  expect(uncredited.textContent).toBe('Internet');
+  expect(
+    credited.compareDocumentPosition(uncredited) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(credited.className).toContain('bg-success');
 });

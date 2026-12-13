@@ -125,11 +125,15 @@ export function ApproveButton({ context, policy, accounts, excludedAccountIds, t
             </div>
             <div className="flex gap-4">
               <div>
-                <p className="text-xs text-text-muted">Included</p>
-                <p className="font-semibold tabular-nums">{included.length}</p>
+                <p className="text-xs text-text-muted">Credited</p>
+                <p className="font-semibold tabular-nums">{credited.length}</p>
               </div>
               <div className="border-l border-border pl-4">
-                <p className="text-xs text-text-muted">Excluded</p>
+                <p className="text-xs text-text-muted">No credit owed</p>
+                <p className="font-semibold tabular-nums">{zero.length}</p>
+              </div>
+              <div className="border-l border-border pl-4">
+                <p className="text-xs text-text-muted">Excluded (by you)</p>
                 <p className="font-semibold tabular-nums">{accounts.length - included.length}</p>
               </div>
             </div>
@@ -183,15 +187,14 @@ export function ApproveButton({ context, policy, accounts, excludedAccountIds, t
           </h3>
           <div className="space-y-2 rounded-lg bg-surface-muted p-4 text-sm">
             <p>
-              <strong>{credited.length} accounts get a credit.</strong> For each, a note is added to
-              the account in gaiia with the amount and a reference, and a row for each plan with a
-              nonzero credit is added to the CSV.
+              <strong>{credited.length} credited.</strong> For each, a note is added to the account
+              in gaiia with the amount and a reference, and a row for each plan with a nonzero
+              credit is added to the CSV.
             </p>
             {zero.length > 0 && (
               <div>
                 <p>
-                  <strong>{zero.length} included accounts are owed $0</strong>. Nothing is written
-                  for them.
+                  <strong>{zero.length} no credit owed</strong>. Nothing is written for them.
                 </p>
                 <ul>
                   {zero.map((account) => (
@@ -218,8 +221,8 @@ export function ApproveButton({ context, policy, accounts, excludedAccountIds, t
             )}
             {accounts.length > included.length && (
               <p>
-                <strong>{accounts.length - included.length} accounts excluded</strong> by you.
-                Nothing is written for them.
+                <strong>{accounts.length - included.length} excluded (by you)</strong>. Nothing is
+                written for them.
               </p>
             )}
             <p>

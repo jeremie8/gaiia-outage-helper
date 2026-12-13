@@ -104,8 +104,8 @@ it('confirms counts and downloads the approved CSV', async () => {
   };
   renderApproval(<ApproveButton {...props} />);
   fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
-  expect(screen.getByText('1 accounts get a credit.')).toBeDefined();
-  expect(screen.getByText('1 accounts excluded')).toBeDefined();
+  expect(screen.getByText('1 credited.')).toBeDefined();
+  expect(screen.getByText('1 excluded (by you)')).toBeDefined();
   fireEvent.click(screen.getByRole('button', { name: 'Confirm approval' }));
   await waitFor(() => expect(click).toHaveBeenCalled());
   expect(fetchMock).toHaveBeenCalledWith(
@@ -262,10 +262,10 @@ it('explains credited, zero and excluded groups', () => {
   const zero = { ...accounts[0]!, accountId: 'zero', totalsByCurrency: {}, lines: [] };
   renderApproval(<ApproveButton {...props} accounts={[...accounts, zero]} />);
   fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
-  expect(screen.getByText('1 accounts get a credit.')).toBeDefined();
-  expect(screen.getByText('1 included accounts are owed $0')).toBeDefined();
+  expect(screen.getByText('1 credited.')).toBeDefined();
+  expect(screen.getByText('1 no credit owed')).toBeDefined();
   expect(screen.getByText('No subscriptions')).toBeDefined();
-  expect(screen.getByText('1 accounts excluded')).toBeDefined();
+  expect(screen.getByText('1 excluded (by you)')).toBeDefined();
 });
 
 it.each(['Cancel', 'Escape'])('closes the dialog with %s', async (action) => {
@@ -275,8 +275,8 @@ it.each(['Cancel', 'Escape'])('closes the dialog with %s', async (action) => {
   renderApproval(<ApproveButton {...props} />);
   expect(screen.getByText('Total credit')).toBeDefined();
   expect(screen.getByText('$1.00')).toBeDefined();
-  expect(screen.getByText('Included').nextSibling?.textContent).toBe('1');
-  expect(screen.getByText('Excluded').nextSibling?.textContent).toBe('1');
+  expect(screen.getByText('Credited').nextSibling?.textContent).toBe('1');
+  expect(screen.getByText('Excluded (by you)').nextSibling?.textContent).toBe('1');
   fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
   if (action === 'Cancel') fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
   else fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));
