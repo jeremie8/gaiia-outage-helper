@@ -539,6 +539,19 @@ Filled in by session 32.
   - Codex's review rounds found two real edge cases the prompt didn't list: equal instants in different ISO formats, and a currency change on a subscription. Both now have tests.
   - Ran in parallel with 23h; accepted by cherry-pick.
 
+### 25 — E2 groundwork: draft customer notices
+
+- **Prompt file**: `25-notice-drafts.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/25-notice-drafts-v1
+- **Outcome**: accepted
+- **One-shot**: no (stopped once on a contract gap: an SMS that can't fit 160 characters; the coordinator chose a fallback)
+- **Diff stats**: 3 files changed, +275 / −0
+- **Commit**: feat(core): draft customer credit notices
+- **What it produced**: `draftNotices`: email or SMS from communication preferences, skip reasons, the optional required contact subscription, SMS ≤ 160 with name truncation and a generic fallback; malformed contact data skips one account instead of failing the batch.
+- **What surprised me / lesson**:
+  - Codex stopped correctly ("if a shared type is wrong, stop") on a case that can't happen in practice (several currencies on one account). The project's "fall back, don't fail" rule settled it; that rule could be stated in `AGENTS.md` so sessions apply it without asking.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.
