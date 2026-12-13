@@ -525,6 +525,20 @@ Filled in by session 32.
 - **What surprised me / lesson**:
   - The human asked to fold this into "the next session", which was session 24 (pure `core` logic). It ran as its own tiny session in parallel with 24 instead, so each commit stays about one thing.
 
+### 24 — E1 groundwork: credit deltas against prior runs
+
+- **Prompt file**: `24-run-deltas.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/24-run-deltas-v1
+- **Outcome**: accepted
+- **One-shot**: yes
+- **Diff stats**: 3 files changed, +343 / −0
+- **Commit**: feat(core): compute credit deltas against prior runs
+- **What it produced**: `applyPriorRuns` (per-subscription, per-currency deltas; excluded accounts in earlier runs don't count as credited) and `detectIncidentChanges` (window moves, accounts added/removed), unwired until 27–28.
+- **What surprised me / lesson**:
+  - Codex's review rounds found two real edge cases the prompt didn't list: equal instants in different ISO formats, and a currency change on a subscription. Both now have tests.
+  - Ran in parallel with 23h; accepted by cherry-pick.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.
