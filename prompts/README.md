@@ -637,6 +637,20 @@ Filled in by session 32.
   - Codex stopped after 35 seconds on a scope problem instead of trying. Listing every caller of a changed signature in "Files you may touch" avoids that.
   - The last review round caught that gaiia error codes are external data too, so only known codes are logged.
 
+### 28 — Extension seams: web
+
+- **Prompt file**: `28-web-seams.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/28-web-seams-v1
+- **Outcome**: accepted
+- **One-shot**: yes
+- **Diff stats**: 8 files changed, +131 / −4
+- **Commit**: refactor(web): add extension panels for runs, notices and policy editor
+- **What it produced**: `useReviewState` applies prior runs; three empty panels (runs, notices, policy editor) are rendered once in `ReviewPage`, so the parallel extensions never edit it; the ownership table copied into `AGENTS.md`.
+- **Process edits folded in**: session 23m (gaiia response parsing) added to `PLAN.md`.
+- **What surprised me / lesson**:
+  - Seams built before the parallel group keep each extension inside folders it owns; this session was small and had no review findings.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.

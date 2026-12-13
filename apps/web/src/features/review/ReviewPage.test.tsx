@@ -461,3 +461,51 @@ it('does not claim full outage credit for a partial service interval', () => {
   );
   expect(screen.getByTitle('No end date — service end date unavailable')).toBeTruthy();
 });
+
+it('shows prior credits and deltas from the incident context', async () => {
+  vi.setSystemTime(new Date('2026-06-11T00:00:00Z'));
+  const priorRuns = [
+    {
+      id: 'run-1',
+      incidentId: 'i',
+      runNumber: 1,
+      approvedAt: '2026-06-10T12:00:00Z',
+      incidentSnapshot: {
+        name: 'Fiber outage',
+        startedAt: '2026-06-10T00:00:00Z',
+        resolvedAt: '2026-06-10T12:00:00Z',
+        impactedAccountIds: ['a', 'b'],
+      },
+      policy: DEFAULT_POLICY,
+      lines: [
+        {
+          accountId: 'a',
+          subscriptionId: 'a',
+          creditCents: 40,
+          currency: 'USD',
+          explanation: 'Prior credit',
+        },
+      ],
+      excludedAccountIds: [],
+      totals: { USD: 40 },
+    },
+  ];
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string) =>
+      Promise.resolve(
+        Response.json(url === '/api/policy' ? DEFAULT_POLICY : { ...context, priorRuns }),
+      ),
+    ),
+  );
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <ReviewPage id="i" />
+    </QueryClientProvider>,
+  );
+  expect(await screen.findByText('Previously credited')).toBeDefined();
+  expect(screen.getByText('Delta')).toBeDefined();
+  expect(screen.getByText('USD').parentElement?.textContent).toContain('0.60');
+});

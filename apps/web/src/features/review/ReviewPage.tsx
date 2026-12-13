@@ -3,6 +3,9 @@ import { useQuery } from '@tanstack/react-query';
 import type { CreditPolicy, IncidentContextResponse } from '@oca/shared';
 import { getIncidentContext, getPolicy } from '../../api/client.js';
 import { ApproveButton } from '../approval/ApproveButton.js';
+import { RunsPanel } from '../runs/RunsPanel.js';
+import { NoticesPanel } from '../notices/NoticesPanel.js';
+import { PolicyEditorPanel } from '../policy-editor/PolicyEditorPanel.js';
 import { ReviewTable } from './ReviewTable.js';
 import { useReviewState } from './useReviewState.js';
 import { Alert, Badge, Card, Spinner } from '../../ui/index.js';
@@ -50,6 +53,8 @@ function Review({
   const {
     result,
     policy: activePolicy,
+    basePolicy,
+    setPolicy,
     includedTotalsByCurrency,
     excludedAccountIds,
     toggleExcluded,
@@ -95,12 +100,15 @@ function Review({
         excludedAccountIds={excludedAccountIds}
         totals={includedTotalsByCurrency}
       />
+      <PolicyEditorPanel policy={activePolicy} basePolicy={basePolicy} onChange={setPolicy} />
+      <RunsPanel context={context} result={result} />
       <ReviewTable
         accounts={result.accounts}
         context={context}
         excludedAccountIds={excludedAccountIds}
         toggleExcluded={toggleExcluded}
       />
+      <NoticesPanel context={context} result={result} excludedAccountIds={excludedAccountIds} />
     </div>
   );
 }

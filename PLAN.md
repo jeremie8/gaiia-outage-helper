@@ -27,6 +27,7 @@ Ordered sessions after session 00. One prompt, one fresh session, one commit. Th
                                          → 23g table toolbars and $0 accounts
                                          → 23h quieter badges (∥ 24)
                                          → 23i core hardening → 23j api hardening; ∥ 23k dev fixes; ∥ 23l more seed incidents
+                                         → 23m parse gaiia responses (item 1 of 23j, split out)
                                      └─ 24 run deltas → 25 notice drafts → 26 run store
                                          └─ 27 api seams → 28 web seams
                                              ├─ 29a E1 credit runs      ┐
@@ -74,11 +75,12 @@ Ordered sessions after session 00. One prompt, one fresh session, one commit. Th
 | 23j | API hardening: tolerant data, clearer errors, policy edits | `23j-api-hardening.v1.md` | 23i | 23k, 23l |
 | 23k | Small dev-experience fixes | `23k-dev-experience.v1.md` | 27 | 23i, 23j, 23l |
 | 23l | Seed more test incidents on existing accounts | `23l-seed-more-incidents.v1.md` | 27 | 23i, 23j, 23k |
+| 23m | Parse gaiia responses instead of casting them | `23m-gaiia-client-parse.v1.md` | 23j | — |
 | 24 | E1 groundwork: credit deltas against prior runs | `24-run-deltas.v1.md` | 23e, 23g | — |
 | 25 | E2 groundwork: draft customer notices | `25-notice-drafts.v1.md` | 24 | — |
 | 26 | E1 groundwork: run store and run routes | `26-run-store.v1.md` | 25 | — |
 | 27 | Extension seams: API | `27-api-seams.v1.md` | 26 | — |
-| 28 | Extension seams: web | `28-web-seams.v1.md` | 27, 23j, 23k, 23l | — |
+| 28 | Extension seams: web | `28-web-seams.v1.md` | 27, 23k, 23l, 23m | — |
 | 29a | E1: credit runs and recalculation | `29a-credit-runs.v1.md` | 28 | 29b, 29c |
 | 29b | E2: customer notices panel | `29b-customer-notices.v1.md` | 28 | 29a, 29c |
 | 29c | E3: policy editor with live preview | `29c-policy-editor.v1.md` | 28 | 29a, 29b |
@@ -2068,6 +2070,53 @@ You have no network access. Write and test the code against a fake client, like 
 - Live (coordinator, not this session): `pnpm seed` creates the three incidents; a second run reports no changes; `pnpm dev:mock` lists them.
 
 Then stop with `git show --stat HEAD`, what the reviews changed, and uncertainties. Commit message: `feat(seed): add three incidents on existing accounts`.
+````
+
+</details>
+
+### Session 23m: Parse gaiia responses instead of casting them
+
+- **Goal**: Every gaiia response is checked by a small schema at its call site; no `z.custom` cast.
+- **Files it may touch**: `apps/api/src/gaiia/**`, `apps/api/src/datasource/live.ts`, `scripts/seed/**`, `apps/api/test/seed/**`
+- **Prompt file**: [`prompts/23m-gaiia-client-parse.v1.md`](prompts/23m-gaiia-client-parse.v1.md)
+- **Acceptance**:
+
+```sh
+pnpm typecheck && pnpm lint && pnpm test && pnpm build
+```
+
+<details><summary>Full prompt (v1)</summary>
+
+````markdown
+# Session 23m: Parse gaiia responses instead of casting them
+
+Outage Credit Assistant POC. Read `AGENTS.md` (especially "Validate at boundaries" and "Tolerate unexpected data"), `docs/api-notes.md`, `apps/api/src/gaiia/`, `apps/api/src/datasource/live.ts` and `scripts/seed/`.
+
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+
+## Goal
+
+`apps/api/src/gaiia/client.ts` ends with `return z.custom<TResult>().parse(data)`, which is a cast of external data to the generated type. Replace it so every gaiia response is checked by a schema at the call site. Behaviour stays the same for valid responses.
+
+Don't add packages.
+
+## Do
+
+1. `request(document, variables, schema)`: the third argument is a Zod schema for the fields that caller actually reads; `request` returns `schema.parse(data)`'s output. A response that fails the schema raises a `GaiiaError` with code `INVALID_RESPONSE` (no response body or key in the message). The generated `TypedDocumentNode` still types the variables.
+2. Update every caller: `apps/api/src/datasource/live.ts` (5 calls) and the seed modules `scripts/seed/{incident-a,customers,reset-notes,note-check}.ts` and any other caller `pnpm typecheck` finds. Keep each schema small: only the fields used, with `.passthrough()` or the default object behaviour so extra fields gaiia adds later don't break anything. Put schemas next to their caller, or in `apps/api/src/gaiia/schemas.ts` when the live data source and the seed share one.
+3. Where the live data source then maps values, keep the existing "drop with a warning" behaviour for a malformed record: a schema failure on one account's subscriptions must not fail the whole incident (session 23j's rule). Use per-record `safeParse` there rather than failing the whole response.
+4. Tests: a valid response parses unchanged; a response missing a used field raises `INVALID_RESPONSE`; an extra unknown field is accepted; the live data source still drops one malformed account with a warning. Update existing client tests for the new signature.
+
+## Files you may touch
+
+`apps/api/src/gaiia/**` (not `generated/`), `apps/api/src/datasource/live.ts`, `scripts/seed/**`, `scripts/seed.ts`, `apps/api/test/seed/**`, colocated tests.
+
+## Acceptance
+
+- `pnpm typecheck && pnpm lint && pnpm test && pnpm build` exits 0.
+- `grep -rn "z.custom" apps/api/src scripts` returns nothing (tests included).
+
+Then stop with `git show --stat HEAD`, what the reviews changed, and uncertainties. Commit message: `fix(api): parse gaiia responses instead of casting them`.
 ````
 
 </details>

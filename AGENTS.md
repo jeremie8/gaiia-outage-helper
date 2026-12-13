@@ -99,3 +99,11 @@ prompts/              session prompts and the prompting journal
 4. Before committing, self-review: have a fresh subagent with none of your reasoning review your changes against `main`, including untracked files, and fix the findings (up to 3 rounds). In Claude Code that is `/self-review`. Elsewhere follow `~/.claude/skills/self-review/SKILL.md`, but run the reviewer as your own native subagent on your own model; ignore the skill's model names and never call out to another provider. Re-run step 1 after its fixes. Your summary must list what the review fixed, what you rejected (and why) and what you deferred.
 5. Make the one commit. `git status` is clean afterwards.
 6. Stop with `git show --stat HEAD`, what the reviews changed, and uncertainties. **Never push or merge.**
+
+## Extension ownership
+
+| Extension | Owns (may edit) | Must not edit |
+|---|---|---|
+| E1 runs (29a) | `packages/core/src/runs/**`, `apps/api/src/extensions/runs/**`, `apps/web/src/features/runs/**` | `packages/shared/**`, `ReviewPage.tsx`, `ReviewTable.tsx`, approve route, `app.ts` |
+| E2 notices (29b) | `packages/core/src/notices/**`, `apps/web/src/features/notices/**` | `packages/shared/**`, `ReviewPage.tsx`, all of `apps/api` |
+| E3 policy editor (29c) | `apps/web/src/features/policy-editor/**` | `packages/shared/**`, `useReviewState.ts`, `ReviewPage.tsx`, all of `apps/api` |

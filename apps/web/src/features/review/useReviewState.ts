@@ -1,12 +1,19 @@
 import { useMemo, useState } from 'react';
-import { computeCredits, sumTotals } from '@oca/core';
-import type { CreditPolicy, IncidentContext } from '@oca/shared';
+import { applyPriorRuns, computeCredits, sumTotals } from '@oca/core';
+import type { CreditPolicy, IncidentContext, CreditRun } from '@oca/shared';
 
-export function useReviewState(context: IncidentContext, initialPolicy: CreditPolicy, now: number) {
+export function useReviewState(
+  context: IncidentContext & { priorRuns?: CreditRun[] },
+  initialPolicy: CreditPolicy,
+  now: number,
+) {
   const [basePolicy] = useState(initialPolicy);
   const [policy, setPolicy] = useState(basePolicy);
   const [excludedIds, setExcludedAccountIds] = useState<string[]>([]);
-  const result = useMemo(() => computeCredits(context, policy, now), [context, policy, now]);
+  const result = useMemo(
+    () => applyPriorRuns(computeCredits(context, policy, now), context.priorRuns ?? []),
+    [context, policy, now],
+  );
   const excludedAccountIds = useMemo(
     () =>
       excludedIds.filter((id) =>
