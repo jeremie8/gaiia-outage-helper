@@ -1,0 +1,12 @@
+[
+  {
+    "id": "incident_a",
+    "readableId": 1,
+    "name": "[JV-POC] Fibre cut",
+    "status": "RESOLVED",
+    "severity": "HIGH",
+    "startedAt": "2026-03-01T08:00:00.000Z",
+    "resolvedAt": "2026-03-02T08:00:00.000Z",
+    "impactedAccountCount": 1
+  }
+]

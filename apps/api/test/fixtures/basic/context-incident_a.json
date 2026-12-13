@@ -1,0 +1,56 @@
+{
+  "incident": {
+    "id": "incident_a",
+    "readableId": 1,
+    "name": "[JV-POC] Fibre cut",
+    "status": "RESOLVED",
+    "severity": "HIGH",
+    "startedAt": "2026-03-01T08:00:00.000Z",
+    "resolvedAt": "2026-03-02T08:00:00.000Z",
+    "estimatedResolvedAt": null,
+    "impactedAccountIds": ["account_1"]
+  },
+  "accounts": [
+    {
+      "id": "account_1",
+      "readableId": 1,
+      "displayName": "[JV-POC] Customer One",
+      "billingPeriodDay": 1,
+      "billingCycleEnabled": true,
+      "communicationPreferences": { "email": true, "sms": false },
+      "primaryContact": {
+        "email": "customer1@example.com",
+        "mobilePhone": null,
+        "communicationTypeSubscriptions": []
+      }
+    }
+  ],
+  "subscriptions": [
+    {
+      "id": "sub_1",
+      "accountId": "account_1",
+      "status": "ACTIVE",
+      "quantity": 1,
+      "activatedAt": "2025-01-01T00:00:00.000Z",
+      "suspendedAt": null,
+      "unassignedAt": null,
+      "customPriceCents": null,
+      "discountedPriceCents": null,
+      "customPercent": null,
+      "productVersion": {
+        "id": "product_version_1",
+        "priceCents": 5799,
+        "currency": "USD",
+        "paymentStrategy": "RECURRING",
+        "usageType": "LICENSED"
+      },
+      "product": {
+        "name": "Super 500",
+        "type": "DEBIT",
+        "categoryName": "Internet",
+        "categoryType": "INTERNET_PLAN"
+      }
+    }
+  ],
+  "fetchedAt": "2026-03-03T00:00:00.000Z"
+}

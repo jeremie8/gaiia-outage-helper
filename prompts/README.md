@@ -210,6 +210,20 @@ Filled in by session 32.
   - A provider hiccup mid-run made the session look finished before it had committed. Check `git log` before reading a "completed" status as done.
   - The review raised CSV formula injection (names starting with `=`, `+`, `-`, `@`), which SPEC doesn't cover.
 
+### 10 — Mock data source and selection
+
+- **Prompt file**: `10-mock-datasource.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/10-mock-datasource-v1 (parallel with 07; cherry-picked)
+- **Outcome**: accepted (by the coordinator, under the human's hand-off through session 14)
+- **One-shot**: yes
+- **Diff stats**: 7 files changed, +323 / −0 (~113 code, the rest tests and fixture JSON)
+- **Commit**: feat(api): add mock data source and data source selection
+- **What it produced**: a fixture-backed mock `DataSource` (Zod-validated, in-memory notes, "run `pnpm seed`" errors) and `createDataSource(env)` picking live or mock.
+- **What surprised me / lesson**:
+  - One check run failed with vitest worker-start timeouts while three sessions and the coordinator's own checks ran at once (load ~7). Parallel sessions compete for CPU; a rerun passed.
+  - Mock is stricter than live in two places (fails the whole list on one bad incident; checks the account on note create).
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.
