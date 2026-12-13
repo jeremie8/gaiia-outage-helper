@@ -1,0 +1,18 @@
+{
+  "minimumOutageHours": 4,
+  "roundUpToWholeDays": true,
+  "capAtOneBillingPeriod": true,
+  "creditablePaymentStrategies": ["RECURRING"],
+  "creditableProductTypes": ["DEBIT"],
+  "creditableCategoryTypes": [
+    "INTERNET_PLAN",
+    "MOBILE_PLAN",
+    "MOBILE_ADD_ON",
+    "VOICE_PLAN",
+    "TV_PLAN",
+    "TV_ADD_ON"
+  ],
+  "excludedStatuses": ["PENDING"],
+  "noBillingPeriodFallback": "calendarMonth",
+  "noticeRequiredContactSubscription": null
+}

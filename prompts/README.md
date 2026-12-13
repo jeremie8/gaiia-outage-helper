@@ -281,6 +281,20 @@ Filled in by session 32.
   - gaiia strips HTML comments from notes, so the visible `Ref:` dedupe key in SPEC is the right design. Verifying with one real write was worth it.
   - The review moved the note check behind a flag because it writes to a non-`[JV-POC]` account on every run. Prompts that ask for a one-off live check should say "one-off" explicitly.
 
+### 15 — App factory and ISP credit policy
+
+- **Prompt file**: `15-api-policy.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/15-api-policy-v1
+- **Outcome**: accepted
+- **One-shot**: yes
+- **Diff stats**: 7 files changed, +140 / −4
+- **Commit**: feat(api): load and serve the isp credit policy
+- **What it produced**: `loadPolicy` (missing file → defaults, invalid file → error naming file and key), `GET /api/policy`, `config/credit-policy.json`, `CREDIT_POLICY_FILE` override.
+- **What surprised me / lesson**:
+  - First session run on Codex (gpt-6.1-terra): about 4 minutes, small clean diff. Its sandbox has no network, so it reused the main checkout's `node_modules` instead of `pnpm install`; Codex sessions can't do live gaiia work.
+  - It ran `/self-review` by reading the skill file, but its summary skipped the fixed/rejected/deferred breakdown. Prompts for Codex should restate the summary format.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.

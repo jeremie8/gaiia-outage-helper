@@ -1,11 +1,11 @@
-import { parseHealthResponse } from '@oca/shared';
+import { DEFAULT_POLICY, parseHealthResponse } from '@oca/shared';
 import { describe, expect, it } from 'vitest';
 import { buildApp } from './app.js';
 import { resolveDataSource } from './config.js';
 
 describe('GET /api/health', () => {
   it('reports ok and the data source', async () => {
-    const app = await buildApp({ dataSource: 'mock' });
+    const app = await buildApp({ dataSource: 'mock', policy: DEFAULT_POLICY });
     const res = await app.inject({ method: 'GET', url: '/api/health' });
     await app.close();
 
@@ -35,5 +35,17 @@ describe('resolveDataSource', () => {
 
   it('treats an empty DATA_SOURCE as unset', () => {
     expect(resolveDataSource({ GAIIA_API_KEY: 'key', DATA_SOURCE: '' })).toBe('live');
+  });
+});
+
+describe('GET /api/policy', () => {
+  it('returns the injected policy', async () => {
+    const policy = { ...DEFAULT_POLICY, minimumOutageHours: 8 };
+    const app = await buildApp({ dataSource: 'mock', policy });
+    const res = await app.inject({ method: 'GET', url: '/api/policy' });
+    await app.close();
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual(policy);
   });
 });
