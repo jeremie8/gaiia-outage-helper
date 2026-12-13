@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getIncidents } from '../../api/client.js';
 import { Alert, Badge, Card, Spinner, table } from '../../ui/index.js';
 
-import { formatDate, formatDuration } from '../../dateTime.js';
+import { formatDateWithoutTimezone, formatDuration } from '../../dateTime.js';
 
 export function IncidentList({ onSelect }: { onSelect: (id: string) => void }) {
   const [now, setNow] = useState(() => Date.now());
@@ -105,12 +105,12 @@ export function IncidentList({ onSelect }: { onSelect: (id: string) => void }) {
               />
               <th className={table.cell}>Severity</th>
               <SortHeader
-                label="Start"
+                label="Start (UTC)"
                 sortKey="start"
                 sort={sort}
                 onSort={(key) => setSort(nextSort(sort, key))}
               />
-              <th className={table.cell}>End</th>
+              <th className={table.cell}>End (UTC)</th>
               <SortHeader
                 label="Duration"
                 sortKey="duration"
@@ -175,9 +175,9 @@ export function IncidentList({ onSelect }: { onSelect: (id: string) => void }) {
                     {incident.severity}
                   </Badge>
                 </td>
-                <td className={table.cell}>{formatDate(incident.startedAt)}</td>
+                <td className={table.cell}>{formatDateWithoutTimezone(incident.startedAt)}</td>
                 <td className={table.cell}>
-                  {incident.resolvedAt ? formatDate(incident.resolvedAt) : '—'}
+                  {incident.resolvedAt ? formatDateWithoutTimezone(incident.resolvedAt) : '—'}
                 </td>
                 <td className={table.cell}>
                   {formatDuration(incident.startedAt, incident.resolvedAt, now)}

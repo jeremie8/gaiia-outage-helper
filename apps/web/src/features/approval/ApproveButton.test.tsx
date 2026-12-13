@@ -267,3 +267,18 @@ it('explains credited, zero and excluded groups', () => {
   expect(screen.getByText('No subscriptions')).toBeDefined();
   expect(screen.getByText('1 accounts excluded')).toBeDefined();
 });
+
+it.each(['Cancel', 'Escape'])('closes the dialog with %s', async (action) => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  renderApproval(<ApproveButton {...props} />);
+  expect(screen.getByText('Total credit')).toBeDefined();
+  expect(screen.getByText('$1.00')).toBeDefined();
+  expect(screen.getByText('Included').nextSibling?.textContent).toBe('1');
+  expect(screen.getByText('Excluded').nextSibling?.textContent).toBe('1');
+  fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+  if (action === 'Cancel') fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  else fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+});

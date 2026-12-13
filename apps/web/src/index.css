@@ -92,3 +92,36 @@
 body {
   @apply bg-bg font-sans text-text;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .approval-dialog[open] {
+    animation: approval-in 150ms ease-out;
+  }
+  .approval-dialog[open]::backdrop {
+    animation: backdrop-in 150ms ease-out;
+  }
+  .approval-dialog.closing {
+    animation: approval-in 150ms ease-in reverse;
+  }
+  .approval-dialog.closing::backdrop {
+    animation: backdrop-in 150ms ease-in reverse;
+  }
+  @keyframes approval-in {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  @keyframes backdrop-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}

@@ -25,7 +25,23 @@ type Props = {
 export function ApproveButton({ context, policy, accounts, excludedAccountIds, totals }: Props) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
+  const [closing, setClosing] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (!closing) return;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const timer = window.setTimeout(
+      () => {
+        setOpen(false);
+        setClosing(false);
+      },
+      reduced ? 0 : 150,
+    );
+    return () => window.clearTimeout(timer);
+  }, [closing]);
+  function closeDialog() {
+    if (open) setClosing(true);
+  }
   useEffect(() => {
     if (open) dialog.current?.showModal();
   }, [open]);
@@ -56,11 +72,11 @@ export function ApproveButton({ context, policy, accounts, excludedAccountIds, t
       setLastRequest(body);
       setResponse(result);
       downloadCsv(result);
-      setOpen(false);
+      closeDialog();
     } catch (err) {
       if (err instanceof TotalsMismatchError) {
         setMismatch(true);
-        setOpen(false);
+        closeDialog();
       } else setError(err instanceof Error ? err.message : 'Approval failed. Please try again.');
     } finally {
       setPending(false);
@@ -75,7 +91,7 @@ export function ApproveButton({ context, policy, accounts, excludedAccountIds, t
       queryClient.setQueryData(['context', context.incident.id], fresh);
       setMismatch(false);
       setResponse(null);
-      setOpen(false);
+      closeDialog();
     } catch {
       setError('Could not reload the review. Please try again.');
     } finally {
@@ -89,22 +105,34 @@ export function ApproveButton({ context, policy, accounts, excludedAccountIds, t
         <Card>
           <div className="flex flex-wrap items-center gap-5 p-5">
             <div>
-              <p className="text-xs font-semibold uppercase text-text-muted">Totals</p>
-              <div className="flex flex-wrap gap-4 text-xl font-bold tabular-nums">
+              <p className="text-xs font-semibold text-text-muted">Total credit</p>
+              <div className="flex flex-wrap gap-4">
                 {Object.entries(totals).length ? (
                   Object.entries(totals).map(([currency, cents]) => (
-                    <span key={currency}>
-                      {currency} {formatMoney(cents, currency)}
-                    </span>
+                    <div key={currency}>
+                      {Object.keys(totals).length > 1 && (
+                        <p className="text-xs text-text-muted">{currency}</p>
+                      )}
+                      <p className="text-2xl font-bold tabular-nums">
+                        {formatMoney(cents, currency)}
+                      </p>
+                    </div>
                   ))
                 ) : (
-                  <span>No credits</span>
+                  <p className="text-2xl font-bold">No credits</p>
                 )}
               </div>
             </div>
-            <p className="text-sm text-text-muted">
-              {included.length} included · {accounts.length - included.length} excluded
-            </p>
+            <div className="flex gap-4">
+              <div>
+                <p className="text-xs text-text-muted">Included</p>
+                <p className="font-semibold tabular-nums">{included.length}</p>
+              </div>
+              <div className="border-l border-border pl-4">
+                <p className="text-xs text-text-muted">Excluded</p>
+                <p className="font-semibold tabular-nums">{accounts.length - included.length}</p>
+              </div>
+            </div>
             <Button
               className="ml-auto"
               variant="primary"
@@ -142,15 +170,14 @@ export function ApproveButton({ context, policy, accounts, excludedAccountIds, t
       {!open && error && <Alert variant="danger">{error}</Alert>}
       {open && (
         <dialog
-          className="approval-dialog m-auto w-[calc(100%-2rem)] max-w-lg rounded-card border border-border bg-surface p-6 text-text shadow-xl backdrop:bg-black/60"
+          className={`approval-dialog ${closing ? 'closing' : ''} m-auto w-[calc(100%-2rem)] max-w-lg rounded-card border border-border bg-surface p-6 text-text shadow-xl backdrop:bg-black/60`}
           ref={dialog}
           aria-labelledby="approve-title"
           onCancel={(event) => {
             event.preventDefault();
-            if (!pending) setOpen(false);
+            if (!pending) closeDialog();
           }}
         >
-          <style>{`@media (prefers-reduced-motion: no-preference) { .approval-dialog[open] { animation: approval-in 180ms ease-out; } .approval-dialog[open]::backdrop { animation: backdrop-in 180ms ease-out; } @keyframes approval-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } } @keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } } }`}</style>
           <h3 className="mb-4 text-xl font-bold" id="approve-title">
             Confirm approval
           </h3>
@@ -208,10 +235,10 @@ export function ApproveButton({ context, policy, accounts, excludedAccountIds, t
           </div>
           {error && <Alert variant="danger">{error}</Alert>}
           <div className="mt-5 flex flex-wrap gap-2">
-            <Button variant="primary" disabled={pending} onClick={() => void confirm()}>
+            <Button variant="primary" disabled={pending || closing} onClick={() => void confirm()}>
               Confirm approval
             </Button>
-            <Button disabled={pending} onClick={() => setOpen(false)}>
+            <Button disabled={pending || closing} onClick={closeDialog}>
               Cancel
             </Button>
           </div>

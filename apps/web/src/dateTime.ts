@@ -8,8 +8,12 @@ const utcDate = new Intl.DateTimeFormat('en-US', {
   hourCycle: 'h23',
 });
 
+export function formatDateWithoutTimezone(value: string) {
+  return utcDate.format(new Date(value));
+}
+
 export function formatDate(value: string) {
-  return `${utcDate.format(new Date(value))} UTC`;
+  return `${formatDateWithoutTimezone(value)} UTC`;
 }
 
 export function formatDuration(start: string, end: string | null, now = Date.now()) {

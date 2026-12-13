@@ -35,6 +35,10 @@ it('filters incidents and toggles sorting', async () => {
     </QueryClientProvider>,
   );
   await screen.findByText('Zulu');
+  expect(screen.getByRole('columnheader', { name: /Start \(UTC\)/ })).toBeDefined();
+  expect(screen.getByRole('columnheader', { name: 'End (UTC)' })).toBeDefined();
+  expect(screen.getAllByText('Jan 1, 2026, 00:00')).toHaveLength(2);
+  expect(screen.getByText('Jan 2, 2026, 00:00')).toBeDefined();
   fireEvent.change(screen.getByLabelText('Search incidents'), { target: { value: 'ALP' } });
   expect(screen.getByText('Alpha')).toBeDefined();
   expect(screen.queryByText('Zulu')).toBeNull();

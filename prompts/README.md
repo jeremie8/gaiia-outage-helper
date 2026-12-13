@@ -482,6 +482,20 @@ Filled in by session 32.
 - **What surprised me / lesson**:
   - The dialog now answers the human's "why 9 notes for 11 accounts?" on screen. Checked with one coordinator screenshot.
 
+### 23f — Review header, totals and dialog polish
+
+- **Prompt file**: `23f-review-header-polish.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/23f-review-header-polish-v1
+- **Outcome**: accepted
+- **One-shot**: yes
+- **Diff stats**: 8 files changed, +140 / −54
+- **Commit**: feat(web): polish review header, totals and dialog motion
+- **What it produced**: `Start (UTC)`/`End (UTC)` headers; back link above a page-title header with one meta line and bold duration; totals as a stats strip; dialog animates on close too.
+- **Process edits folded in**: session 23f added to `PLAN.md` from the human's screenshot feedback.
+- **What surprised me / lesson**:
+  - Visual hierarchy problems ("it looks off") are hard for the human to name and easy to fix once translated into concrete layout rules (what's a title, what's meta, what's a stat). The prompt did that translation.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.

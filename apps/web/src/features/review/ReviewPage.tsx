@@ -6,13 +6,13 @@ import { ApproveButton } from '../approval/ApproveButton.js';
 import { ReviewTable } from './ReviewTable.js';
 import { useReviewState } from './useReviewState.js';
 import { Alert, Badge, Card, Spinner } from '../../ui/index.js';
-import { formatDate, formatDuration } from '../../dateTime.js';
+import { formatDateWithoutTimezone, formatDuration } from '../../dateTime.js';
 
 function BackLink({ onBack }: { onBack?: () => void }) {
   return (
     <a
       href={window.location.pathname}
-      className="text-sm font-medium text-accent hover:underline"
+      className="text-sm font-medium text-text-muted hover:underline"
       onClick={(event) => {
         if (
           onBack &&
@@ -57,30 +57,29 @@ function Review({
   const { startedAt, endedAt, provisional } = result.computedForWindow;
   return (
     <div className="space-y-4">
-      <Card>
-        <div className="space-y-3 p-5">
-          <BackLink onBack={onBack} />
-          <div className="flex flex-wrap items-center gap-3">
-            <h2 className="text-2xl font-bold">{context.incident.name}</h2>
-            <Badge
-              variant={
-                context.incident.status === 'RESOLVED'
-                  ? 'success'
-                  : context.incident.status === 'ONGOING'
-                    ? 'warning'
-                    : 'neutral'
-              }
-            >
-              {context.incident.status}
-            </Badge>
-          </div>
-          <p className="text-sm text-text-muted">
-            {formatDate(startedAt)} → {formatDate(endedAt)}
-            {provisional && ' (now)'}
-          </p>
-          <p className="text-sm text-text-muted">Duration: {formatDuration(startedAt, endedAt)}</p>
+      <BackLink onBack={onBack} />
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-3xl font-bold">{context.incident.name}</h1>
+          <Badge
+            variant={
+              context.incident.status === 'RESOLVED'
+                ? 'success'
+                : context.incident.status === 'ONGOING'
+                  ? 'warning'
+                  : 'neutral'
+            }
+          >
+            {context.incident.status}
+          </Badge>
         </div>
-      </Card>
+        <p className="text-sm text-text-muted">
+          {formatDateWithoutTimezone(startedAt)} →{' '}
+          {provisional ? 'now' : formatDateWithoutTimezone(endedAt)} UTC (
+          <strong>{formatDuration(startedAt, endedAt)}</strong>
+          {provisional && ', ongoing'})
+        </p>
+      </div>
       {provisional && (
         <Alert variant="warning">Provisional preview: this incident is ongoing.</Alert>
       )}

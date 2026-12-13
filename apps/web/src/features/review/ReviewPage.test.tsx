@@ -90,9 +90,13 @@ it('shows the ongoing window and totals by currency', async () => {
   );
   expect(await screen.findByRole('heading', { name: 'Fiber outage' })).toBeDefined();
   expect(screen.getByText(/Provisional preview/)).toBeDefined();
-  expect(screen.getByText(/Duration: 24h 0m/)).toBeDefined();
-  expect(screen.getByText(/USD.*1\.00/)).toBeDefined();
-  expect(screen.getByText(/CAD.*1\.00/)).toBeDefined();
+  expect(screen.getByText('24h 0m').tagName).toBe('STRONG');
+  expect(screen.getByText(/Jun 10, 2026, 00:00 → now UTC/)).toBeDefined();
+  expect(screen.getByText('Total credit')).toBeDefined();
+  expect(screen.getByText('Included')).toBeDefined();
+  expect(screen.getByText('Excluded')).toBeDefined();
+  expect(screen.getByText('USD').parentElement?.textContent).toContain('1.00');
+  expect(screen.getByText('CAD').parentElement?.textContent).toContain('1.00');
 });
 it('shows an error when the context request fails', async () => {
   vi.stubGlobal(
@@ -142,9 +146,9 @@ it('shows account rows and updates totals when excluded', async () => {
   const checkbox = await screen.findByRole('checkbox', { name: 'Exclude a (#1)' });
   expect(screen.getByRole('button', { name: 'a (#1)' })).toBeDefined();
   fireEvent.click(checkbox);
-  expect(screen.queryByText(/USD.*1\.00/)).toBeNull();
+  expect(screen.queryByText('USD')).toBeNull();
   fireEvent.click(checkbox);
-  expect(screen.getByText(/USD.*1\.00/)).toBeDefined();
+  expect(screen.getByText('USD').parentElement?.textContent).toContain('1.00');
 });
 
 it('expands subscription explanations and conditionally shows deltas', () => {
@@ -310,7 +314,7 @@ it('filters and sorts accounts without changing totals', async () => {
   await screen.findByRole('heading', { name: 'Fiber outage' });
   fireEvent.change(screen.getByLabelText('Search accounts'), { target: { value: 'a' } });
   expect(screen.getByText('Showing 1 of 2 accounts')).toBeDefined();
-  expect(screen.getByText(/CAD.*1\.00/)).toBeDefined();
+  expect(screen.getByText('CAD').parentElement?.textContent).toContain('1.00');
   fireEvent.change(screen.getByLabelText('Search accounts'), { target: { value: '' } });
   const header = screen.getByRole('columnheader', { name: /Account/ });
   fireEvent.click(screen.getByRole('button', { name: /Account/ }));
