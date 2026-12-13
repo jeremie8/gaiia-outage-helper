@@ -181,6 +181,20 @@ Filled in by session 32.
   - The `rounding` step can't tell "rounded up" from "already whole" when whole-day rounding is off, so a 48h outage reads "rounds up to 2 days". Fixing it needs a shared-type flag, which the session wasn't allowed to add. Contract sessions should list every consumer's needs, not just the producer's.
   - The review caught "72h00m30s rounds up to 4 days" looking wrong; hours now show seconds.
 
+### 09 — gaiia mappers and live data source
+
+- **Prompt file**: `09-live-datasource.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/09-live-datasource-v1 (parallel with 06–07; cherry-picked)
+- **Outcome**: accepted (by the coordinator, under the human's hand-off through session 14)
+- **One-shot**: yes
+- **Diff stats**: 5 files changed, +961 / −0 (~339 code, the rest tests)
+- **Commit**: feat(api): add gaiia mappers and live data source
+- **What it produced**: mappers from generated gaiia types to shared domain types, the `DataSource` interface, and the live implementation (paginated impacted accounts, at most 4 concurrent account fetches, typed `DataSourceError`). A read-only smoke run against the sandbox listed both incidents and mapped 9 accounts / 13 subscriptions without errors.
+- **What surprised me / lesson**:
+  - `ListIncidents` has no impacted-account count, so the session counts with one extra query per incident; the operation file was outside its allowed files. Allowed-file lists should include the operation a session obviously needs to adjust.
+  - Drop-or-fail decisions it made: orphan subscriptions dropped; inconsistent incident dates fail (and are left out of the list); a missing impacted account fails.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.

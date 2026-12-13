@@ -1,0 +1,20 @@
+import type { IncidentContext, IncidentSummary } from '@oca/shared';
+
+export interface DataSource {
+  listIncidents(): Promise<IncidentSummary[]>;
+  getIncidentContext(incidentId: string): Promise<IncidentContext>;
+  listAccountNotes(accountId: string): Promise<{ id: string; content: string }[]>;
+  createAccountNote(accountId: string, html: string): Promise<{ id: string }>;
+}
+
+export type DataSourceErrorCode = 'INCIDENT_NOT_FOUND' | 'ACCOUNT_NOT_FOUND' | 'INVALID_DATA';
+
+export class DataSourceError extends Error {
+  readonly code: DataSourceErrorCode;
+
+  constructor(code: DataSourceErrorCode, message: string) {
+    super(message);
+    this.name = 'DataSourceError';
+    this.code = code;
+  }
+}
