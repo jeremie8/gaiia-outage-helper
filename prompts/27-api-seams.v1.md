@@ -11,7 +11,7 @@ Three extensions (E1 runs, E2 notices, E3 policy editor) will be built **in para
 ## Do
 
 1. `buildApp` takes `runStore` (default from `createRunStore(env)`, the null store) and registers `registerRunsExtension`.
-2. The context route fills `priorRuns` from `runStore.listForIncident`.
+2. The context route fills `priorRuns` from `runStore.listForIncident`, **after** the 60-second context cache (the cache keeps only the gaiia context), so a run saved a moment ago shows up on the next load. If reading runs fails, log it and return `priorRuns: []` rather than failing the page (see "Tolerate unexpected data" in `AGENTS.md`).
 3. The approve route applies `applyPriorRuns(result, priorRuns)` before the totals check, takes the run number from `runStore.nextRunNumber` for the `runRef` and the CSV file name, and calls `runStore.save(run)` after notes are written. The saved run follows SPEC.md E1: incident snapshot, the exact policy used, lines, excluded account ids, totals.
 4. Tests: approval still writes notes with `R1` refs via the null store; `priorRuns` is `[]`; with an in-memory fake `RunStore` holding one run, a second approval uses `R2`, credits only the delta, and `save` receives the run; the run routes answer through `buildApp`; existing tests still pass unchanged.
 

@@ -566,6 +566,21 @@ Filled in by session 32.
 - **What surprised me / lesson**:
   - It ran in parallel with 25 although `PLAN.md` lists 25 as its dependency: the files don't overlap, so the order in the plan was stricter than needed.
 
+### 27 — Extension seams: API
+
+- **Prompt file**: `27-api-seams.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/27-api-seams-v1
+- **Outcome**: accepted
+- **One-shot**: no (stopped once on a design conflict between partial note failures and saving runs; the coordinator chose "save only when all notes succeed")
+- **Diff stats**: 4 files changed, +205 / −26
+- **Commit**: refactor(api): wire run store into context and approval routes
+- **What it produced**: `buildApp` takes a `RunStore` and registers the run routes; the context route attaches prior runs after the cache and falls back to `[]` if they can't be read; approval applies prior runs, numbers the run, and saves it once every note succeeded.
+- **Process edits folded in**: prompt 27 gained the cache-order and run-read fallback notes before it ran.
+- **What surprised me / lesson**:
+  - The partial-failure conflict was a real gap in SPEC (re-running fills gaps vs. a new run number per approval). Codex's review found it before any code shipped.
+  - Remaining limitation (logged): if inputs change between a partial failure and its retry, existing R1 notes can differ from the saved run.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.

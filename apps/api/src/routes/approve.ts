@@ -1,4 +1,13 @@
-import { buildCsv, buildNoteHtml, computeCredits, runRef } from '@oca/core';
+import { randomUUID } from 'node:crypto';
+import {
+  applyPriorRuns,
+  buildCsv,
+  buildNoteHtml,
+  computeCredits,
+  explainLine,
+  formatMoney,
+  runRef,
+} from '@oca/core';
 import {
   approveRequestSchema,
   idSchema,
@@ -9,14 +18,14 @@ import type { FastifyPluginCallback } from 'fastify';
 import { z } from 'zod';
 import { writeNotes } from '../approval/write-notes.js';
 import type { DataSource } from '../datasource/types.js';
+import type { RunStore } from '../extensions/runs/store.js';
 
 const paramsSchema = z.object({ id: idSchema });
 
-export const approveRoutes: FastifyPluginCallback<{ dataSource: DataSource }> = (
-  app,
-  { dataSource },
-  done,
-) => {
+export const approveRoutes: FastifyPluginCallback<{
+  dataSource: DataSource;
+  runStore: RunStore;
+}> = (app, { dataSource, runStore }, done) => {
   app.post('/api/incidents/:id/approve', async (request, reply) => {
     const params = paramsSchema.safeParse(request.params);
     const body = approveRequestSchema.safeParse(request.body);
@@ -28,7 +37,8 @@ export const approveRoutes: FastifyPluginCallback<{ dataSource: DataSource }> = 
     if (context.incident.status !== 'RESOLVED' || context.incident.resolvedAt === null) {
       return reply.code(409).send({ error: 'INCIDENT_NOT_RESOLVED' });
     }
-    const result = computeCredits(context, body.data.policy, Date.now());
+    const priorRuns = await runStore.listForIncident(params.data.id);
+    const result = applyPriorRuns(computeCredits(context, body.data.policy, Date.now()), priorRuns);
     const excluded = new Set(body.data.excludedAccountIds);
     const accounts = result.accounts.filter((account) => !excluded.has(account.accountId));
     const totals: TotalsByCurrency = {};
@@ -50,7 +60,7 @@ export const approveRoutes: FastifyPluginCallback<{ dataSource: DataSource }> = 
     ) {
       return reply.code(409).send({ error: 'TOTALS_MISMATCH', serverTotals: totals });
     }
-    const runNumber = 1;
+    const runNumber = await runStore.nextRunNumber(context.incident.id);
     const ref = runRef(context.incident.id, runNumber);
     const notes = await writeNotes(
       dataSource,
@@ -62,6 +72,35 @@ export const approveRoutes: FastifyPluginCallback<{ dataSource: DataSource }> = 
           html: buildNoteHtml(account, context, ref),
         })),
     );
+    if (notes.every((note) => note.status !== 'failed')) {
+      await runStore.save({
+        id: randomUUID(),
+        incidentId: context.incident.id,
+        runNumber,
+        approvedAt: new Date().toISOString(),
+        incidentSnapshot: {
+          name: context.incident.name,
+          startedAt: context.incident.startedAt,
+          resolvedAt: context.incident.resolvedAt,
+          impactedAccountIds: context.incident.impactedAccountIds,
+        },
+        policy: body.data.policy,
+        lines: result.accounts.flatMap((account) =>
+          account.lines.map((line) => ({
+            accountId: account.accountId,
+            subscriptionId: line.subscriptionId,
+            creditCents: line.deltaCents ?? line.creditCents,
+            currency: line.currency,
+            explanation:
+              line.deltaCents === undefined
+                ? explainLine(line)
+                : `${explainLine(line)} Already credited ${formatMoney(line.previouslyCreditedCents ?? 0, line.currency)}; this run adds ${formatMoney(line.deltaCents, line.currency)}.`,
+          })),
+        ),
+        excludedAccountIds: body.data.excludedAccountIds,
+        totals,
+      });
+    }
     return {
       runRef: ref,
       csv: buildCsv({ ...result, accounts, totalsByCurrency: totals }, context, ref),

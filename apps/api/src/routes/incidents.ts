@@ -3,15 +3,15 @@ import type { FastifyPluginCallback } from 'fastify';
 import { z } from 'zod';
 import { createContextCache } from '../cache/context.js';
 import type { DataSource } from '../datasource/types.js';
+import type { RunStore } from '../extensions/runs/store.js';
 
 const paramsSchema = z.object({ id: idSchema });
 const querySchema = z.object({ fresh: z.string().optional() });
 
-export const incidentRoutes: FastifyPluginCallback<{ dataSource: DataSource }> = (
-  app,
-  { dataSource },
-  done,
-) => {
+export const incidentRoutes: FastifyPluginCallback<{
+  dataSource: DataSource;
+  runStore: RunStore;
+}> = (app, { dataSource, runStore }, done) => {
   const cache = createContextCache();
   app.get('/api/incidents', async () => {
     const incidents = incidentListResponseSchema.parse(await dataSource.listIncidents());
@@ -29,13 +29,22 @@ export const incidentRoutes: FastifyPluginCallback<{ dataSource: DataSource }> =
     }
     const { id } = params.data;
     const cached = query.data.fresh === '1' ? undefined : cache.get(id);
-    if (cached) return cached;
-    const response = incidentContextResponseSchema.parse({
-      ...(await dataSource.getIncidentContext(id)),
-      priorRuns: [],
-    });
-    cache.set(id, response);
-    return response;
+    const context =
+      cached ??
+      incidentContextResponseSchema.parse({
+        ...(await dataSource.getIncidentContext(id)),
+        priorRuns: [],
+      });
+    if (!cached) cache.set(id, context);
+    try {
+      return incidentContextResponseSchema.parse({
+        ...context,
+        priorRuns: await runStore.listForIncident(id),
+      });
+    } catch (error) {
+      request.log.error({ err: error }, 'Could not read prior runs');
+      return { ...context, priorRuns: [] };
+    }
   });
   done();
 };

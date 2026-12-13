@@ -1,11 +1,18 @@
-import { computeCredits } from '@oca/core';
-import { DEFAULT_POLICY, approveResponseSchema, type TotalsByCurrency } from '@oca/shared';
+import { applyPriorRuns, computeCredits } from '@oca/core';
+import {
+  DEFAULT_POLICY,
+  incidentContextResponseSchema,
+  approveResponseSchema,
+  type CreditRun,
+  type TotalsByCurrency,
+} from '@oca/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../app.js';
 import { createMockDataSource } from '../datasource/mock.js';
 import type { DataSource } from '../datasource/types.js';
+import type { RunStore } from '../extensions/runs/store.js';
 
-async function setup() {
+async function setup(runStore?: RunStore) {
   const mock = createMockDataSource();
   const incident = (await mock.listIncidents()).find((item) => item.status === 'RESOLVED');
   if (!incident) throw new Error('No resolved fixture');
@@ -24,7 +31,12 @@ async function setup() {
     ),
     createAccountNote,
   };
-  const app = await buildApp({ dataSource, dataSourceKind: 'mock', policy: DEFAULT_POLICY });
+  const app = await buildApp({
+    dataSource,
+    dataSourceKind: 'mock',
+    policy: DEFAULT_POLICY,
+    runStore,
+  });
   const credits = computeCredits(context, DEFAULT_POLICY, Date.now());
   const payload = (excludedAccountIds: string[] = []) => {
     const totals: TotalsByCurrency = {};
@@ -68,6 +80,120 @@ describe('approval', () => {
     ).toBe(true);
     expect(createAccountNote).toHaveBeenCalledTimes(count);
     expect(getIncidentContext).toHaveBeenCalledTimes(3);
+    await app.close();
+  });
+
+  it('loads saved runs outside the context cache and approves only the next delta', async () => {
+    const runs: CreditRun[] = [];
+    const save = vi.fn((run: CreditRun) => {
+      runs.push(run);
+      return Promise.resolve();
+    });
+    const runStore: RunStore = {
+      listForIncident: (id) => Promise.resolve(runs.filter((run) => run.incidentId === id)),
+      nextRunNumber: () => Promise.resolve(runs.length + 1),
+      save,
+      get: (id) => Promise.resolve(runs.find((run) => run.id === id)),
+    };
+    const { app, context, credits, payload, url, createAccountNote } = await setup(runStore);
+    const contextUrl = `/api/incidents/${context.incident.id}/context`;
+    expect(
+      incidentContextResponseSchema.parse((await app.inject(contextUrl)).json()).priorRuns,
+    ).toEqual([]);
+    const first = await app.inject({ method: 'POST', url, payload: payload() });
+    expect(first.statusCode).toBe(200);
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(
+      incidentContextResponseSchema.parse((await app.inject(contextUrl)).json()).priorRuns,
+    ).toEqual(runs);
+    expect((await app.inject(`/api/incidents/${context.incident.id}/runs`)).json()).toHaveLength(1);
+    expect((await app.inject(`/api/runs/${runs[0]!.id}`)).json()).toEqual(runs[0]);
+    const prior = runs[0]!;
+    prior.lines.forEach((line) => {
+      line.creditCents = Math.floor(line.creditCents / 2);
+    });
+    const delta = applyPriorRuns(credits, runs);
+    const second = await app.inject({
+      method: 'POST',
+      url,
+      payload: {
+        ...payload(),
+        expectedTotalsByCurrency: delta.totalsByCurrency,
+      },
+    });
+    expect(second.statusCode).toBe(200);
+    const response = approveResponseSchema.parse(second.json());
+    expect(response.runRef).toBe(`OC-${context.incident.id}-R2`);
+    expect(response.csvFileName).toBe(`outage-credits-${context.incident.readableId}-R2.csv`);
+    expect(response.csv).toContain(response.runRef);
+    expect(
+      createAccountNote.mock.calls.some(([, html]) => html.includes(`Ref: ${response.runRef}`)),
+    ).toBe(true);
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(runs[1]!.totals).toEqual(delta.totalsByCurrency);
+    expect(runs[1]!.lines.map((line) => line.creditCents)).toEqual(
+      delta.accounts.flatMap((account) => account.lines.map((line) => line.deltaCents)),
+    );
+    await app.close();
+  });
+
+  it('retries failed notes with the same run before saving', async () => {
+    const runs: CreditRun[] = [];
+    const save = vi.fn((run: CreditRun) => {
+      runs.push(run);
+      return Promise.resolve();
+    });
+    const runStore: RunStore = {
+      listForIncident: (id) => Promise.resolve(runs.filter((run) => run.incidentId === id)),
+      nextRunNumber: () => Promise.resolve(runs.length + 1),
+      save,
+      get: (id) => Promise.resolve(runs.find((run) => run.id === id)),
+    };
+    const { app, context, createAccountNote, payload, url } = await setup(runStore);
+    createAccountNote.mockRejectedValueOnce(new Error('failure'));
+    const first = approveResponseSchema.parse(
+      (await app.inject({ method: 'POST', url, payload: payload() })).json(),
+    );
+    expect(first.runRef).toBe(`OC-${context.incident.id}-R1`);
+    const failed = first.notes.filter((note) => note.status === 'failed');
+    const created = first.notes.filter((note) => note.status === 'created');
+    expect(failed).toHaveLength(1);
+    expect(created.length).toBeGreaterThan(0);
+    expect(save).not.toHaveBeenCalled();
+    const callsAfterFirst = createAccountNote.mock.calls.length;
+    const second = approveResponseSchema.parse(
+      (await app.inject({ method: 'POST', url, payload: payload() })).json(),
+    );
+    expect(second.runRef).toBe(first.runRef);
+    expect(second.csvFileName).toBe(first.csvFileName);
+    expect(second.csv).toBe(first.csv);
+    expect(
+      second.notes.filter((note) => note.status === 'created').map((note) => note.accountId),
+    ).toEqual(failed.map((note) => note.accountId));
+    expect(second.notes.filter((note) => note.status === 'already-existed')).toHaveLength(
+      created.length,
+    );
+    expect(createAccountNote).toHaveBeenCalledTimes(callsAfterFirst + 1);
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(runs[0]!.runNumber).toBe(1);
+    await app.close();
+  });
+
+  it('tolerates run read failures in context but refuses approval', async () => {
+    const save = vi.fn();
+    const runStore: RunStore = {
+      listForIncident: () => Promise.reject(new Error('store unavailable')),
+      nextRunNumber: () => Promise.resolve(1),
+      save,
+      get: () => Promise.resolve(undefined),
+    };
+    const { app, context, payload, url, createAccountNote } = await setup(runStore);
+    const response = await app.inject(`/api/incidents/${context.incident.id}/context`);
+    expect(response.statusCode).toBe(200);
+    expect(incidentContextResponseSchema.parse(response.json()).priorRuns).toEqual([]);
+    expect((await app.inject({ method: 'POST', url, payload: payload() })).statusCode).toBe(502);
+    expect(createAccountNote).not.toHaveBeenCalled();
+    expect(save).not.toHaveBeenCalled();
     await app.close();
   });
 

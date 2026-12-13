@@ -1,6 +1,8 @@
 import type { CreditPolicy, DataSourceKind } from '@oca/shared';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { DataSourceError, type DataSource } from './datasource/types.js';
+import { createRunStore, registerRunsExtension } from './extensions/runs/index.js';
+import type { RunStore } from './extensions/runs/store.js';
 import { GaiiaError } from './gaiia/client.js';
 import { approveRoutes } from './routes/approve.js';
 import { healthRoutes } from './routes/health.js';
@@ -12,6 +14,7 @@ export interface AppOptions {
   dataSourceKind: DataSourceKind;
   policy: CreditPolicy;
   logger?: boolean;
+  runStore?: RunStore;
 }
 
 export async function buildApp({
@@ -19,6 +22,7 @@ export async function buildApp({
   dataSourceKind,
   policy,
   logger = false,
+  runStore = createRunStore(process.env),
 }: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({ logger });
   app.setErrorHandler((error, _request, reply) => {
@@ -47,7 +51,8 @@ export async function buildApp({
   });
   await app.register(healthRoutes, { dataSource: dataSourceKind });
   await app.register(policyRoutes, { policy });
-  await app.register(incidentRoutes, { dataSource });
-  await app.register(approveRoutes, { dataSource });
+  await app.register(registerRunsExtension, { runStore });
+  await app.register(incidentRoutes, { dataSource, runStore });
+  await app.register(approveRoutes, { dataSource, runStore });
   return app;
 }
