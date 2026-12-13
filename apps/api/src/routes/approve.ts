@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import {
   applyPriorRuns,
   buildCsv,
@@ -9,7 +10,14 @@ import {
   runRef,
   sumTotals,
 } from '@oca/core';
-import { approveRequestSchema, currencyEnum, idSchema, incidentContextSchema } from '@oca/shared';
+import {
+  approveRequestSchema,
+  approveResponseSchema,
+  type CreditPolicy,
+  currencyEnum,
+  idSchema,
+  incidentContextSchema,
+} from '@oca/shared';
 import type { FastifyPluginCallback } from 'fastify';
 import { z } from 'zod';
 import { writeNotes } from '../approval/write-notes.js';
@@ -21,7 +29,8 @@ const paramsSchema = z.object({ id: idSchema });
 export const approveRoutes: FastifyPluginCallback<{
   dataSource: DataSource;
   runStore: RunStore;
-}> = (app, { dataSource, runStore }, done) => {
+  policy: CreditPolicy;
+}> = (app, { dataSource, runStore, policy }, done) => {
   app.post('/api/incidents/:id/approve', async (request, reply) => {
     const params = paramsSchema.safeParse(request.params);
     const body = approveRequestSchema.safeParse(request.body);
@@ -33,6 +42,7 @@ export const approveRoutes: FastifyPluginCallback<{
     if (context.incident.status !== 'RESOLVED' || context.incident.resolvedAt === null) {
       return reply.code(409).send({ error: 'INCIDENT_NOT_RESOLVED' });
     }
+    const editedPolicy = !isDeepStrictEqual(body.data.policy, policy);
     const priorRuns = await runStore.listForIncident(params.data.id);
     const result = applyPriorRuns(computeCredits(context, body.data.policy, Date.now()), priorRuns);
     const excluded = new Set(body.data.excludedAccountIds);
@@ -55,7 +65,7 @@ export const approveRoutes: FastifyPluginCallback<{
         .filter((account) => Object.values(account.totalsByCurrency).some((cents) => cents > 0))
         .map((account) => ({
           accountId: account.accountId,
-          html: buildNoteHtml(account, context, ref),
+          html: buildNoteHtml(account, context, ref, editedPolicy),
         })),
     );
     if (notes.every((note) => note.status !== 'failed')) {
@@ -87,12 +97,12 @@ export const approveRoutes: FastifyPluginCallback<{
         totals,
       });
     }
-    return {
+    return approveResponseSchema.parse({
       runRef: ref,
-      csv: buildCsv({ ...result, accounts, totalsByCurrency: totals }, context, ref),
+      csv: buildCsv({ ...result, accounts, totalsByCurrency: totals }, context, ref, editedPolicy),
       csvFileName: `outage-credits-${context.incident.readableId}-R${runNumber}.csv`,
       notes,
-    };
+    });
   });
   done();
 };

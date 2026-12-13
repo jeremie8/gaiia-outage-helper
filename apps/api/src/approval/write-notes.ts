@@ -1,3 +1,5 @@
+import { GaiiaError } from '../gaiia/client.js';
+import { DataSourceError } from '../datasource/types.js';
 import type { DataSource } from '../datasource/types.js';
 
 export interface NoteToWrite {
@@ -31,11 +33,17 @@ export async function writeNotes(
           await dataSource.createAccountNote(note.accountId, note.html);
           results[index] = { accountId: note.accountId, status: 'created' };
         }
-      } catch {
+      } catch (error) {
         results[index] = {
           accountId: note.accountId,
           status: 'failed',
-          message: 'Could not write account note',
+          message:
+            (error instanceof GaiiaError || error instanceof DataSourceError) &&
+            error.code === 'ACCOUNT_NOT_FOUND'
+              ? 'Account not found'
+              : error instanceof GaiiaError && error.code === 'RATE_LIMITED'
+                ? 'Rate limited, retry later'
+                : 'Could not write account note',
         };
       }
     }

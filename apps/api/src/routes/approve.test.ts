@@ -63,6 +63,12 @@ describe('approval', () => {
     const first = await app.inject({ method: 'POST', url, payload: payload() });
     expect(first.statusCode).toBe(200);
     const result = approveResponseSchema.parse(first.json());
+    expect(result.csv).not.toContain('[edited policy]');
+    expect(
+      createAccountNote.mock.calls.every(
+        ([, html]) => !html.includes('Policy edited for this run.'),
+      ),
+    ).toBe(true);
     const count = credits.accounts.filter((a) =>
       Object.values(a.totalsByCurrency).some((c) => c > 0),
     ).length;
@@ -249,4 +255,18 @@ describe('approval', () => {
     expect(createAccountNote).not.toHaveBeenCalled();
     await app.close();
   });
+});
+
+it('records an edited policy in notes and CSV', async () => {
+  const { app, payload, url, createAccountNote } = await setup();
+  const base = payload();
+  const policy = { ...base.policy, noticeRequiredContactSubscription: 'edited' };
+  const response = await app.inject({ method: 'POST', url, payload: { ...base, policy } });
+  expect(response.statusCode).toBe(200);
+  const result = approveResponseSchema.parse(response.json());
+  expect(result.csv).toContain('[edited policy] ');
+  expect(
+    createAccountNote.mock.calls.some(([, html]) => html.includes('Policy edited for this run.')),
+  ).toBe(true);
+  await app.close();
 });

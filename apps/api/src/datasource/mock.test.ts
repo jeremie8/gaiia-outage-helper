@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, onTestFinished } from 'vitest';
+import { incidentContextSchema } from '@oca/shared';
 import { createMockDataSource } from './mock.js';
 import { DataSourceError } from './types.js';
 
@@ -37,16 +38,11 @@ describe('createMockDataSource', () => {
     expect(error).toMatchObject({ code: 'INCIDENT_NOT_FOUND' });
   });
 
-  it('fails with the file name and the invalid field path', async () => {
+  it('skips malformed incidents', async () => {
     const dir = await tempFixtures({
       'incidents.json': JSON.stringify([{ id: 'incident_a', readableId: 'one' }]),
     });
-    const error = await createMockDataSource(dir)
-      .listIncidents()
-      .catch((e: unknown) => e);
-    expect(error).toMatchObject({ code: 'INVALID_DATA' });
-    expect(String(error)).toContain(join(dir, 'incidents.json'));
-    expect(String(error)).toContain('at [0].readableId');
+    expect(await createMockDataSource(dir).listIncidents()).toEqual([]);
   });
 
   it('fails naming the context file when it is missing or holds another incident', async () => {
@@ -100,4 +96,24 @@ describe('createMockDataSource', () => {
       /oca-no-such-fixtures does not exist\. Run `pnpm seed`/,
     );
   });
+});
+
+it('returns a warning when an impacted account is absent', async () => {
+  const incidents = await readFile(join(fixturesDir, 'incidents.json'), 'utf8');
+  const context = incidentContextSchema.parse(
+    JSON.parse(await readFile(join(fixturesDir, 'context-incident_a.json'), 'utf8')),
+  );
+  context.incident.impactedAccountIds.push('account_missing');
+  const dir = await tempFixtures({
+    'incidents.json': incidents,
+    'context-incident_a.json': JSON.stringify(context),
+  });
+  const result = await createMockDataSource(dir).getIncidentContext('incident_a');
+  expect(result.accounts.map((account) => account.id)).toEqual(['account_1']);
+  expect(result.warnings).toEqual([
+    {
+      code: 'IMPACTED_ACCOUNT_UNREADABLE',
+      message: "1 impacted account couldn't be read and was left out",
+    },
+  ]);
 });

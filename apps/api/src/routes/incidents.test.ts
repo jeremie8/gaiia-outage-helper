@@ -93,3 +93,33 @@ describe('incident routes', () => {
     await app.close();
   });
 });
+
+it('logs the error name and gaiia code without its secret message', async () => {
+  const app = await setup({
+    getIncidentContext: () =>
+      Promise.reject(new GaiiaError('INVALID_RESPONSE', 'api-key-secret', 502)),
+  });
+  const log = vi.spyOn(app.log, 'error');
+  const response = await app.inject('/api/incidents/missing/context');
+  expect(response.statusCode).toBe(502);
+  expect(log).toHaveBeenCalledWith(
+    { name: 'GaiiaError', code: 'INVALID_RESPONSE' },
+    'Upstream request failed',
+  );
+  expect(JSON.stringify(log.mock.calls)).not.toContain('api-key-secret');
+  await app.close();
+});
+
+it('does not log untrusted gaiia error codes', async () => {
+  const app = await setup({
+    getIncidentContext: () => Promise.reject(new GaiiaError('api-key-secret', 'failure', 502)),
+  });
+  const log = vi.spyOn(app.log, 'error');
+  await app.inject('/api/incidents/missing/context');
+  expect(log).toHaveBeenCalledWith(
+    { name: 'GaiiaError', code: 'UNKNOWN' },
+    'Upstream request failed',
+  );
+  expect(JSON.stringify(log.mock.calls)).not.toContain('api-key-secret');
+  await app.close();
+});

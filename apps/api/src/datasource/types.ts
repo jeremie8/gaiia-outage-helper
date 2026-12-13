@@ -1,8 +1,10 @@
-import type { IncidentContext, IncidentSummary } from '@oca/shared';
+import type { IncidentContext, IncidentContextResponse, IncidentSummary } from '@oca/shared';
 
 export interface DataSource {
   listIncidents(): Promise<IncidentSummary[]>;
-  getIncidentContext(incidentId: string): Promise<IncidentContext>;
+  getIncidentContext(
+    incidentId: string,
+  ): Promise<IncidentContext & Partial<Pick<IncidentContextResponse, 'warnings'>>>;
   listAccountNotes(accountId: string): Promise<{ id: string; content: string }[]>;
   createAccountNote(accountId: string, html: string): Promise<{ id: string }>;
 }

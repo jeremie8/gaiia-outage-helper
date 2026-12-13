@@ -31,6 +31,7 @@ export function buildNoteHtml(
   accountCredit: AccountCredit,
   context: IncidentContext,
   ref: string,
+  editedPolicy = false,
 ): string {
   const lines = payableLines(accountCredit.lines);
   const [first] = lines;
@@ -54,6 +55,7 @@ export function buildNoteHtml(
   return [
     `<strong>[JV-POC] Outage credit approved: ${total}</strong>`,
     `Incident: ${escapeHtml(name)} (#${readableId}), ${window}.`,
+    ...(editedPolicy ? ['Policy edited for this run.'] : []),
     ...lines.map((line) => escapeHtml(describePayableLine(line))),
     `To be applied by billing. Ref: ${escapeHtml(ref)}`,
   ]

@@ -623,6 +623,20 @@ Filled in by session 32.
   - The review refined the warning text: "credited for the full outage" is false for partial or zero-credit lines, so those get a shorter factual message.
   - Ran in parallel with 23k and 23l; accepted by cherry-pick.
 
+### 23j — API hardening: tolerant data, clearer errors, policy edits recorded
+
+- **Prompt file**: `23j-api-hardening.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/23j-api-hardening-v1
+- **Outcome**: accepted
+- **One-shot**: no (it stopped at the start because item 1, removing the gaiia client cast, also touches the seed scripts; that item moved to session 23m)
+- **Diff stats**: 19 files changed, +336 / −84
+- **Commit**: fix(api): tolerate bad gaiia data, clarify errors, record policy edits
+- **What it produced**: unreadable accounts and incidents are dropped with warnings in both live and mock modes; the review page shows them; the incident list reads `totalCount` in one query; errors log only known codes; note failures name their cause; the approve response is validated; an edited policy is marked in notes and the CSV.
+- **What surprised me / lesson**:
+  - Codex stopped after 35 seconds on a scope problem instead of trying. Listing every caller of a changed signature in "Files you may touch" avoids that.
+  - The last review round caught that gaiia error codes are external data too, so only known codes are logged.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.

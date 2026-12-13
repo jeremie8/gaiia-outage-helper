@@ -38,7 +38,12 @@ function csvField(value: string | number, numeric = false): string {
  * Exclusion is the caller's job: pass a result whose `accounts` no longer holds the excluded
  * ones, e.g. `{ ...result, accounts: result.accounts.filter((a) => !excluded.has(a.accountId)) }`.
  */
-export function buildCsv(result: CreditResult, context: IncidentContext, ref: string): string {
+export function buildCsv(
+  result: CreditResult,
+  context: IncidentContext,
+  ref: string,
+  editedPolicy = false,
+): string {
   const accounts = new Map(context.accounts.map((account) => [account.id, account]));
   const rows = result.accounts.flatMap((accountCredit) => {
     const lines = payableLines(accountCredit.lines);
@@ -65,7 +70,7 @@ export function buildCsv(result: CreditResult, context: IncidentContext, ref: st
         line.creditedDays,
         line.periodDays,
         formatAmount(payableCents(line)),
-        describePayableLine(line),
+        `${editedPolicy ? '[edited policy] ' : ''}${describePayableLine(line)}`,
       ];
     });
   });

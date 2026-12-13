@@ -9,7 +9,11 @@ describe('context cache', () => {
     const source = createMockDataSource();
     const [incident] = await source.listIncidents();
     if (!incident) throw new Error('fixture has no incidents');
-    const context = { ...(await source.getIncidentContext(incident.id)), priorRuns: [] };
+    const context = {
+      ...(await source.getIncidentContext(incident.id)),
+      warnings: [],
+      priorRuns: [],
+    };
     cache.set('a', context);
     now = 1;
     cache.set('b', context);

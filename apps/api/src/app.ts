@@ -25,7 +25,26 @@ export async function buildApp({
   runStore = createRunStore(process.env),
 }: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({ logger });
+  const safeCodes = new Set([
+    'RATE_LIMITED',
+    'ACCOUNT_NOT_FOUND',
+    'INCIDENT_NOT_FOUND',
+    'INVALID_RESPONSE',
+    'NETWORK_ERROR',
+    'HTTP_ERROR',
+    'GRAPHQL_ERROR',
+  ]);
   app.setErrorHandler((error, _request, reply) => {
+    const requestLog = (err: unknown) =>
+      app.log.error(
+        {
+          name: err instanceof Error ? err.name : 'UnknownError',
+          ...(err instanceof GaiiaError
+            ? { code: safeCodes.has(err.code) ? err.code : 'UNKNOWN' }
+            : {}),
+        },
+        'Upstream request failed',
+      );
     if (error instanceof DataSourceError && error.code === 'INCIDENT_NOT_FOUND') {
       return reply.code(404).send({ error: 'INCIDENT_NOT_FOUND' });
     }
@@ -47,12 +66,13 @@ export async function buildApp({
     ) {
       return reply.code(error.statusCode).send({ error: 'INVALID_REQUEST' });
     }
+    requestLog(error);
     return reply.code(502).send({ error: 'UPSTREAM_ERROR' });
   });
   await app.register(healthRoutes, { dataSource: dataSourceKind });
   await app.register(policyRoutes, { policy });
   await app.register(registerRunsExtension, { runStore });
   await app.register(incidentRoutes, { dataSource, runStore });
-  await app.register(approveRoutes, { dataSource, runStore });
+  await app.register(approveRoutes, { dataSource, runStore, policy });
   return app;
 }

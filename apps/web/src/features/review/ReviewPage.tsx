@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import type { CreditPolicy, IncidentContext } from '@oca/shared';
+import type { CreditPolicy, IncidentContextResponse } from '@oca/shared';
 import { getIncidentContext, getPolicy } from '../../api/client.js';
 import { ApproveButton } from '../approval/ApproveButton.js';
 import { ReviewTable } from './ReviewTable.js';
@@ -37,7 +37,7 @@ function Review({
   policy,
   onBack,
 }: {
-  context: IncidentContext;
+  context: IncidentContextResponse;
   policy: CreditPolicy;
   onBack?: () => void;
 }) {
@@ -80,6 +80,11 @@ function Review({
           {provisional && ', ongoing'})
         </p>
       </div>
+      {context.warnings.length > 0 && (
+        <Alert variant="warning">
+          {context.warnings.map((warning) => warning.message).join(' ')}
+        </Alert>
+      )}
       {provisional && (
         <Alert variant="warning">Provisional preview: this incident is ongoing.</Alert>
       )}

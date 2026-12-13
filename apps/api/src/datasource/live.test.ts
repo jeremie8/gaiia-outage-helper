@@ -169,6 +169,20 @@ describe('getIncidentContext', () => {
     expect(accountCalls.every((c) => c.variables.first === 100)).toBe(true);
   });
 
+  it('omits an account with an invalid subscription connection', async () => {
+    const bad = account('bad', []);
+    const { dataSource } = fakeGaiia({
+      IncidentWithImpactedAccounts: () => incident('incident_a', ['bad', 'good']),
+      AccountForCredit: ({ id }) =>
+        id === 'bad'
+          ? { data: { account: { ...bad.data.account, billingSubscriptions: null } } }
+          : account(String(id), []),
+    });
+    const context = await dataSource.getIncidentContext('incident_a');
+    expect(context.accounts.map((item) => item.id)).toEqual(['good']);
+    expect(context.warnings).toHaveLength(1);
+  });
+
   it('throws INCIDENT_NOT_FOUND for an unknown incident', async () => {
     const { dataSource } = fakeGaiia({ IncidentWithImpactedAccounts: () => notFound });
     const error = await dataSource.getIncidentContext('incident_nope').catch((e: unknown) => e);
@@ -176,31 +190,20 @@ describe('getIncidentContext', () => {
     expect(error).toMatchObject({ code: 'INCIDENT_NOT_FOUND' });
   });
 
-  it('fails naming the account when an impacted account no longer exists', async () => {
+  it('returns readable accounts and a warning when one is missing', async () => {
     const { dataSource } = fakeGaiia({
-      IncidentWithImpactedAccounts: () => incident('incident_a', ['account_gone']),
-      AccountForCredit: () => ({ data: { account: null } }),
+      IncidentWithImpactedAccounts: () => incident('incident_a', ['account_gone', 'account_ok']),
+      AccountForCredit: ({ id }) =>
+        id === 'account_gone' ? { data: { account: null } } : account(String(id), []),
     });
-    await expect(dataSource.getIncidentContext('incident_a')).rejects.toThrow(
-      'account account_gone not found',
-    );
-  });
-
-  it('stops fetching accounts after one fetch fails', async () => {
-    const { dataSource, calls } = fakeGaiia({
-      IncidentWithImpactedAccounts: () => incident('incident_a', accountIds),
-      AccountForCredit: async ({ id }) => {
-        await new Promise((resolve) => setTimeout(resolve, 5));
-        return id === 'account_0' ? { data: { account: null } } : account(String(id), []);
+    const context = await dataSource.getIncidentContext('incident_a');
+    expect(context.accounts.map((a) => a.id)).toEqual(['account_ok']);
+    expect(context.warnings).toEqual([
+      {
+        code: 'IMPACTED_ACCOUNT_UNREADABLE',
+        message: "1 impacted account couldn't be read and was left out",
       },
-    });
-    await expect(dataSource.getIncidentContext('incident_a')).rejects.toMatchObject({
-      code: 'ACCOUNT_NOT_FOUND',
-    });
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(calls.filter((c) => c.operation === 'AccountForCredit')).toHaveLength(
-      MAX_CONCURRENT_REQUESTS,
-    );
+    ]);
   });
 });
 
@@ -212,10 +215,13 @@ describe('listIncidents', () => {
       ListIncidents: ({ after }) => ({
         data: {
           incidents: {
-            nodes:
-              after === null
-                ? [{ id: 'incident_a' }, { id: 'incident_b' }]
-                : [{ id: 'incident_c' }],
+            nodes: (after === null
+              ? [incident('incident_a', []).data.incident, incident('incident_b', []).data.incident]
+              : [resolvedWithoutDate.data.incident]
+            ).map((row) => ({
+              ...row,
+              impactedAccounts: { totalCount: row.id === 'incident_a' ? 1 : 0 },
+            })),
             pageInfo: after === null ? page(true, 'c1') : page(false, null),
           },
         },

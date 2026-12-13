@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DataSource } from '../datasource/types.js';
+import { GaiiaError } from '../gaiia/client.js';
 import { writeNotes } from './write-notes.js';
 
 function fakeSource() {
@@ -85,4 +86,16 @@ describe('writeNotes', () => {
       expect(JSON.stringify(result)).not.toMatch(/secret-key|private stack/);
     },
   );
+});
+
+it.each([
+  ['RATE_LIMITED', 'Rate limited, retry later'],
+  ['ACCOUNT_NOT_FOUND', 'Account not found'],
+  ['OTHER', 'Could not write account note'],
+])('returns a safe note failure for %s', async (code, message) => {
+  const source = fakeSource().source;
+  source.listAccountNotes = () => Promise.reject(new GaiiaError(code, 'secret-key', 502));
+  expect(await writeNotes(source, 'run', [{ accountId: 'a', html: 'x' }])).toEqual([
+    { accountId: 'a', status: 'failed', message },
+  ]);
 });

@@ -8,6 +8,9 @@ query ListIncidents($first: Int!, $after: String, $filters: IncidentFilter) {
       severity
       startedAt
       resolvedAt
+      impactedAccounts {
+        totalCount
+      }
       estimatedResolvedAt
     }
     pageInfo {

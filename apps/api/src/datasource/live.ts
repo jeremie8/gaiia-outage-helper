@@ -14,11 +14,12 @@ import {
   assembleIncidentContext,
   mapNote,
   mapSubscription,
-  toIncidentSummary,
   type GaiiaAccount,
   type GaiiaIncident,
 } from '../gaiia/mappers.js';
 import { MAX_PAGE_SIZE, paginate } from '../gaiia/paginate.js';
+import { incidentSummarySchema } from '@oca/shared';
+import { z } from 'zod';
 import { DataSourceError, type DataSource } from './types.js';
 
 export const MAX_CONCURRENT_REQUESTS = 4;
@@ -56,7 +57,9 @@ export function createLiveDataSource({
   client,
   now = () => new Date(),
 }: LiveDataSourceOptions): DataSource {
-  async function fetchIncident(incidentId: string): Promise<Incident> {
+  async function fetchIncident(
+    incidentId: string,
+  ): Promise<{ incident: Incident; unreadable: number }> {
     const headers: GaiiaIncident[] = [];
     let impacted;
     try {
@@ -80,8 +83,14 @@ export function createLiveDataSource({
     }
     const [header] = headers;
     if (!header) throw invalidData(`incident ${incidentId}`, 'no incident returned');
-    const accountIds = [...new Set(impacted.map((row) => row.account.id))];
-    return mapIncident(header, accountIds);
+    const ids = impacted.map((row) =>
+      z.object({ account: z.object({ id: z.string().min(1) }) }).safeParse(row),
+    );
+    const accountIds = [...new Set(ids.flatMap((id) => (id.success ? [id.data.account.id] : [])))];
+    return {
+      incident: mapIncident(header, accountIds),
+      unreadable: ids.filter((id) => !id.success).length,
+    };
   }
 
   async function fetchAccount(
@@ -98,6 +107,18 @@ export function createLiveDataSource({
         if (!account) {
           throw new DataSourceError('ACCOUNT_NOT_FOUND', `account ${accountId} not found`);
         }
+        const connection = z
+          .object({
+            nodes: z.array(z.unknown()),
+            pageInfo: z.object({ hasNextPage: z.boolean(), endCursor: z.string().nullable() }),
+          })
+          .safeParse(account.billingSubscriptions);
+        if (
+          !connection.success ||
+          (connection.data.pageInfo.hasNextPage &&
+            (!connection.data.pageInfo.endCursor || connection.data.pageInfo.endCursor === after))
+        )
+          throw invalidData(`account ${accountId}`, 'invalid subscription connection');
         headers.push(account);
         return account.billingSubscriptions;
       },
@@ -105,10 +126,16 @@ export function createLiveDataSource({
     );
     const [header] = headers;
     if (!header) throw invalidData(`account ${accountId}`, 'no account returned');
-    return {
-      account: mapAccount(header),
-      subscriptions: rawSubscriptions.map((raw) => mapSubscription(raw, accountId)),
-    };
+    try {
+      return {
+        account: mapAccount(header),
+        subscriptions: rawSubscriptions.map((raw) => mapSubscription(raw, accountId)),
+      };
+    } catch (error) {
+      if (error instanceof TypeError)
+        throw invalidData(`account ${accountId}`, 'malformed account data');
+      throw error;
+    }
   }
 
   return {
@@ -118,32 +145,59 @@ export function createLiveDataSource({
           (await client.request(ListIncidentsDocument, { first, after })).incidents,
         { maxPageSize: MAX_PAGE_SIZE.default },
       );
-      const incidents = await mapWithConcurrency(
-        rows.map((row) => row.id),
-        MAX_CONCURRENT_REQUESTS,
-        (incidentId) =>
-          // One malformed incident must not hide the others; opening it still reports the error.
-          fetchIncident(incidentId).catch((error: unknown) => {
-            if (error instanceof DataSourceError && error.code === 'INVALID_DATA') return null;
-            throw error;
-          }),
-      );
-      return incidents.filter((incident) => incident !== null).map(toIncidentSummary);
+      return rows.flatMap((row) => {
+        try {
+          const incident = mapIncident(row, []);
+          return [
+            incidentSummarySchema.parse({
+              ...incident,
+              impactedAccountCount: row.impactedAccounts.totalCount,
+            }),
+          ];
+        } catch {
+          console.warn('Skipped an unreadable incident');
+          return [];
+        }
+      });
     },
 
     async getIncidentContext(incidentId) {
-      const incident = await fetchIncident(incidentId);
+      const { incident, unreadable } = await fetchIncident(incidentId);
       const fetched = await mapWithConcurrency(
         incident.impactedAccountIds,
         MAX_CONCURRENT_REQUESTS,
-        fetchAccount,
+        async (id) => {
+          try {
+            return await fetchAccount(id);
+          } catch (error) {
+            if (
+              (error instanceof DataSourceError &&
+                (error.code === 'ACCOUNT_NOT_FOUND' || error.code === 'INVALID_DATA')) ||
+              (error instanceof GaiiaError && error.code === 'ACCOUNT_NOT_FOUND')
+            )
+              return null;
+            throw error;
+          }
+        },
       );
-      return assembleIncidentContext({
-        incident,
-        accounts: fetched.map((entry) => entry.account),
-        subscriptions: fetched.flatMap((entry) => entry.subscriptions),
-        fetchedAt: now().toISOString(),
-      });
+      const valid = fetched.filter((entry) => entry !== null);
+      const missing = unreadable + fetched.length - valid.length;
+      return {
+        ...assembleIncidentContext({
+          incident,
+          accounts: valid.map((entry) => entry.account),
+          subscriptions: valid.flatMap((entry) => entry.subscriptions),
+          fetchedAt: now().toISOString(),
+        }),
+        warnings: missing
+          ? [
+              {
+                code: 'IMPACTED_ACCOUNT_UNREADABLE',
+                message: `${missing} impacted account${missing === 1 ? " couldn't" : "s couldn't"} be read and ${missing === 1 ? 'was' : 'were'} left out`,
+              },
+            ]
+          : [],
+      };
     },
 
     async listAccountNotes(accountId) {

@@ -99,6 +99,7 @@ const cases: {
       accounts: [],
       subscriptions: [],
       fetchedAt: '2026-06-14T09:30:00.000Z',
+      warnings: [],
       priorRuns: [run],
     },
     invalid: {

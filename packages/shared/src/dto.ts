@@ -76,6 +76,7 @@ export const creditRunSummarySchema = creditRunSchema.pick({
 export type CreditRunSummary = z.infer<typeof creditRunSummarySchema>;
 
 export const incidentContextResponseSchema = incidentContextSchema.extend({
+  warnings: z.array(z.object({ code: z.string(), message: z.string() })).default([]),
   // Full runs, not summaries: applyPriorRuns needs their lines to compute deltas in the browser.
   priorRuns: z.array(creditRunSchema),
 });
