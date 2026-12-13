@@ -139,6 +139,20 @@ Filled in by session 32.
   - `pnpm --filter @oca/core test -- --coverage` drops the flag after the literal `--`, so the acceptance command in the prompt measured nothing. The session turned coverage on in the config instead. Prompts should give commands that were run once, not guessed.
   - Spec gaps it resolved itself (logged for the human): cancelled/suspended subscriptions with no end date are treated as in service; `fixed30Days` starts at UTC midnight of the outage start; billing periods use UTC days; `billingCycleEnabled` is ignored.
 
+### 05 — Credit computation
+
+- **Prompt file**: `05-credit-compute.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/05-credit-compute-v1 (parallel with 08)
+- **Outcome**: accepted (by the coordinator, under the human's hand-off through session 14)
+- **One-shot**: yes
+- **Diff stats**: 3 files changed, +731 / −7 (~225 code, the rest tests)
+- **Commit**: feat(core): implement credit computation
+- **What it produced**: `computeCredits` in `packages/core/src/credits/compute.ts`, with every SPEC worked example as a named test; integer (BigInt) cents math; 100% line and branch coverage of `src/credits`.
+- **What surprised me / lesson**:
+  - The self-review caught a credited 0-cent line for a zero-length window. Zero affected hours is now `notInService`.
+  - Interpretations logged for the human: a subscription whose account is missing throws; account totals list a currency even at 0; eligibility-rejected lines carry only `price` and `notCredited` steps; `roundUpToWholeDays: false` prorates on exact milliseconds.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.
