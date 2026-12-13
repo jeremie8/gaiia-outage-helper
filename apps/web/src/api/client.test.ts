@@ -36,3 +36,21 @@ it('rejects successful responses that do not match the schema', async () => {
   );
   await expect(getIncidents()).rejects.toThrow();
 });
+
+it('maps approval conflicts to typed errors', async () => {
+  const { approve, IncidentNotResolvedError, TotalsMismatchError } = await import('./client.js');
+  const { DEFAULT_POLICY } = await import('@oca/shared');
+  const body = { policy: DEFAULT_POLICY, excludedAccountIds: [], expectedTotalsByCurrency: {} };
+  vi.stubGlobal(
+    'fetch',
+    vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json({ error: 'TOTALS_MISMATCH', serverTotals: { USD: 100 } }, { status: 409 }),
+      )
+      .mockResolvedValueOnce(Response.json({ error: 'INCIDENT_NOT_RESOLVED' }, { status: 409 })),
+  );
+  await expect(approve('i', body)).rejects.toMatchObject({ serverTotals: { USD: 100 } });
+  await expect(approve('i', body)).rejects.toBeInstanceOf(IncidentNotResolvedError);
+  expect(new TotalsMismatchError({})).toBeInstanceOf(Error);
+});

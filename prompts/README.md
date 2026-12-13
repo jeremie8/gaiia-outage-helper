@@ -382,6 +382,20 @@ Filled in by session 32.
 - **What surprised me / lesson**:
   - The browser acceptance step can't run in Codex's sandbox; component tests cover the toggle-updates-totals behaviour instead.
 
+### 22 — Web: approve action and CSV download
+
+- **Prompt file**: `22-web-approve.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/22-web-approve-v1
+- **Outcome**: accepted
+- **One-shot**: yes
+- **Diff stats**: 5 files changed, +309 / −8
+- **Commit**: feat(web): add approve action with csv download
+- **What it produced**: `approve()` client with typed 409 errors; `ApproveButton` with a modal confirmation (included/excluded counts, totals, note count) and a Blob CSV download.
+- **Process edits folded in**: prompt 23 now carries the small client cleanups below.
+- **What surprised me / lesson**:
+  - Codex's review passes missed small leftovers (a `get` alias, an `init ? fetch(url, init) : fetch(url)` branch, inline `import()` types). Rather than reject a working session, the next prompt that touches those files cleans them up.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.

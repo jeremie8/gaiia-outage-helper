@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { CreditPolicy, IncidentContext } from '@oca/shared';
 import { getIncidentContext, getPolicy } from '../../api/client.js';
 import { formatMoney } from '../../money.js';
+import { ApproveButton } from '../approval/ApproveButton.js';
 import { ReviewTable } from './ReviewTable.js';
 import { useReviewState } from './useReviewState.js';
 import styles from './ReviewPage.module.css';
@@ -14,11 +15,13 @@ function Review({ context, policy }: { context: IncidentContext; policy: CreditP
     const timer = window.setInterval(() => setNow(Date.now()), 60_000);
     return () => window.clearInterval(timer);
   }, [context.incident.resolvedAt]);
-  const { result, includedTotalsByCurrency, excludedAccountIds, toggleExcluded } = useReviewState(
-    context,
-    policy,
-    now,
-  );
+  const {
+    result,
+    policy: activePolicy,
+    includedTotalsByCurrency,
+    excludedAccountIds,
+    toggleExcluded,
+  } = useReviewState(context, policy, now);
   const { startedAt, endedAt, provisional } = result.computedForWindow;
   const minutes = Math.floor((Date.parse(endedAt) - Date.parse(startedAt)) / 60000);
   const date = (value: string) =>
@@ -48,6 +51,13 @@ function Review({ context, policy }: { context: IncidentContext; policy: CreditP
           ))
         )}
       </div>
+      <ApproveButton
+        context={context}
+        policy={activePolicy}
+        accounts={result.accounts}
+        excludedAccountIds={excludedAccountIds}
+        totals={includedTotalsByCurrency}
+      />
       <ReviewTable
         accounts={result.accounts}
         context={context}

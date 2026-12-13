@@ -1,5 +1,7 @@
 import {
   apiErrorResponseSchema,
+  approveResponseSchema,
+  type ApproveRequest,
   creditPolicySchema,
   healthResponseSchema,
   incidentContextResponseSchema,
@@ -17,15 +19,44 @@ export class HttpError extends Error {
   }
 }
 
-async function get<T>(url: string, schema: { parse: (input: unknown) => T }): Promise<T> {
-  const response = await fetch(url);
+async function request<T>(
+  url: string,
+  schema: { parse: (input: unknown) => T },
+  init?: RequestInit,
+): Promise<T> {
+  const response = init ? await fetch(url, init) : await fetch(url);
   if (!response.ok) {
     const body: unknown = await response.json().catch(() => undefined);
     const parsed = apiErrorResponseSchema.safeParse(body);
-    throw new HttpError(response.status, parsed.success ? parsed.data : undefined);
+    const error = parsed.success ? parsed.data : undefined;
+    if (response.status === 409 && error?.error === 'TOTALS_MISMATCH')
+      throw new TotalsMismatchError(error.serverTotals);
+    if (response.status === 409 && error?.error === 'INCIDENT_NOT_RESOLVED')
+      throw new IncidentNotResolvedError();
+    throw new HttpError(response.status, error);
   }
   return schema.parse(await response.json());
 }
+
+export class TotalsMismatchError extends Error {
+  constructor(public readonly serverTotals: import('@oca/shared').TotalsByCurrency) {
+    super('Totals changed. Reload the review and try again.');
+  }
+}
+
+export class IncidentNotResolvedError extends Error {
+  constructor() {
+    super('This incident is no longer resolved. Reload the review.');
+  }
+}
+
+const get = request;
+export const approve = (incidentId: string, body: ApproveRequest) =>
+  request(`/api/incidents/${encodeURIComponent(incidentId)}/approve`, approveResponseSchema, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
 
 export const getHealth = () => get('/api/health', healthResponseSchema);
 export const getPolicy = () => get('/api/policy', creditPolicySchema);
