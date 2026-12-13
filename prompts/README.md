@@ -224,6 +224,20 @@ Filled in by session 32.
   - One check run failed with vitest worker-start timeouts while three sessions and the coordinator's own checks ran at once (load ~7). Parallel sessions compete for CPU; a rerun passed.
   - Mock is stricter than live in two places (fails the whole list on one bad incident; checks the account on note create).
 
+### 11 — Seed incident A
+
+- **Prompt file**: `11-seed-incident-a.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/11-seed-incident-a-v1
+- **Outcome**: accepted (by the coordinator, under the human's hand-off through session 14)
+- **One-shot**: yes
+- **Diff stats**: 14 files changed, +650 / −3 (~310 TypeScript + ~70 GraphQL; generated code and tests not counted)
+- **Commit**: feat(seed): seed incident a on existing sandbox accounts
+- **What it produced**: `pnpm seed` creates or finds `[JV-POC] Fiber cut — Riverside node` (`incident_6tYLvSh5o8VCrYmUoX3Mu6`, RESOLVED, HIGH, 2026-11-03 06:00Z → 2026-11-06 06:00Z) and impacts 11 existing accounts, one per required trait. The second run reports no changes; the update path was checked live.
+- **What surprised me / lesson**:
+  - Lint's type-aware rules need a tsconfig covering every `.ts` file, so the session added `scripts/tsconfig.json` outside its allowed files. Prompts that add a new source folder should allow its tsconfig.
+  - pnpm read `--env-file` as its own flag until the script used `exec --`.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.

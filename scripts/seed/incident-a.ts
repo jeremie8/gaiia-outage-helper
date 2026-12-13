@@ -1,0 +1,153 @@
+import type { GaiiaClient } from '../../apps/api/src/gaiia/client.js';
+import {
+  AddImpactedAccountsDocument,
+  CreateIncidentDocument,
+  IncidentWithImpactedAccountsDocument,
+  ListIncidentsDocument,
+  SeedCandidateAccountsDocument,
+  UpdateIncidentDocument,
+} from '../../apps/api/src/gaiia/generated/graphql.js';
+import { MAX_PAGE_SIZE, paginate } from '../../apps/api/src/gaiia/paginate.js';
+import { planIncident, type IncidentSeed } from './incident-plan.js';
+import { SEED_PREFIX, selectAccounts, type CandidateAccount } from './select-accounts.js';
+
+const INCIDENT_A: IncidentSeed = {
+  name: `${SEED_PREFIX} Fiber cut — Riverside node`,
+  description: `${SEED_PREFIX} Test data for the Outage Credit Assistant POC. Not a real outage.`,
+  status: 'RESOLVED',
+  severity: 'HIGH',
+  startedAt: '2026-11-03T06:00:00.000Z',
+  resolvedAt: '2026-11-06T06:00:00.000Z',
+};
+
+const SUBSCRIPTIONS_PER_ACCOUNT = 20;
+const MIN_ACCOUNTS = 8;
+
+export type SeedLogger = (line: string) => void;
+
+export interface IncidentASummary {
+  incidentId: string;
+  incident: 'created' | 'updated' | 'unchanged';
+  addedAccounts: number;
+}
+
+function throwOnErrors(operation: string, errors: { code: string; message: string }[] | null) {
+  if (errors?.length) {
+    const detail = errors.map((e) => `${e.code}: ${e.message}`).join('; ');
+    throw new Error(`${operation} failed: ${detail}`);
+  }
+}
+
+async function findIncidents(client: GaiiaClient, name: string) {
+  return paginate(
+    async ({ first, after }) =>
+      (
+        await client.request(ListIncidentsDocument, {
+          first,
+          after,
+          filters: { name: { equals: name }, isArchived: { equals: false } },
+        })
+      ).incidents,
+    { maxPageSize: MAX_PAGE_SIZE.default },
+  );
+}
+
+async function upsertIncident(client: GaiiaClient, seed: IncidentSeed) {
+  const plan = planIncident(seed, await findIncidents(client, seed.name));
+  if (plan.action === 'unchanged') return { id: plan.id, outcome: 'unchanged' as const };
+  const fields = {
+    name: seed.name,
+    description: seed.description,
+    status: seed.status,
+    severity: seed.severity,
+    startedAt: seed.startedAt,
+    resolvedAt: seed.resolvedAt,
+  };
+  if (plan.action === 'create') {
+    const { createIncident } = await client.request(CreateIncidentDocument, { input: fields });
+    throwOnErrors('createIncident', createIncident.errors);
+    if (!createIncident.incident) throw new Error('createIncident returned no incident');
+    return { id: createIncident.incident.id, outcome: 'created' as const };
+  }
+  const { updateIncident } = await client.request(UpdateIncidentDocument, {
+    input: { id: plan.id, ...fields },
+  });
+  throwOnErrors('updateIncident', updateIncident.errors);
+  return { id: plan.id, outcome: 'updated' as const };
+}
+
+async function fetchImpactedAccountIds(client: GaiiaClient, incidentId: string) {
+  const rows = await paginate(
+    async ({ first, after }) =>
+      (await client.request(IncidentWithImpactedAccountsDocument, { id: incidentId, first, after }))
+        .incident.impactedAccounts,
+    { maxPageSize: MAX_PAGE_SIZE.default },
+  );
+  return new Set(rows.map((row) => row.account.id));
+}
+
+async function fetchCandidateAccounts(client: GaiiaClient): Promise<CandidateAccount[]> {
+  const nodes = await paginate(
+    async ({ first, after }) =>
+      (
+        await client.request(SeedCandidateAccountsDocument, {
+          first,
+          after,
+          subscriptionsFirst: SUBSCRIPTIONS_PER_ACCOUNT,
+        })
+      ).accounts,
+    { maxPageSize: MAX_PAGE_SIZE.default },
+  );
+  return nodes.map((node) => {
+    if (node.billingSubscriptions.pageInfo.hasNextPage) {
+      throw new Error(`Account ${node.id} has over ${SUBSCRIPTIONS_PER_ACCOUNT} subscriptions`);
+    }
+    return {
+      id: node.id,
+      readableId: node.readableId,
+      displayName: node.displayName,
+      smsEnabled: node.communicationPreferences.smsMessagingEnabled,
+      emailEnabled: node.communicationPreferences.emailMessagingEnabled,
+      billingPeriodDay: node.billingSettings.billingPeriodDay,
+      subscriptions: node.billingSubscriptions.nodes.map(({ status, productVersion }) => ({
+        status,
+        productName: productVersion.product.name,
+        productType: productVersion.product.type,
+        categoryType: productVersion.product.productCategory.type,
+      })),
+    };
+  });
+}
+
+export async function seedIncidentA(
+  client: GaiiaClient,
+  log: SeedLogger,
+): Promise<IncidentASummary> {
+  const incident = await upsertIncident(client, INCIDENT_A);
+  log(`Incident A ${incident.id}: ${incident.outcome}`);
+
+  const impacted = await fetchImpactedAccountIds(client, incident.id);
+  const { selected, missing } = selectAccounts(await fetchCandidateAccounts(client), impacted);
+  for (const { account, pickedFor, traits } of selected) {
+    const state = impacted.has(account.id) ? 'already impacted' : 'to add';
+    log(`  #${account.readableId} ${account.displayName} (${account.id}), ${state}`);
+    const others = traits.filter((trait) => trait !== pickedFor);
+    log(`    picked for: ${pickedFor}${others.length ? `; also: ${others.join(', ')}` : ''}`);
+  }
+  if (missing.length) throw new Error(`No account found for: ${missing.join(', ')}`);
+  if (selected.length < MIN_ACCOUNTS) {
+    throw new Error(`Only ${selected.length} accounts selected; need ${MIN_ACCOUNTS}`);
+  }
+
+  const toAdd = selected.map((s) => s.account.id).filter((id) => !impacted.has(id));
+  let addedAccounts = 0;
+  if (toAdd.length) {
+    const { addImpactedAccountsToIncident: result } = await client.request(
+      AddImpactedAccountsDocument,
+      { input: { incidentId: incident.id, accountIds: toAdd } },
+    );
+    throwOnErrors('addImpactedAccountsToIncident', result.errors);
+    addedAccounts = result.numberOfNewlyAddedAccounts ?? toAdd.length;
+  }
+  return { incidentId: incident.id, incident: incident.outcome, addedAccounts };
+}

@@ -1,0 +1,9 @@
+mutation AddImpactedAccounts($input: AddImpactedAccountsToIncidentInput!) {
+  addImpactedAccountsToIncident(input: $input) {
+    numberOfNewlyAddedAccounts
+    errors {
+      code
+      message
+    }
+  }
+}

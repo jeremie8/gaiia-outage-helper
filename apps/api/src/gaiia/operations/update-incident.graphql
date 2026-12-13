@@ -1,0 +1,11 @@
+mutation UpdateIncident($input: UpdateIncidentInput!) {
+  updateIncident(input: $input) {
+    incident {
+      id
+    }
+    errors {
+      code
+      message
+    }
+  }
+}

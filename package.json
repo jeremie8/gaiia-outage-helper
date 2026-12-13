@@ -9,12 +9,13 @@
   "scripts": {
     "dev": "concurrently -k -n api,web -c blue,green \"pnpm --filter @oca/api dev\" \"pnpm --filter @oca/web dev\"",
     "dev:mock": "DATA_SOURCE=mock pnpm dev",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "pnpm -r typecheck && tsc -p scripts && tsc -p apps/api/test",
     "lint": "eslint . && prettier --check --cache .",
     "format": "prettier --write .",
     "test": "pnpm -r test",
     "build": "pnpm -r build",
-    "codegen": "pnpm --filter @oca/api codegen"
+    "codegen": "pnpm --filter @oca/api codegen",
+    "seed": "pnpm --filter @oca/api exec -- tsx --conditions=development --env-file-if-exists=../../.env ../../scripts/seed.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

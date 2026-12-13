@@ -1,0 +1,37 @@
+query SeedCandidateAccounts($first: Int!, $after: String, $subscriptionsFirst: Int!) {
+  accounts(first: $first, after: $after) {
+    nodes {
+      id
+      readableId
+      displayName
+      communicationPreferences {
+        smsMessagingEnabled
+        emailMessagingEnabled
+      }
+      billingSettings {
+        billingPeriodDay
+      }
+      billingSubscriptions(first: $subscriptionsFirst) {
+        nodes {
+          status
+          productVersion {
+            product {
+              name
+              type
+              productCategory {
+                type
+              }
+            }
+          }
+        }
+        pageInfo {
+          hasNextPage
+        }
+      }
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
