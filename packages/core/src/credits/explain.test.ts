@@ -240,23 +240,21 @@ describe('explainLine', () => {
     );
   });
 
-  it.each<[string, Changes, string]>([
-    ['rejectedValue', { product: { categoryType: 'OTHER' } }, 'rejectedValue'],
-    ['minimumHours', { activatedAt: '2026-06-12T21:00:00Z' }, 'minimumHours'],
-  ])('rejects a notCredited step missing %s', (_, changes, field) => {
+  it.each<[string, Changes]>([
+    ['rejectedValue', { product: { categoryType: 'OTHER' } }],
+    ['minimumHours', { activatedAt: '2026-06-12T21:00:00Z' }],
+  ])('rejects a notCredited step missing %s', (_, changes) => {
     const line = lineFor(JUNE_3_DAYS, changes);
     const steps = line.steps.map((step) =>
       step.kind === 'notCredited' ? { kind: step.kind, reason: step.reason } : step,
     );
-    expect(() => explainLine({ ...line, steps })).toThrow(
-      `line sub-1 has no ${field} on its notCredited step`,
-    );
+    expect(explainLine({ ...line, steps })).toBe('Credit details unavailable for Super 500.');
   });
 
   it('rejects a credited line missing a step', () => {
     const line = lineFor(JUNE_3_DAYS);
-    expect(() => explainLine({ ...line, steps: line.steps.slice(1) })).toThrow(
-      'line sub-1 has no price step',
+    expect(explainLine({ ...line, steps: line.steps.slice(1) })).toBe(
+      'Credit details unavailable for Super 500.',
     );
   });
 });

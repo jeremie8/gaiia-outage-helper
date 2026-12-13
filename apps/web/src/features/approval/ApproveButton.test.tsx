@@ -282,3 +282,19 @@ it.each(['Cancel', 'Escape'])('closes the dialog with %s', async (action) => {
   else fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 });
+
+it('starts downloaded CSV blobs with a UTF-8 BOM', async () => {
+  const { downloadCsv } = await import('./ApprovalResult.js');
+  const create = vi.fn<(blob: Blob) => string>().mockReturnValue('blob:test');
+  vi.stubGlobal('URL', { createObjectURL: create, revokeObjectURL: vi.fn() });
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  downloadCsv({ runRef: 'ref', csv: 'header', csvFileName: 'credits.csv', notes: [] });
+  const blob: Blob = create.mock.calls[0]![0];
+  const reader = new FileReader();
+  const bytes = await new Promise<ArrayBuffer>((resolve, reject) => {
+    reader.onload = () => resolve(reader.result as ArrayBuffer);
+    reader.onerror = reject;
+    reader.readAsArrayBuffer(blob);
+  });
+  expect([...new Uint8Array(bytes).slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+});

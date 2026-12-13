@@ -80,7 +80,7 @@ export const explanationStepSchema = z.discriminatedUnion('kind', [
 ]);
 export type ExplanationStep = z.infer<typeof explanationStepSchema>;
 
-export const creditWarningSchema = z.enum(['customPercentIgnored']);
+export const creditWarningSchema = z.enum(['customPercentIgnored', 'missingEndDate']);
 export type CreditWarning = z.infer<typeof creditWarningSchema>;
 
 export const creditLineSchema = z
@@ -97,7 +97,15 @@ export const creditLineSchema = z
     credited: z.boolean(),
     reason: notCreditedReasonSchema.nullable(),
     steps: z.array(explanationStepSchema),
-    warnings: z.array(creditWarningSchema),
+    warnings: z
+      .array(z.unknown())
+      .default([])
+      .transform((values) =>
+        values.flatMap((value) => {
+          const parsed = creditWarningSchema.safeParse(value);
+          return parsed.success ? [parsed.data] : [];
+        }),
+      ),
     previouslyCreditedCents: centsSchema.optional(),
     deltaCents: centsSchema.optional(),
   })

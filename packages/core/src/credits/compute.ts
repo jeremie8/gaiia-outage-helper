@@ -8,8 +8,8 @@ import type {
   IncidentContext,
   NotCreditedReason,
   Subscription,
-  TotalsByCurrency,
 } from '@oca/shared';
+import { sumTotals } from '../totals.js';
 import { checkEligibility } from './eligibility.js';
 import { billingPeriod } from './period.js';
 import { effectivePrice, type EffectivePrice } from './price.js';
@@ -148,15 +148,6 @@ function computeLine(
   };
 }
 
-function sumByCurrency(lines: readonly CreditLine[]): TotalsByCurrency {
-  const totals: TotalsByCurrency = {};
-  for (const line of lines) {
-    if (line.currency === 'UNKNOWN') continue;
-    totals[line.currency] = (totals[line.currency] ?? 0) + line.creditCents;
-  }
-  return totals;
-}
-
 function toLine(
   subscription: Subscription,
   account: Account,
@@ -173,7 +164,13 @@ function toLine(
     monthlyPriceCents: price.monthlyPriceCents,
     ...outcome,
     credited: outcome.reason === null,
-    warnings: price.customPercentSet ? ['customPercentIgnored'] : [],
+    warnings: [
+      ...(price.customPercentSet ? ['customPercentIgnored' as const] : []),
+      ...((subscription.status === 'CANCELLED' && subscription.unassignedAt === null) ||
+      (subscription.status === 'SUSPENDED' && subscription.suspendedAt === null)
+        ? ['missingEndDate' as const]
+        : []),
+    ],
   };
 }
 
@@ -200,14 +197,14 @@ export function computeCredits(
 
   const accounts = context.accounts.map((account): AccountCredit => {
     const lines = linesByAccount.get(account.id) ?? [];
-    return { accountId: account.id, lines, totalsByCurrency: sumByCurrency(lines) };
+    return { accountId: account.id, lines, totalsByCurrency: sumTotals(lines) };
   });
 
   return {
     incidentId: context.incident.id,
     policy,
     accounts,
-    totalsByCurrency: sumByCurrency(accounts.flatMap((account) => account.lines)),
+    totalsByCurrency: sumTotals(accounts),
     computedForWindow: {
       startedAt: iso(window.start),
       endedAt: iso(window.end),

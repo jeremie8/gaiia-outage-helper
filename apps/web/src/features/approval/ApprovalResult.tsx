@@ -9,7 +9,9 @@ type Props = {
 };
 
 export function downloadCsv(response: ApproveResponse) {
-  const url = URL.createObjectURL(new Blob([response.csv], { type: 'text/csv;charset=utf-8' }));
+  const url = URL.createObjectURL(
+    new Blob(['\uFEFF', response.csv], { type: 'text/csv;charset=utf-8' }),
+  );
   const link = document.createElement('a');
   link.href = url;
   link.download = response.csvFileName;

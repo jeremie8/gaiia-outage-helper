@@ -7,12 +7,11 @@ import { matchesSearch, nextSort, sortRows, SortHeader, type Sort } from '../../
 import { SearchInput } from '../../ui/toolbar.js';
 import { visualExplanation } from './visualExplanation.js';
 
-function explanation(line: CreditLine) {
-  try {
-    return explainLine(line);
-  } catch {
-    return 'Explanation unavailable';
-  }
+function endDateWarning(line: CreditLine) {
+  return line.credited &&
+    line.steps?.some((step) => step?.kind === 'serviceOverlap' && step.wholeWindow)
+    ? 'No end date — credited for the full outage'
+    : 'No end date — service end date unavailable';
 }
 
 function money(cents: number, currency: string) {
@@ -154,12 +153,6 @@ export function ReviewTable({
                         type="button"
                         aria-expanded={isExpanded}
                         onClick={toggleExpanded}
-                        onKeyDown={(event) => {
-                          if (event.key === 'Enter' || event.key === ' ') {
-                            event.preventDefault();
-                            toggleExpanded();
-                          }
-                        }}
                       >
                         <span
                           aria-hidden="true"
@@ -199,6 +192,17 @@ export function ReviewTable({
                             })()}
                           </span>
                           {noCredit && <Badge>No credit owed</Badge>}
+                          {[
+                            ...new Set(
+                              account.lines
+                                .filter((line) => line.warnings?.includes('missingEndDate'))
+                                .map(endDateWarning),
+                            ),
+                          ].map((warning) => (
+                            <span key={warning} title={warning} aria-label={warning}>
+                              ⚠
+                            </span>
+                          ))}
                           {[...plans]
                             .sort(([, a], [, b]) => Number(b.credited) - Number(a.credited))
                             .map(([key, plan]) =>
@@ -297,6 +301,9 @@ export function ReviewTable({
                                   ))}
                                 </div>
                               )}
+                              {line.warnings?.includes('missingEndDate') && (
+                                <Badge>{endDateWarning(line)}</Badge>
+                              )}
                               {visual !== null && (
                                 <details className="mt-1 text-xs text-text-muted">
                                   <summary
@@ -305,7 +312,7 @@ export function ReviewTable({
                                   >
                                     Details
                                   </summary>
-                                  <p>{explanation(line)}</p>
+                                  <p>{explainLine(line)}</p>
                                 </details>
                               )}
                             </div>,

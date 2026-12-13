@@ -166,16 +166,16 @@ it('expands subscription explanations and conditionally shows deltas', () => {
   const button = screen.getByRole('button', { name: 'a (#1)' });
   button.focus();
   expect(document.activeElement).toBe(button);
-  fireEvent.keyDown(button, { key: 'Enter' });
+  fireEvent.click(button);
   expect(button.getAttribute('aria-expanded')).toBe('true');
   expect(screen.getAllByText(explainLine(line)).length).toBeGreaterThan(0);
   expect(screen.getByText(/^\$30\.00.*1 of 30 days.*\$1\.00$/)).toBeDefined();
   expect(screen.getAllByText('1 plan credited').length).toBeGreaterThan(0);
   const rows = screen.getAllByRole('row');
   expect(rows[2]!.children.length).toBe(rows[0]!.children.length);
-  fireEvent.keyDown(button, { key: ' ' });
+  fireEvent.click(button);
   expect(button.getAttribute('aria-expanded')).toBe('false');
-  fireEvent.keyDown(button, { key: 'Enter' });
+  fireEvent.click(button);
   rerender(
     <ReviewTable
       {...props}
@@ -410,4 +410,54 @@ it('groups repeated plans by credit state', () => {
     credited.compareDocumentPosition(uncredited) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
   expect(credited.className).toContain('bg-surface-muted');
+});
+
+it.each(['CANCELLED', 'SUSPENDED'] as const)('shows missing end date warning for %s', (status) => {
+  const changed = {
+    ...context,
+    subscriptions: context.subscriptions.map((sub, index) =>
+      index === 0 ? { ...sub, status } : sub,
+    ),
+  };
+  const accounts = computeCredits(
+    changed,
+    DEFAULT_POLICY,
+    Date.parse('2026-06-11T00:00:00Z'),
+  ).accounts;
+  render(
+    <ReviewTable
+      accounts={accounts}
+      context={changed}
+      excludedAccountIds={[]}
+      toggleExcluded={() => {}}
+    />,
+  );
+  expect(screen.getByTitle('No end date — credited for the full outage')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: /a \(#1\)/ }));
+  expect(screen.getByText('No end date — credited for the full outage')).toBeTruthy();
+});
+
+it('does not claim full outage credit for a partial service interval', () => {
+  const changed = {
+    ...context,
+    subscriptions: context.subscriptions.map((sub, index) =>
+      index === 0
+        ? { ...sub, status: 'SUSPENDED' as const, unassignedAt: '2026-06-10T12:00:00Z' }
+        : sub,
+    ),
+  };
+  const accounts = computeCredits(
+    changed,
+    DEFAULT_POLICY,
+    Date.parse('2026-06-11T00:00:00Z'),
+  ).accounts;
+  render(
+    <ReviewTable
+      accounts={accounts}
+      context={changed}
+      excludedAccountIds={[]}
+      toggleExcluded={() => {}}
+    />,
+  );
+  expect(screen.getByTitle('No end date — service end date unavailable')).toBeTruthy();
 });

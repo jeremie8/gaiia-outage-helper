@@ -609,6 +609,20 @@ Filled in by session 32.
   - The human ruled that demos must not depend on seeded customers (blocked by the billing cycle). Existing accounts plus new `[JV-POC]` incidents give realistic data without that limit.
   - Codex caught that my requested 3-hour outage fell under the policy's 4-hour minimum. Prompts that ask for a demo case should check it against the policy defaults.
 
+### 23i — Core hardening: totals, CSV safety, warnings
+
+- **Prompt file**: `23i-core-hardening.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/23i-core-hardening-v1
+- **Outcome**: accepted
+- **One-shot**: yes
+- **Diff stats**: 18 files changed, +252 / −91
+- **Commit**: fix(core): harden totals, csv output, explanations and end-date warnings
+- **What it produced**: `sumTotals` in core (both hand-written sums and their casts gone); CSV cells escaped against formula injection; BOM on the downloaded file; `explainLine` falls back to a generic sentence; a `missingEndDate` warning on credit lines, shown as a badge.
+- **What surprised me / lesson**:
+  - The review refined the warning text: "credited for the full outage" is false for partial or zero-credit lines, so those get a shorter factual message.
+  - Ran in parallel with 23k and 23l; accepted by cherry-pick.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.

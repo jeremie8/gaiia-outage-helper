@@ -1,6 +1,7 @@
 import { applyPriorRuns, computeCredits } from '@oca/core';
 import {
   DEFAULT_POLICY,
+  currencyEnum,
   incidentContextResponseSchema,
   approveResponseSchema,
   type CreditRun,
@@ -43,9 +44,9 @@ async function setup(runStore?: RunStore) {
     for (const account of credits.accounts.filter(
       (a) => !excludedAccountIds.includes(a.accountId),
     )) {
-      for (const [currency, cents] of Object.entries(account.totalsByCurrency)) {
-        const key = currency as keyof TotalsByCurrency;
-        totals[key] = (totals[key] ?? 0) + cents;
+      for (const currency of currencyEnum.exclude(['UNKNOWN']).options) {
+        const cents = account.totalsByCurrency[currency];
+        if (cents !== undefined) totals[currency] = (totals[currency] ?? 0) + cents;
       }
     }
     return { policy: DEFAULT_POLICY, excludedAccountIds, expectedTotalsByCurrency: totals };

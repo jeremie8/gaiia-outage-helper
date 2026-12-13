@@ -1,4 +1,9 @@
-import type { CreditLine, CreditWarning, ExplanationStep } from '@oca/shared';
+import {
+  explanationStepSchema,
+  type CreditLine,
+  type CreditWarning,
+  type ExplanationStep,
+} from '@oca/shared';
 
 type PriceSource = Step<'price'>['source'];
 type PeriodSource = Step<'billingPeriod'>['source'];
@@ -47,6 +52,7 @@ const PERIOD_SOURCE_NOTE: Record<PeriodSource, string> = {
 
 const WARNINGS: Record<CreditWarning, string> = {
   customPercentIgnored: 'Custom percent discount ignored: credits use the undiscounted price.',
+  missingEndDate: 'No end date — credited for the full outage.',
 };
 
 function notCreditedReason(
@@ -140,7 +146,7 @@ function creditSentences(line: CreditLine): string[] {
   return [roundingSentence, periodSentence, result];
 }
 
-export function explainLine(line: CreditLine): string {
+function renderLine(line: CreditLine): string {
   const notCredited = findStep(line, 'notCredited');
   const sentences =
     notCredited === undefined
@@ -150,6 +156,26 @@ export function explainLine(line: CreditLine): string {
             findStep(line, 'outageWindow')?.provisional === true ? ' (outage ongoing)' : ''
           }.`,
         ];
-  const warnings = line.credited ? line.warnings.map((warning) => WARNINGS[warning]) : [];
+  const warnings = line.credited
+    ? line.warnings.map((warning) =>
+        warning === 'missingEndDate' &&
+        !line.steps.some((step) => step.kind === 'serviceOverlap' && step.wholeWindow)
+          ? 'No end date — service end date unavailable.'
+          : WARNINGS[warning],
+      )
+    : [];
   return [...sentences, ...warnings].join(' ');
+}
+
+export function explainLine(line: CreditLine): string {
+  try {
+    if (
+      !Array.isArray(line.steps) ||
+      !line.steps.every((step) => explanationStepSchema.safeParse(step).success)
+    )
+      throw new Error('Invalid steps');
+    return renderLine(line);
+  } catch {
+    return `Credit details unavailable for ${line.productName}.`;
+  }
 }

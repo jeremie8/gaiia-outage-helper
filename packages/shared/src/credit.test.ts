@@ -150,13 +150,6 @@ describe('creditLineSchema', () => {
       'creditCents',
     ]);
   });
-
-  it('rejects an unknown warning at its path', () => {
-    expect(firstIssuePath(creditLineSchema, { ...line, warnings: ['oops'] })).toEqual([
-      'warnings',
-      0,
-    ]);
-  });
 });
 
 describe('accountCreditSchema', () => {
@@ -219,4 +212,11 @@ describe('totalsByCurrencySchema', () => {
   it.each(['XYZ', 'UNKNOWN'])('rejects the %s currency key', (key) => {
     expect(totalsByCurrencySchema.safeParse({ [key]: 1 }).success).toBe(false);
   });
+});
+
+it('defaults warnings and drops unknown values', () => {
+  expect(creditLineSchema.parse({ ...line, warnings: undefined }).warnings).toEqual([]);
+  expect(
+    creditLineSchema.parse({ ...line, warnings: ['missingEndDate', 'futureWarning'] }).warnings,
+  ).toEqual(['missingEndDate']);
 });

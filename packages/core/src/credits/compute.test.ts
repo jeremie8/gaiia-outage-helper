@@ -510,3 +510,18 @@ describe('accounts and currencies', () => {
     expect(result).toMatchObject({ incidentId: 'inc-1', policy });
   });
 });
+
+it.each(['CANCELLED', 'SUSPENDED'] as const)('warns when %s has no end date', (status) => {
+  const ctx = context('2026-06-10T00:00:00Z', '2026-06-13T00:00:00Z', [subscription({ status })]);
+  const line = computeCredits(ctx, DEFAULT_POLICY, ms('2026-08-01T00:00:00Z')).accounts[0]!
+    .lines[0]!;
+  expect(line.warnings).toContain('missingEndDate');
+  expect(line.affectedHours).toBe(72);
+});
+
+it('does not warn for active subscriptions', () => {
+  const ctx = context('2026-06-10T00:00:00Z', '2026-06-13T00:00:00Z', [subscription()]);
+  expect(
+    computeCredits(ctx, DEFAULT_POLICY, ms('2026-08-01T00:00:00Z')).accounts[0]!.lines[0]!.warnings,
+  ).not.toContain('missingEndDate');
+});

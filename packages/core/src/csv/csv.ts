@@ -22,8 +22,11 @@ const CSV_HEADER = [
   'explanation',
 ] as const;
 
-function csvField(value: string | number): string {
-  const text = String(value);
+function csvField(value: string | number, numeric = false): string {
+  const text =
+    !numeric && typeof value === 'string' && /^[=+\-@\t\r]/.test(value)
+      ? `'${value}`
+      : String(value);
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
@@ -66,5 +69,10 @@ export function buildCsv(result: CreditResult, context: IncidentContext, ref: st
       ];
     });
   });
-  return [CSV_HEADER, ...rows].map((row) => `${row.map(csvField).join(',')}\r\n`).join('');
+  return [CSV_HEADER, ...rows]
+    .map(
+      (row) =>
+        `${row.map((value, index) => csvField(value, row !== CSV_HEADER && (index === 11 || index === 14))).join(',')}\r\n`,
+    )
+    .join('');
 }

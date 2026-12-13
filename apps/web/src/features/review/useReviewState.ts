@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { computeCredits } from '@oca/core';
-import type { CreditPolicy, IncidentContext, TotalsByCurrency } from '@oca/shared';
+import { computeCredits, sumTotals } from '@oca/core';
+import type { CreditPolicy, IncidentContext } from '@oca/shared';
 
 export function useReviewState(context: IncidentContext, initialPolicy: CreditPolicy, now: number) {
   const [basePolicy] = useState(initialPolicy);
@@ -18,17 +18,13 @@ export function useReviewState(context: IncidentContext, initialPolicy: CreditPo
       ),
     [excludedIds, result],
   );
-  const includedTotalsByCurrency = useMemo(() => {
-    const totals: TotalsByCurrency = {};
-    for (const account of result.accounts) {
-      if (excludedAccountIds.includes(account.accountId)) continue;
-      for (const [currency, cents] of Object.entries(account.totalsByCurrency)) {
-        const key = currency as keyof TotalsByCurrency;
-        totals[key] = (totals[key] ?? 0) + cents;
-      }
-    }
-    return totals;
-  }, [result, excludedAccountIds]);
+  const includedTotalsByCurrency = useMemo(
+    () =>
+      sumTotals(
+        result.accounts.filter((account) => !excludedAccountIds.includes(account.accountId)),
+      ),
+    [result, excludedAccountIds],
+  );
   function toggleExcluded(id: string) {
     setExcludedAccountIds((ids) =>
       ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id],

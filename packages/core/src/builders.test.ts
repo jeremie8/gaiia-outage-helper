@@ -241,3 +241,18 @@ describe('buildCsv', () => {
     expect(csv).toBe(`${header}\r\n`);
   });
 });
+
+it.each(['=', '+', '-', '@', '\t', '\r'])('escapes formula prefix %s in text', (prefix) => {
+  const context = contextWith(
+    prefix + 'formula',
+    [account('acc-1', 'Name', 1)],
+    [subscription('sub-1', 'acc-1', 'Plan', 100)],
+  );
+  expect(buildCsv(compute(context), context, REF)).toContain("'" + prefix + 'formula');
+});
+
+it('keeps numeric negative values unescaped', () => {
+  const result = compute(specContext);
+  result.accounts[0]!.lines[0]!.creditedDays = -1;
+  expect(buildCsv(result, specContext, REF)).toContain(',-1,');
+});
