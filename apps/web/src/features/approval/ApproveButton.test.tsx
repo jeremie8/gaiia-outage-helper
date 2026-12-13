@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, expect, it, vi } from 'vitest';
 import { DEFAULT_POLICY, incidentContextSchema } from '@oca/shared';
 import { computeCredits } from '@oca/core';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ApproveButton } from './ApproveButton.js';
 
 const context = incidentContextSchema.parse({
@@ -60,13 +61,16 @@ const props = {
   excludedAccountIds: ['b'],
   totals: { USD: 100 },
 };
+function renderApproval(element: React.ReactElement) {
+  return render(<QueryClientProvider client={new QueryClient()}>{element}</QueryClientProvider>);
+}
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 it('disables approval for ongoing incidents and zero totals', () => {
-  const { rerender } = render(
+  const { rerender } = renderApproval(
     <ApproveButton
       {...props}
       context={{
@@ -76,7 +80,11 @@ it('disables approval for ongoing incidents and zero totals', () => {
     />,
   );
   expect(screen.getByRole('button', { name: 'Approve' })).toHaveProperty('disabled', true);
-  rerender(<ApproveButton {...props} totals={{ USD: 0 }} />);
+  rerender(
+    <QueryClientProvider client={new QueryClient()}>
+      <ApproveButton {...props} totals={{ USD: 0 }} />
+    </QueryClientProvider>,
+  );
   expect(screen.getByRole('button', { name: 'Approve' })).toHaveProperty('disabled', true);
 });
 it('confirms counts and downloads the approved CSV', async () => {
@@ -94,7 +102,7 @@ it('confirms counts and downloads the approved CSV', async () => {
   HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
     this.open = true;
   };
-  render(<ApproveButton {...props} />);
+  renderApproval(<ApproveButton {...props} />);
   fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
   expect(screen.getByText('Accounts included: 1')).toBeDefined();
   expect(screen.getByText('Accounts excluded: 1')).toBeDefined();
@@ -124,7 +132,7 @@ it('keeps the dialog open when approval fails', async () => {
     vi.fn().mockResolvedValue(Response.json({ error: 'INCIDENT_NOT_RESOLVED' }, { status: 409 })),
   );
   const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
-  render(<ApproveButton {...props} />);
+  renderApproval(<ApproveButton {...props} />);
   fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
   fireEvent.click(screen.getByRole('button', { name: 'Confirm approval' }));
   expect(await screen.findByRole('alert')).toHaveProperty(
@@ -133,4 +141,116 @@ it('keeps the dialog open when approval fails', async () => {
   );
   expect(screen.getByRole('dialog')).toBeDefined();
   expect(click).not.toHaveBeenCalled();
+});
+
+it('shows note results, downloads again and retries the same approval safely', async () => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  const first = {
+    runRef: 'ref',
+    csv: 'header',
+    csvFileName: 'credits.csv',
+    notes: [
+      { accountId: 'a', status: 'created' },
+      { accountId: 'b', status: 'failed', message: 'Unavailable' },
+    ],
+  };
+  const second = {
+    ...first,
+    notes: [
+      { accountId: 'a', status: 'already-existed' },
+      { accountId: 'b', status: 'already-existed' },
+    ],
+  };
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json(first))
+    .mockResolvedValueOnce(Response.json(second));
+  vi.stubGlobal('fetch', fetchMock);
+  vi.stubGlobal('URL', {
+    createObjectURL: vi.fn().mockReturnValue('blob:test'),
+    revokeObjectURL: vi.fn(),
+  });
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  renderApproval(<ApproveButton {...props} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm approval' }));
+  expect(await screen.findByText('a: Created')).toBeDefined();
+  expect(screen.getByText('b: Failed — Unavailable')).toBeDefined();
+  fireEvent.click(screen.getByRole('button', { name: 'Download CSV again' }));
+  expect(click).toHaveBeenCalledTimes(2);
+  fireEvent.click(screen.getByRole('button', { name: 'Retry failed notes' }));
+  await waitFor(() => expect(screen.getAllByText(/Already existed/)).toHaveLength(2));
+  expect(fetchMock).toHaveBeenNthCalledWith(
+    2,
+    '/api/incidents/i/approve',
+    expect.objectContaining({
+      body: JSON.stringify({
+        policy: DEFAULT_POLICY,
+        excludedAccountIds: ['b'],
+        expectedTotalsByCurrency: { USD: 100 },
+      }),
+    }),
+  );
+});
+
+it('reloads fresh context after a totals mismatch', async () => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValueOnce(
+      Response.json({ error: 'TOTALS_MISMATCH', serverTotals: { USD: 200 } }, { status: 409 }),
+    )
+    .mockResolvedValueOnce(Response.json({ ...context, priorRuns: [] }));
+  vi.stubGlobal('fetch', fetchMock);
+  renderApproval(<ApproveButton {...props} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm approval' }));
+  expect(
+    await screen.findByText(/incident or account data changed since you loaded it/i),
+  ).toBeDefined();
+  fireEvent.click(screen.getByRole('button', { name: 'Reload review' }));
+  await waitFor(() =>
+    expect(fetchMock).toHaveBeenCalledWith('/api/incidents/i/context?fresh=1', undefined),
+  );
+  await waitFor(() => expect(screen.queryByText(/incident or account data changed/i)).toBeNull());
+});
+
+it('disables retry when a retry detects stale data', async () => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  vi.stubGlobal('URL', {
+    createObjectURL: vi.fn().mockReturnValue('blob:test'),
+    revokeObjectURL: vi.fn(),
+  });
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  vi.stubGlobal(
+    'fetch',
+    vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json({
+          runRef: 'ref',
+          csv: 'header',
+          csvFileName: 'credits.csv',
+          notes: [{ accountId: 'a', status: 'failed', message: 'Unavailable' }],
+        }),
+      )
+      .mockResolvedValueOnce(
+        Response.json({ error: 'TOTALS_MISMATCH', serverTotals: { USD: 200 } }, { status: 409 }),
+      ),
+  );
+  renderApproval(<ApproveButton {...props} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm approval' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Retry failed notes' }));
+  await screen.findByText(/incident or account data changed since you loaded it/i);
+  expect(screen.getByRole('button', { name: 'Retry failed notes' })).toHaveProperty(
+    'disabled',
+    true,
+  );
 });

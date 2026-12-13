@@ -396,6 +396,20 @@ Filled in by session 32.
 - **What surprised me / lesson**:
   - Codex's review passes missed small leftovers (a `get` alias, an `init ? fetch(url, init) : fetch(url)` branch, inline `import()` types). Rather than reject a working session, the next prompt that touches those files cleans them up.
 
+### 23 — Web: approval results and stale data
+
+- **Prompt file**: `23-web-approval-result.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/23-web-approval-result-v1
+- **Outcome**: accepted
+- **One-shot**: yes
+- **Diff stats**: 5 files changed, +243 / −36
+- **Commit**: feat(web): show approval results and handle stale data
+- **What it produced**: `ApprovalResult` (per-account note status, download again, safe retry), a totals-mismatch prompt that reloads context with `?fresh=1`, and the session 22 client cleanups.
+- **What surprised me / lesson**:
+  - Folding small cleanups into the next prompt that owns those files worked: one extra step, no extra session.
+  - The core feature (sessions 01–23) is complete. Sessions 15–23 ran on Codex in about 45 minutes, with 17 ∥ 19 and 18 ∥ 20 in parallel.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.

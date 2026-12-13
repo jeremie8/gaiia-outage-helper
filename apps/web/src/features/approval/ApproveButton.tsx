@@ -1,18 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ApproveResponse, CreditPolicy, IncidentContext, TotalsByCurrency } from '@oca/shared';
-import type { computeCredits } from '@oca/core';
-import { approve } from '../../api/client.js';
+import type {
+  AccountCredit,
+  ApproveRequest,
+  ApproveResponse,
+  CreditPolicy,
+  IncidentContext,
+  TotalsByCurrency,
+} from '@oca/shared';
+import { useQueryClient } from '@tanstack/react-query';
+import { approve, getIncidentContext, TotalsMismatchError } from '../../api/client.js';
+import { ApprovalResult, downloadCsv } from './ApprovalResult.js';
 import { formatMoney } from '../../money.js';
 
 type Props = {
   context: IncidentContext;
   policy: CreditPolicy;
-  accounts: ReturnType<typeof computeCredits>['accounts'];
+  accounts: AccountCredit[];
   excludedAccountIds: string[];
   totals: TotalsByCurrency;
 };
 
 export function ApproveButton({ context, policy, accounts, excludedAccountIds, totals }: Props) {
+  const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -20,6 +29,8 @@ export function ApproveButton({ context, policy, accounts, excludedAccountIds, t
   }, [open]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  const [mismatch, setMismatch] = useState(false);
+  const [lastRequest, setLastRequest] = useState<ApproveRequest | null>(null);
   const [response, setResponse] = useState<ApproveResponse | null>(null);
   const included = accounts.filter((account) => !excludedAccountIds.includes(account.accountId));
   const noteCount = included.filter((account) =>
@@ -31,25 +42,39 @@ export function ApproveButton({ context, policy, accounts, excludedAccountIds, t
     !Object.values(totals).some((cents) => cents > 0) ||
     pending;
 
-  async function confirm() {
+  async function confirm(
+    body: ApproveRequest = { policy, excludedAccountIds, expectedTotalsByCurrency: totals },
+  ) {
+    setPending(true);
+    setError('');
+    setMismatch(false);
+    try {
+      const result = await approve(context.incident.id, body);
+      setLastRequest(body);
+      setResponse(result);
+      downloadCsv(result);
+      setOpen(false);
+    } catch (err) {
+      if (err instanceof TotalsMismatchError) {
+        setMismatch(true);
+        setOpen(false);
+      } else setError(err instanceof Error ? err.message : 'Approval failed. Please try again.');
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function reload() {
     setPending(true);
     setError('');
     try {
-      const result = await approve(context.incident.id, {
-        policy,
-        excludedAccountIds,
-        expectedTotalsByCurrency: totals,
-      });
-      setResponse(result);
-      const url = URL.createObjectURL(new Blob([result.csv], { type: 'text/csv;charset=utf-8' }));
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = result.csvFileName;
-      link.click();
-      URL.revokeObjectURL(url);
+      const fresh = await getIncidentContext(context.incident.id, true);
+      queryClient.setQueryData(['context', context.incident.id], fresh);
+      setMismatch(false);
+      setResponse(null);
       setOpen(false);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Approval failed. Please try again.');
+    } catch {
+      setError('Could not reload the review. Please try again.');
     } finally {
       setPending(false);
     }
@@ -58,7 +83,7 @@ export function ApproveButton({ context, policy, accounts, excludedAccountIds, t
   return (
     <>
       <button
-        disabled={disabled}
+        disabled={disabled || mismatch}
         onClick={() => {
           setError('');
           setOpen(true);
@@ -67,12 +92,24 @@ export function ApproveButton({ context, policy, accounts, excludedAccountIds, t
         Approve
       </button>
       {response && (
-        <p>
-          Approval complete: {response.runRef}.
-          {response.notes.some((note) => note.status === 'failed') &&
-            ` ${response.notes.filter((note) => note.status === 'failed').length} notes failed. Approve again to retry them.`}
-        </p>
+        <ApprovalResult
+          response={response}
+          context={context}
+          pending={pending || mismatch}
+          onRetry={() => {
+            if (lastRequest) void confirm(lastRequest);
+          }}
+        />
       )}
+      {mismatch && (
+        <div role="alert">
+          <p>The incident or account data changed since you loaded it.</p>
+          <button disabled={pending} onClick={() => void reload()}>
+            Reload review
+          </button>
+        </div>
+      )}
+      {!open && error && <p role="alert">{error}</p>}
       {open && (
         <dialog
           ref={dialog}

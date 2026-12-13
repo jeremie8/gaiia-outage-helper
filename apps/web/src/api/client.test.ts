@@ -7,9 +7,9 @@ it('encodes context IDs and requests fresh data only when asked', async () => {
   const fetcher = vi.fn(() => Promise.resolve(Response.json({})));
   vi.stubGlobal('fetch', fetcher);
   await expect(getIncidentContext('a/b', true)).rejects.toThrow();
-  expect(fetcher).toHaveBeenCalledWith('/api/incidents/a%2Fb/context?fresh=1');
+  expect(fetcher).toHaveBeenCalledWith('/api/incidents/a%2Fb/context?fresh=1', undefined);
   await expect(getIncidentContext('a/b')).rejects.toThrow();
-  expect(fetcher).toHaveBeenLastCalledWith('/api/incidents/a%2Fb/context');
+  expect(fetcher).toHaveBeenLastCalledWith('/api/incidents/a%2Fb/context', undefined);
 });
 
 it('exposes typed HTTP errors and tolerates non-JSON error bodies', async () => {

@@ -7,6 +7,7 @@ import {
   incidentContextResponseSchema,
   incidentListResponseSchema,
   type ApiErrorResponse,
+  type TotalsByCurrency,
 } from '@oca/shared';
 
 export class HttpError extends Error {
@@ -24,7 +25,7 @@ async function request<T>(
   schema: { parse: (input: unknown) => T },
   init?: RequestInit,
 ): Promise<T> {
-  const response = init ? await fetch(url, init) : await fetch(url);
+  const response = await fetch(url, init);
   if (!response.ok) {
     const body: unknown = await response.json().catch(() => undefined);
     const parsed = apiErrorResponseSchema.safeParse(body);
@@ -39,7 +40,7 @@ async function request<T>(
 }
 
 export class TotalsMismatchError extends Error {
-  constructor(public readonly serverTotals: import('@oca/shared').TotalsByCurrency) {
+  constructor(public readonly serverTotals: TotalsByCurrency) {
     super('Totals changed. Reload the review and try again.');
   }
 }
@@ -50,7 +51,6 @@ export class IncidentNotResolvedError extends Error {
   }
 }
 
-const get = request;
 export const approve = (incidentId: string, body: ApproveRequest) =>
   request(`/api/incidents/${encodeURIComponent(incidentId)}/approve`, approveResponseSchema, {
     method: 'POST',
@@ -58,11 +58,11 @@ export const approve = (incidentId: string, body: ApproveRequest) =>
     body: JSON.stringify(body),
   });
 
-export const getHealth = () => get('/api/health', healthResponseSchema);
-export const getPolicy = () => get('/api/policy', creditPolicySchema);
-export const getIncidents = () => get('/api/incidents', incidentListResponseSchema);
+export const getHealth = () => request('/api/health', healthResponseSchema);
+export const getPolicy = () => request('/api/policy', creditPolicySchema);
+export const getIncidents = () => request('/api/incidents', incidentListResponseSchema);
 export const getIncidentContext = (id: string, fresh = false) =>
-  get(
+  request(
     `/api/incidents/${encodeURIComponent(id)}/context${fresh ? '?fresh=1' : ''}`,
     incidentContextResponseSchema,
   );
