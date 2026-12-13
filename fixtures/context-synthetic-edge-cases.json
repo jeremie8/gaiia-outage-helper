@@ -1,0 +1,564 @@
+{
+  "incident": {
+    "id": "synthetic-edge-cases",
+    "readableId": 9000,
+    "name": "Worked-example edge cases (synthetic)",
+    "status": "RESOLVED",
+    "severity": "HIGH",
+    "startedAt": "2026-07-01T00:00:00.000Z",
+    "resolvedAt": "2026-08-15T00:00:00.000Z",
+    "estimatedResolvedAt": null,
+    "impactedAccountIds": [
+      "synthetic-account-timing",
+      "synthetic-account-status",
+      "synthetic-account-pricing",
+      "synthetic-account-31-day-period",
+      "synthetic-account-no-billing-period"
+    ]
+  },
+  "accounts": [
+    {
+      "id": "synthetic-account-timing",
+      "readableId": 9001,
+      "displayName": "Timing cases (synthetic)",
+      "billingPeriodDay": 15,
+      "billingCycleEnabled": true,
+      "communicationPreferences": { "email": true, "sms": false },
+      "primaryContact": {
+        "email": "customer9001@example.com",
+        "mobilePhone": null,
+        "communicationTypeSubscriptions": []
+      }
+    },
+    {
+      "id": "synthetic-account-status",
+      "readableId": 9002,
+      "displayName": "Status cases (synthetic)",
+      "billingPeriodDay": 15,
+      "billingCycleEnabled": true,
+      "communicationPreferences": { "email": true, "sms": true },
+      "primaryContact": {
+        "email": "customer9002@example.com",
+        "mobilePhone": "+15550009002",
+        "communicationTypeSubscriptions": []
+      }
+    },
+    {
+      "id": "synthetic-account-pricing",
+      "readableId": 9003,
+      "displayName": "Pricing cases (synthetic)",
+      "billingPeriodDay": 15,
+      "billingCycleEnabled": true,
+      "communicationPreferences": { "email": false, "sms": false },
+      "primaryContact": {
+        "email": "customer9003@example.com",
+        "mobilePhone": null,
+        "communicationTypeSubscriptions": []
+      }
+    },
+    {
+      "id": "synthetic-account-31-day-period",
+      "readableId": 9004,
+      "displayName": "31-day billing period (synthetic)",
+      "billingPeriodDay": 1,
+      "billingCycleEnabled": true,
+      "communicationPreferences": { "email": true, "sms": false },
+      "primaryContact": {
+        "email": "customer9004@example.com",
+        "mobilePhone": null,
+        "communicationTypeSubscriptions": []
+      }
+    },
+    {
+      "id": "synthetic-account-no-billing-period",
+      "readableId": 9005,
+      "displayName": "No billing period (synthetic)",
+      "billingPeriodDay": null,
+      "billingCycleEnabled": true,
+      "communicationPreferences": { "email": false, "sms": true },
+      "primaryContact": {
+        "email": "customer9005@example.com",
+        "mobilePhone": "+15550009005",
+        "communicationTypeSubscriptions": []
+      }
+    }
+  ],
+  "subscriptions": [
+    {
+      "id": "synthetic-sub-ex01-2h",
+      "accountId": "synthetic-account-timing",
+      "status": "ACTIVE",
+      "quantity": 1,
+      "activatedAt": "2026-08-14T22:00:00.000Z",
+      "suspendedAt": null,
+      "unassignedAt": null,
+      "customPriceCents": null,
+      "discountedPriceCents": null,
+      "customPercent": null,
+      "productVersion": {
+        "id": "synthetic-pv-super-500",
+        "priceCents": 5799,
+        "currency": "USD",
+        "paymentStrategy": "RECURRING",
+        "usageType": "LICENSED"
+      },
+      "product": {
+        "name": "Super 500",
+        "type": "DEBIT",
+        "categoryName": "Internet",
+        "categoryType": "INTERNET_PLAN"
+      }
+    },
+    {
+      "id": "synthetic-sub-ex02-exactly-4h",
+      "accountId": "synthetic-account-timing",
+      "status": "ACTIVE",
+      "quantity": 1,
+      "activatedAt": "2026-08-14T20:00:00.000Z",
+      "suspendedAt": null,
+      "unassignedAt": null,
+      "customPriceCents": null,
+      "discountedPriceCents": null,
+      "customPercent": null,
+      "productVersion": {
+        "id": "synthetic-pv-super-500",
+        "priceCents": 5799,
+        "currency": "USD",
+        "paymentStrategy": "RECURRING",
+        "usageType": "LICENSED"
+      },
+      "product": {
+        "name": "Super 500",
+        "type": "DEBIT",
+        "categoryName": "Internet",
+        "categoryType": "INTERNET_PLAN"
+      }
+    },
+    {
+      "id": "synthetic-sub-ex03-72h",
+      "accountId": "synthetic-account-timing",
+      "status": "ACTIVE",
+      "quantity": 1,
+      "activatedAt": "2026-08-12T00:00:00.000Z",
+      "suspendedAt": null,
+      "unassignedAt": null,
+      "customPriceCents": null,
+      "discountedPriceCents": null,
+      "customPercent": null,
+      "productVersion": {
+        "id": "synthetic-pv-super-500",
+        "priceCents": 5799,
+        "currency": "USD",
+        "paymentStrategy": "RECURRING",
+        "usageType": "LICENSED"
+      },
+      "product": {
+        "name": "Super 500",
+        "type": "DEBIT",
+        "categoryName": "Internet",
+        "categoryType": "INTERNET_PLAN"
+      }
+    },
+    {
+      "id": "synthetic-sub-ex04-74h",
+      "accountId": "synthetic-account-timing",
+      "status": "ACTIVE",
+      "quantity": 1,
+      "activatedAt": "2026-08-11T22:00:00.000Z",
+      "suspendedAt": null,
+      "unassignedAt": null,
+      "customPriceCents": null,
+      "discountedPriceCents": null,
+      "customPercent": null,
+      "productVersion": {
+        "id": "synthetic-pv-super-500",
+        "priceCents": 5799,
+        "currency": "USD",
+        "paymentStrategy": "RECURRING",
+        "usageType": "LICENSED"
+      },
+      "product": {
+        "name": "Super 500",
+        "type": "DEBIT",
+        "categoryName": "Internet",
+        "categoryType": "INTERNET_PLAN"
+      }
+    },
+    {
+      "id": "synthetic-sub-ex06-whole-outage-capped",
+      "accountId": "synthetic-account-timing",
+      "status": "ACTIVE",
+      "quantity": 1,
+      "activatedAt": "2025-01-01T00:00:00.000Z",
+      "suspendedAt": null,
+      "unassignedAt": null,
+      "customPriceCents": null,
+      "discountedPriceCents": null,
+      "customPercent": null,
+      "productVersion": {
+        "id": "synthetic-pv-super-500",
+        "priceCents": 5799,
+        "currency": "USD",
+        "paymentStrategy": "RECURRING",
+        "usageType": "LICENSED"
+      },
+      "product": {
+        "name": "Super 500",
+        "type": "DEBIT",
+        "categoryName": "Internet",
+        "categoryType": "INTERNET_PLAN"
+      }
+    },
+    {
+      "id": "synthetic-sub-ex07-activated-mid-outage",
+      "accountId": "synthetic-account-timing",
+      "status": "ACTIVE",
+      "quantity": 1,
+      "activatedAt": "2026-08-13T12:00:00.000Z",
+      "suspendedAt": null,
+      "unassignedAt": null,
+      "customPriceCents": null,
+      "discountedPriceCents": null,
+      "customPercent": null,
+      "productVersion": {
+        "id": "synthetic-pv-super-500",
+        "priceCents": 5799,
+        "currency": "USD",
+        "paymentStrategy": "RECURRING",
+        "usageType": "LICENSED"
+      },
+      "product": {
+        "name": "Super 500",
+        "type": "DEBIT",
+        "categoryName": "Internet",
+        "categoryType": "INTERNET_PLAN"
+      }
+    },
+    {
+      "id": "synthetic-sub-ex09-suspended-mid-outage",
+      "accountId": "synthetic-account-timing",
+      "status": "SUSPENDED",
+      "quantity": 1,
+      "activatedAt": "2025-01-01T00:00:00.000Z",
+      "suspendedAt": "2026-07-02T12:00:00.000Z",
+      "unassignedAt": null,
+      "customPriceCents": null,
+      "discountedPriceCents": null,
+      "customPercent": null,
+      "productVersion": {
+        "id": "synthetic-pv-super-500",
+        "priceCents": 5799,
+        "currency": "USD",
+        "paymentStrategy": "RECURRING",
+        "usageType": "LICENSED"
+      },
+      "product": {
+        "name": "Super 500",
+        "type": "DEBIT",
+        "categoryName": "Internet",
+        "categoryType": "INTERNET_PLAN"
+      }
+    },
+    {
+      "id": "synthetic-sub-ex12-activated-3h-before-resolution",
+      "accountId": "synthetic-account-timing",
+      "status": "ACTIVE",
+      "quantity": 1,
+      "activatedAt": "2026-08-14T21:00:00.000Z",
+      "suspendedAt": null,
+      "unassignedAt": null,
+      "customPriceCents": null,
+      "discountedPriceCents": null,
+      "customPercent": null,
+      "productVersion": {
+        "id": "synthetic-pv-super-500",
+        "priceCents": 5799,
+        "currency": "USD",
+        "paymentStrategy": "RECURRING",
+        "usageType": "LICENSED"
+      },
+      "product": {
+        "name": "Super 500",
+        "type": "DEBIT",
+        "categoryName": "Internet",
+        "categoryType": "INTERNET_PLAN"
+      }
+    },
+    {
+      "id": "synthetic-sub-ex08-suspended-before",
+      "accountId": "synthetic-account-status",
+      "status": "SUSPENDED",
+      "quantity": 1,
+      "activatedAt": "2025-01-01T00:00:00.000Z",
+      "suspendedAt": "2026-05-20T00:00:00.000Z",
+      "unassignedAt": null,
+      "customPriceCents": null,
+      "discountedPriceCents": null,
+      "customPercent": null,
+      "productVersion": {
+        "id": "synthetic-pv-super-500",
+        "priceCents": 5799,
+        "currency": "USD",
+        "paymentStrategy": "RECURRING",
+        "usageType": "LICENSED"
+      },
+      "product": {
+        "name": "Super 500",
+        "type": "DEBIT",
+        "categoryName": "Internet",
+        "categoryType": "INTERNET_PLAN"
+      }
+    },
+    {
+      "id": "synthetic-sub-ex10-pending",
+      "accountId": "synthetic-account-status",
+      "status": "PENDING",
+      "quantity": 1,
+      "activatedAt": null,
+      "suspendedAt": null,
+      "unassignedAt": null,
+      "customPriceCents": null,
+      "discountedPriceCents": null,
+      "customPercent": null,
+      "productVersion": {
+        "id": "synthetic-pv-super-500",
+        "priceCents": 5799,
+        "currency": "USD",
+        "paymentStrategy": "RECURRING",
+        "usageType": "LICENSED"
+      },
+      "product": {
+        "name": "Super 500",
+        "type": "DEBIT",
+        "categoryName": "Internet",
+        "categoryType": "INTERNET_PLAN"
+      }
+    },
+    {
+      "id": "synthetic-sub-ex11-cancelled-before",
+      "accountId": "synthetic-account-status",
+      "status": "CANCELLED",
+      "quantity": 1,
+      "activatedAt": "2025-01-01T00:00:00.000Z",
+      "suspendedAt": null,
+      "unassignedAt": "2026-06-30T00:00:00.000Z",
+      "customPriceCents": null,
+      "discountedPriceCents": null,
+      "customPercent": null,
+      "productVersion": {
+        "id": "synthetic-pv-super-500",
+        "priceCents": 5799,
+        "currency": "USD",
+        "paymentStrategy": "RECURRING",
+        "usageType": "LICENSED"
+      },
+      "product": {
+        "name": "Super 500",
+        "type": "DEBIT",
+        "categoryName": "Internet",
+        "categoryType": "INTERNET_PLAN"
+      }
+    },
+    {
+      "id": "synthetic-sub-custom-price",
+      "accountId": "synthetic-account-pricing",
+      "status": "ACTIVE",
+      "quantity": 1,
+      "activatedAt": "2026-08-12T00:00:00.000Z",
+      "suspendedAt": null,
+      "unassignedAt": null,
+      "customPriceCents": 4999,
+      "discountedPriceCents": null,
+      "customPercent": null,
+      "productVersion": {
+        "id": "synthetic-pv-super-500",
+        "priceCents": 5799,
+        "currency": "USD",
+        "paymentStrategy": "RECURRING",
+        "usageType": "LICENSED"
+      },
+      "product": {
+        "name": "Super 500",
+        "type": "DEBIT",
+        "categoryName": "Internet",
+        "categoryType": "INTERNET_PLAN"
+      }
+    },
+    {
+      "id": "synthetic-sub-discounted-price",
+      "accountId": "synthetic-account-pricing",
+      "status": "ACTIVE",
+      "quantity": 1,
+      "activatedAt": "2026-08-12T00:00:00.000Z",
+      "suspendedAt": null,
+      "unassignedAt": null,
+      "customPriceCents": null,
+      "discountedPriceCents": 4500,
+      "customPercent": null,
+      "productVersion": {
+        "id": "synthetic-pv-super-500",
+        "priceCents": 5799,
+        "currency": "USD",
+        "paymentStrategy": "RECURRING",
+        "usageType": "LICENSED"
+      },
+      "product": {
+        "name": "Super 500",
+        "type": "DEBIT",
+        "categoryName": "Internet",
+        "categoryType": "INTERNET_PLAN"
+      }
+    },
+    {
+      "id": "synthetic-sub-quantity-2",
+      "accountId": "synthetic-account-pricing",
+      "status": "ACTIVE",
+      "quantity": 2,
+      "activatedAt": "2026-08-12T00:00:00.000Z",
+      "suspendedAt": null,
+      "unassignedAt": null,
+      "customPriceCents": null,
+      "discountedPriceCents": null,
+      "customPercent": null,
+      "productVersion": {
+        "id": "synthetic-pv-super-500",
+        "priceCents": 5799,
+        "currency": "USD",
+        "paymentStrategy": "RECURRING",
+        "usageType": "LICENSED"
+      },
+      "product": {
+        "name": "Super 500",
+        "type": "DEBIT",
+        "categoryName": "Internet",
+        "categoryType": "INTERNET_PLAN"
+      }
+    },
+    {
+      "id": "synthetic-sub-custom-percent",
+      "accountId": "synthetic-account-pricing",
+      "status": "ACTIVE",
+      "quantity": 1,
+      "activatedAt": "2026-08-12T00:00:00.000Z",
+      "suspendedAt": null,
+      "unassignedAt": null,
+      "customPriceCents": null,
+      "discountedPriceCents": null,
+      "customPercent": 10,
+      "productVersion": {
+        "id": "synthetic-pv-super-500",
+        "priceCents": 5799,
+        "currency": "USD",
+        "paymentStrategy": "RECURRING",
+        "usageType": "LICENSED"
+      },
+      "product": {
+        "name": "Super 500",
+        "type": "DEBIT",
+        "categoryName": "Internet",
+        "categoryType": "INTERNET_PLAN"
+      }
+    },
+    {
+      "id": "synthetic-sub-router",
+      "accountId": "synthetic-account-pricing",
+      "status": "ACTIVE",
+      "quantity": 1,
+      "activatedAt": "2026-08-12T00:00:00.000Z",
+      "suspendedAt": null,
+      "unassignedAt": null,
+      "customPriceCents": null,
+      "discountedPriceCents": null,
+      "customPercent": null,
+      "productVersion": {
+        "id": "synthetic-pv-router",
+        "priceCents": 450,
+        "currency": "USD",
+        "paymentStrategy": "RECURRING",
+        "usageType": "LICENSED"
+      },
+      "product": {
+        "name": "Router",
+        "type": "DEBIT",
+        "categoryName": "Equipment",
+        "categoryType": "OTHER"
+      }
+    },
+    {
+      "id": "synthetic-sub-discount-line",
+      "accountId": "synthetic-account-pricing",
+      "status": "ACTIVE",
+      "quantity": 1,
+      "activatedAt": "2026-08-12T00:00:00.000Z",
+      "suspendedAt": null,
+      "unassignedAt": null,
+      "customPriceCents": null,
+      "discountedPriceCents": null,
+      "customPercent": null,
+      "productVersion": {
+        "id": "synthetic-pv-discount",
+        "priceCents": 1111,
+        "currency": "USD",
+        "paymentStrategy": "RECURRING",
+        "usageType": "LICENSED"
+      },
+      "product": {
+        "name": "test",
+        "type": "DISCOUNT",
+        "categoryName": "Internet",
+        "categoryType": "INTERNET_PLAN"
+      }
+    },
+    {
+      "id": "synthetic-sub-ex05-31-day-period",
+      "accountId": "synthetic-account-31-day-period",
+      "status": "ACTIVE",
+      "quantity": 1,
+      "activatedAt": "2026-08-12T00:00:00.000Z",
+      "suspendedAt": null,
+      "unassignedAt": null,
+      "customPriceCents": null,
+      "discountedPriceCents": null,
+      "customPercent": null,
+      "productVersion": {
+        "id": "synthetic-pv-super-500",
+        "priceCents": 5799,
+        "currency": "USD",
+        "paymentStrategy": "RECURRING",
+        "usageType": "LICENSED"
+      },
+      "product": {
+        "name": "Super 500",
+        "type": "DEBIT",
+        "categoryName": "Internet",
+        "categoryType": "INTERNET_PLAN"
+      }
+    },
+    {
+      "id": "synthetic-sub-ex13-no-billing-period",
+      "accountId": "synthetic-account-no-billing-period",
+      "status": "ACTIVE",
+      "quantity": 1,
+      "activatedAt": "2026-08-12T00:00:00.000Z",
+      "suspendedAt": null,
+      "unassignedAt": null,
+      "customPriceCents": null,
+      "discountedPriceCents": null,
+      "customPercent": null,
+      "productVersion": {
+        "id": "synthetic-pv-super-500",
+        "priceCents": 5799,
+        "currency": "USD",
+        "paymentStrategy": "RECURRING",
+        "usageType": "LICENSED"
+      },
+      "product": {
+        "name": "Super 500",
+        "type": "DEBIT",
+        "categoryName": "Internet",
+        "categoryType": "INTERNET_PLAN"
+      }
+    }
+  ],
+  "fetchedAt": "2026-08-15T00:00:00.000Z"
+}

@@ -267,6 +267,20 @@ Filled in by session 32.
   - The prompt derived B's start from `activatedAt`, which session 12's failed probe left null on every line. The session fell back to `assignedAt` − 2h, which matches SPEC Decision 13. A prompt written before a probe should say what to do on each probe outcome.
   - B credits $0 until the billing cycle can be enabled on the seed accounts.
 
+### 14 — Offline fixtures and note storage check
+
+- **Prompt file**: `14-fixtures.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/14-fixtures-v1
+- **Outcome**: accepted (by the coordinator, under the human's hand-off through session 14)
+- **One-shot**: yes
+- **Diff stats**: 17 files changed, +2266 / −5 (mostly fixture JSON; ~190 hand-written)
+- **Commit**: feat(seed): snapshot offline fixtures for mock mode
+- **What it produced**: byte-stable fixtures for incidents A, B, the larger existing incident and a synthetic edge-case incident (all 13 SPEC worked examples, checked by a test that runs the engine on it); `pnpm seed --check-notes` verifies note storage.
+- **What surprised me / lesson**:
+  - gaiia strips HTML comments from notes, so the visible `Ref:` dedupe key in SPEC is the right design. Verifying with one real write was worth it.
+  - The review moved the note check behind a flag because it writes to a non-`[JV-POC]` account on every run. Prompts that ask for a one-off live check should say "one-off" explicitly.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.

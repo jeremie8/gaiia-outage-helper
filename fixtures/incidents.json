@@ -1,0 +1,42 @@
+[
+  {
+    "id": "incident_6tYLvSh5o8VCrYmUoX3Mu6",
+    "readableId": 3,
+    "name": "[JV-POC] Fiber cut — Riverside node",
+    "status": "RESOLVED",
+    "severity": "HIGH",
+    "startedAt": "2026-11-03T06:00:00.000Z",
+    "resolvedAt": "2026-11-06T06:00:00.000Z",
+    "impactedAccountCount": 11
+  },
+  {
+    "id": "incident_dnxZhFJF2qwmdtaZrdYrAH",
+    "readableId": 4,
+    "name": "[JV-POC] Seeded customers outage",
+    "status": "ONGOING",
+    "severity": "HIGH",
+    "startedAt": "2026-12-13T15:03:56.000Z",
+    "resolvedAt": null,
+    "impactedAccountCount": 2
+  },
+  {
+    "id": "incident_6neiexgRWTV2K3gRH9kHja",
+    "readableId": 1,
+    "name": "Upper Westside - Fiber Service Outage",
+    "status": "ONGOING",
+    "severity": "NORMAL",
+    "startedAt": "2025-01-20T08:00:00.000Z",
+    "resolvedAt": null,
+    "impactedAccountCount": 9
+  },
+  {
+    "id": "synthetic-edge-cases",
+    "readableId": 9000,
+    "name": "Worked-example edge cases (synthetic)",
+    "status": "RESOLVED",
+    "severity": "HIGH",
+    "startedAt": "2026-07-01T00:00:00.000Z",
+    "resolvedAt": "2026-08-15T00:00:00.000Z",
+    "impactedAccountCount": 5
+  }
+]

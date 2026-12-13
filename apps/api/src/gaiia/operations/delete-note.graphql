@@ -1,0 +1,11 @@
+mutation DeleteNote($noteId: GlobalID!) {
+  deleteNote(noteId: $noteId) {
+    note {
+      id
+    }
+    errors {
+      code
+      message
+    }
+  }
+}

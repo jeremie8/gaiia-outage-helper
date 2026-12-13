@@ -1,0 +1,104 @@
+{
+  "incident": {
+    "id": "incident_dnxZhFJF2qwmdtaZrdYrAH",
+    "readableId": 4,
+    "name": "[JV-POC] Seeded customers outage",
+    "status": "ONGOING",
+    "severity": "HIGH",
+    "startedAt": "2026-12-13T15:03:56.000Z",
+    "resolvedAt": null,
+    "estimatedResolvedAt": null,
+    "impactedAccountIds": ["account_fmCffGzUF4bKoipoTpTXGY", "account_bTEsXrNSu7NX24GNzPq3iA"]
+  },
+  "accounts": [
+    {
+      "id": "account_fmCffGzUF4bKoipoTpTXGY",
+      "readableId": 10077,
+      "displayName": "[JV-POC] Seed 01 — Active plan",
+      "billingPeriodDay": null,
+      "billingCycleEnabled": false,
+      "communicationPreferences": { "email": true, "sms": false },
+      "primaryContact": {
+        "email": "customer10077@example.com",
+        "mobilePhone": "+15550000077",
+        "communicationTypeSubscriptions": [
+          "account-updates",
+          "billing-payment-updates",
+          "checkout-updates",
+          "work-order-updates"
+        ]
+      }
+    },
+    {
+      "id": "account_bTEsXrNSu7NX24GNzPq3iA",
+      "readableId": 10078,
+      "displayName": "[JV-POC] Seed 06 — Pending plan",
+      "billingPeriodDay": null,
+      "billingCycleEnabled": false,
+      "communicationPreferences": { "email": false, "sms": false },
+      "primaryContact": {
+        "email": "customer10078@example.com",
+        "mobilePhone": "+15550000078",
+        "communicationTypeSubscriptions": [
+          "account-updates",
+          "billing-payment-updates",
+          "checkout-updates",
+          "work-order-updates"
+        ]
+      }
+    }
+  ],
+  "subscriptions": [
+    {
+      "id": "billing_subscription_k5NjGdU97jpXTpSW5xR7Xc",
+      "accountId": "account_fmCffGzUF4bKoipoTpTXGY",
+      "status": "PENDING",
+      "quantity": 1,
+      "activatedAt": null,
+      "suspendedAt": null,
+      "unassignedAt": null,
+      "customPriceCents": null,
+      "discountedPriceCents": null,
+      "customPercent": null,
+      "productVersion": {
+        "id": "product_version_3C6wFfivqCxSvEEMfzAxUS",
+        "priceCents": 3699,
+        "currency": "USD",
+        "paymentStrategy": "RECURRING",
+        "usageType": "LICENSED"
+      },
+      "product": {
+        "name": "Mega 250",
+        "type": "DEBIT",
+        "categoryName": "Internet Plan",
+        "categoryType": "INTERNET_PLAN"
+      }
+    },
+    {
+      "id": "billing_subscription_ktidzMyfgXQfQgjow1t29L",
+      "accountId": "account_bTEsXrNSu7NX24GNzPq3iA",
+      "status": "PENDING",
+      "quantity": 1,
+      "activatedAt": null,
+      "suspendedAt": null,
+      "unassignedAt": null,
+      "customPriceCents": null,
+      "discountedPriceCents": null,
+      "customPercent": null,
+      "productVersion": {
+        "id": "product_version_3C6wFfivqCxSvEEMfzAxUS",
+        "priceCents": 3699,
+        "currency": "USD",
+        "paymentStrategy": "RECURRING",
+        "usageType": "LICENSED"
+      },
+      "product": {
+        "name": "Mega 250",
+        "type": "DEBIT",
+        "categoryName": "Internet Plan",
+        "categoryType": "INTERNET_PLAN"
+      }
+    }
+  ],
+  "fetchedAt": "2026-12-13T15:03:56.000Z"
+}

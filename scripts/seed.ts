@@ -1,17 +1,21 @@
 import { parseArgs } from 'node:util';
 import { createGaiiaClient, type GaiiaClient } from '../apps/api/src/gaiia/client.js';
 import { seedCustomers } from './seed/customers.js';
+import { snapshotFixtures } from './seed/fixtures.js';
 import { seedIncidentA } from './seed/incident-a.js';
 import { resolveIncidentB, seedIncidentB } from './seed/incident-b.js';
+import { checkNoteHtml } from './seed/note-check.js';
 
 const log = (line: string) => console.log(line);
 const changes = (created: number, existing: number) =>
   created ? `created ${created}, already there ${existing}` : `no changes (${existing})`;
 
-async function seed(client: GaiiaClient) {
+async function seed(client: GaiiaClient, checkNotes: boolean) {
   const a = await seedIncidentA(client, log);
   const customers = await seedCustomers(client, log);
   const b = await seedIncidentB(client, log, customers);
+  const noteCheck = checkNotes ? await checkNoteHtml(client, a.firstAccountId) : null;
+  const fixtures = await snapshotFixtures(client, [a.incidentId, b.incidentId]);
   log('\nSummary');
   log(`  Incident A (${a.incidentId}): ${a.incident === 'unchanged' ? 'no changes' : a.incident}`);
   log(
@@ -28,17 +32,32 @@ async function seed(client: GaiiaClient) {
   log(
     `  Incident B impacted accounts: ${b.addedAccounts ? `added ${b.addedAccounts}` : 'no changes'}`,
   );
+  if (noteCheck) {
+    log(
+      `  Note HTML check on ${a.firstAccountId}: comment ${noteCheck.commentKept ? 'kept' : 'stripped'}, stored as ${noteCheck.stored}`,
+    );
+  }
+  log(`  Fixtures (existing incident ${fixtures.existingIncidentId}):`);
+  log(`    ${fixtures.written.length ? `wrote ${fixtures.written.join(', ')}` : 'no changes'}`);
+  if (fixtures.written.length && fixtures.unchanged.length) {
+    log(`    unchanged ${fixtures.unchanged.join(', ')}`);
+  }
 }
 
 try {
-  const { values } = parseArgs({ options: { resolve: { type: 'boolean', default: false } } });
+  const { values } = parseArgs({
+    options: {
+      resolve: { type: 'boolean', default: false },
+      'check-notes': { type: 'boolean', default: false },
+    },
+  });
   const apiKey = process.env.GAIIA_API_KEY;
   if (!apiKey) throw new Error('GAIIA_API_KEY is not set. Add it to .env at the repo root.');
   const client = createGaiiaClient({ apiKey });
   if (values.resolve) {
     await resolveIncidentB(client, log, Date.now());
   } else {
-    await seed(client);
+    await seed(client, values['check-notes']);
   }
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);

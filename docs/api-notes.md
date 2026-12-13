@@ -108,6 +108,8 @@ From all 72 sandbox subscriptions (`billingSubscriptions(first: 100)`, one page,
 - Content is **HTML**: existing notes look like `<div>Test 1</div>`.
 - Read back with `Account.notes(filter: { isDeleted: { equals: false }, isReply: { equals: false } }, orderBy: [{ field: CREATED_AT, direction: DESC }])`. Without a filter it includes replies and deleted notes.
 - Notes have no external id or metadata field. Idempotency must come from a marker in the content (see SPEC.md).
+- **HTML comments are stripped on write** (checked by `pnpm seed --check-notes`, 2026-12-13): `<div>[JV-POC] seed check</div><!-- jv-poc-seed-check -->` reads back as `<div>[JV-POC] seed check</div>`. A hidden marker can't carry the dedupe key; keep the visible `Ref:`.
+- `deleteNote(noteId)` returns `errors` (`NOTE_ALREADY_DELETED`, `NOT_NOTE_CREATOR`, `NOTE_NOT_FOUND`). Only the note's creator can delete it. Deleted notes still exist behind `isDeleted`, hence the read filter above.
 - No `viewer`/`me` query exists, so the API key's own user id can't be looked up directly to filter `createdBy`.
 
 ## Seeding constraints

@@ -31,6 +31,7 @@ export interface IncidentASummary {
   incidentId: string;
   incident: 'created' | 'updated' | 'unchanged';
   addedAccounts: number;
+  firstAccountId: string;
 }
 
 export function throwOnErrors(
@@ -160,7 +161,8 @@ export async function seedIncidentA(
     log(`    picked for: ${pickedFor}${others.length ? `; also: ${others.join(', ')}` : ''}`);
   }
   if (missing.length) throw new Error(`No account found for: ${missing.join(', ')}`);
-  if (selected.length < MIN_ACCOUNTS) {
+  const [first] = selected;
+  if (!first || selected.length < MIN_ACCOUNTS) {
     throw new Error(`Only ${selected.length} accounts selected; need ${MIN_ACCOUNTS}`);
   }
 
@@ -172,5 +174,10 @@ export async function seedIncidentA(
       impacted,
     ),
   );
-  return { incidentId: incident.id, incident: incident.outcome, addedAccounts };
+  return {
+    incidentId: incident.id,
+    incident: incident.outcome,
+    addedAccounts,
+    firstAccountId: first.account.id,
+  };
 }

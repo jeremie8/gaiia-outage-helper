@@ -1,0 +1,515 @@
+{
+  "incident": {
+    "id": "incident_6neiexgRWTV2K3gRH9kHja",
+    "readableId": 1,
+    "name": "Upper Westside - Fiber Service Outage",
+    "status": "ONGOING",
+    "severity": "NORMAL",
+    "startedAt": "2025-01-20T08:00:00.000Z",
+    "resolvedAt": null,
+    "estimatedResolvedAt": null,
+    "impactedAccountIds": [
+      "account_dVisomfTzuqnb7gKmd9mhF",
+      "account_c8HL3cfcNiRgj6ZHz57V5F",
+      "account_ux6hfCgpzKfQ1ez51zq6ck",
+      "account_iFd9dtWcWq1XQKRz7LFpPz",
+      "account_w146at2FT1fj4F4vfmjRgF",
+      "account_2k58eMb1w6MSjVSkfvBbcH",
+      "account_fdHtQ1FFPjccPG95NjV3a8",
+      "account_9CnnxHLxftDfXaBZiKVmyv",
+      "account_6yELTPThx6YAz475S42fdb"
+    ]
+  },
+  "accounts": [
+    {
+      "id": "account_dVisomfTzuqnb7gKmd9mhF",
+      "readableId": 10053,
+      "displayName": "Mitchell Test",
+      "billingPeriodDay": null,
+      "billingCycleEnabled": false,
+      "communicationPreferences": { "email": true, "sms": true },
+      "primaryContact": {
+        "email": "customer10053@example.com",
+        "mobilePhone": "+15550000053",
+        "communicationTypeSubscriptions": [
+          "account-updates",
+          "billing-payment-updates",
+          "checkout-updates",
+          "work-order-updates"
+        ]
+      }
+    },
+    {
+      "id": "account_c8HL3cfcNiRgj6ZHz57V5F",
+      "readableId": 10050,
+      "displayName": "Mitchell Test",
+      "billingPeriodDay": 5,
+      "billingCycleEnabled": true,
+      "communicationPreferences": { "email": true, "sms": true },
+      "primaryContact": {
+        "email": "customer10050@example.com",
+        "mobilePhone": "+15550000050",
+        "communicationTypeSubscriptions": [
+          "account-updates",
+          "billing-payment-updates",
+          "checkout-updates",
+          "work-order-updates"
+        ]
+      }
+    },
+    {
+      "id": "account_ux6hfCgpzKfQ1ez51zq6ck",
+      "readableId": 10054,
+      "displayName": "Mitchell Test",
+      "billingPeriodDay": null,
+      "billingCycleEnabled": false,
+      "communicationPreferences": { "email": true, "sms": true },
+      "primaryContact": {
+        "email": "customer10054@example.com",
+        "mobilePhone": "+15550000054",
+        "communicationTypeSubscriptions": [
+          "account-updates",
+          "billing-payment-updates",
+          "checkout-updates",
+          "work-order-updates"
+        ]
+      }
+    },
+    {
+      "id": "account_iFd9dtWcWq1XQKRz7LFpPz",
+      "readableId": 10052,
+      "displayName": "Mitchell Test",
+      "billingPeriodDay": null,
+      "billingCycleEnabled": false,
+      "communicationPreferences": { "email": true, "sms": true },
+      "primaryContact": {
+        "email": "customer10052@example.com",
+        "mobilePhone": "+15550000052",
+        "communicationTypeSubscriptions": [
+          "account-updates",
+          "billing-payment-updates",
+          "checkout-updates",
+          "work-order-updates"
+        ]
+      }
+    },
+    {
+      "id": "account_w146at2FT1fj4F4vfmjRgF",
+      "readableId": 10049,
+      "displayName": "Mitchell Wright",
+      "billingPeriodDay": null,
+      "billingCycleEnabled": false,
+      "communicationPreferences": { "email": true, "sms": true },
+      "primaryContact": {
+        "email": "customer10049@example.com",
+        "mobilePhone": "+15550000049",
+        "communicationTypeSubscriptions": [
+          "account-updates",
+          "billing-payment-updates",
+          "checkout-updates",
+          "work-order-updates"
+        ]
+      }
+    },
+    {
+      "id": "account_2k58eMb1w6MSjVSkfvBbcH",
+      "readableId": 10055,
+      "displayName": "Mitchell Test",
+      "billingPeriodDay": null,
+      "billingCycleEnabled": false,
+      "communicationPreferences": { "email": true, "sms": true },
+      "primaryContact": {
+        "email": "customer10055@example.com",
+        "mobilePhone": "+15550000055",
+        "communicationTypeSubscriptions": [
+          "account-updates",
+          "billing-payment-updates",
+          "checkout-updates",
+          "work-order-updates"
+        ]
+      }
+    },
+    {
+      "id": "account_fdHtQ1FFPjccPG95NjV3a8",
+      "readableId": 10051,
+      "displayName": "Mitchell Wright",
+      "billingPeriodDay": null,
+      "billingCycleEnabled": false,
+      "communicationPreferences": { "email": true, "sms": true },
+      "primaryContact": {
+        "email": "customer10051@example.com",
+        "mobilePhone": "+15550000051",
+        "communicationTypeSubscriptions": [
+          "account-updates",
+          "billing-payment-updates",
+          "checkout-updates",
+          "work-order-updates"
+        ]
+      }
+    },
+    {
+      "id": "account_9CnnxHLxftDfXaBZiKVmyv",
+      "readableId": 10067,
+      "displayName": "John Dudley",
+      "billingPeriodDay": null,
+      "billingCycleEnabled": false,
+      "communicationPreferences": { "email": true, "sms": false },
+      "primaryContact": {
+        "email": "customer10067@example.com",
+        "mobilePhone": "+15550000067",
+        "communicationTypeSubscriptions": [
+          "account-updates",
+          "billing-payment-updates",
+          "checkout-updates",
+          "work-order-updates"
+        ]
+      }
+    },
+    {
+      "id": "account_6yELTPThx6YAz475S42fdb",
+      "readableId": 10064,
+      "displayName": "Test Test",
+      "billingPeriodDay": null,
+      "billingCycleEnabled": false,
+      "communicationPreferences": { "email": true, "sms": false },
+      "primaryContact": {
+        "email": "customer10064@example.com",
+        "mobilePhone": null,
+        "communicationTypeSubscriptions": [
+          "account-updates",
+          "billing-payment-updates",
+          "checkout-updates",
+          "work-order-updates"
+        ]
+      }
+    }
+  ],
+  "subscriptions": [
+    {
+      "id": "billing_subscription_9BDqX8LFNDFa6399EbqeVN",
+      "accountId": "account_dVisomfTzuqnb7gKmd9mhF",
+      "status": "ACTIVE",
+      "quantity": 1,
+      "activatedAt": "2024-02-20T17:12:48+00:00",
+      "suspendedAt": null,
+      "unassignedAt": null,
+      "customPriceCents": null,
+      "discountedPriceCents": null,
+      "customPercent": null,
+      "productVersion": {
+        "id": "product_version_xa9KEsFHAPuC67xezX2x5g",
+        "priceCents": 5799,
+        "currency": "USD",
+        "paymentStrategy": "RECURRING",
+        "usageType": "LICENSED"
+      },
+      "product": {
+        "name": "Super 500",
+        "type": "DEBIT",
+        "categoryName": "Internet Plan",
+        "categoryType": "INTERNET_PLAN"
+      }
+    },
+    {
+      "id": "billing_subscription_xsCZ3KsDZUGwgn8uyTDjxS",
+      "accountId": "account_c8HL3cfcNiRgj6ZHz57V5F",
+      "status": "ACTIVE",
+      "quantity": 1,
+      "activatedAt": "2024-02-07T17:19:13+00:00",
+      "suspendedAt": null,
+      "unassignedAt": null,
+      "customPriceCents": null,
+      "discountedPriceCents": null,
+      "customPercent": null,
+      "productVersion": {
+        "id": "product_version_xa9KEsFHAPuC67xezX2x5g",
+        "priceCents": 5799,
+        "currency": "USD",
+        "paymentStrategy": "RECURRING",
+        "usageType": "LICENSED"
+      },
+      "product": {
+        "name": "Super 500",
+        "type": "DEBIT",
+        "categoryName": "Internet Plan",
+        "categoryType": "INTERNET_PLAN"
+      }
+    },
+    {
+      "id": "billing_subscription_iHqsYMzTbKyqpN4kfMaJFQ",
+      "accountId": "account_ux6hfCgpzKfQ1ez51zq6ck",
+      "status": "ACTIVE",
+      "quantity": 1,
+      "activatedAt": "2024-02-27T18:43:37+00:00",
+      "suspendedAt": null,
+      "unassignedAt": null,
+      "customPriceCents": null,
+      "discountedPriceCents": null,
+      "customPercent": null,
+      "productVersion": {
+        "id": "product_version_xa9KEsFHAPuC67xezX2x5g",
+        "priceCents": 5799,
+        "currency": "USD",
+        "paymentStrategy": "RECURRING",
+        "usageType": "LICENSED"
+      },
+      "product": {
+        "name": "Super 500",
+        "type": "DEBIT",
+        "categoryName": "Internet Plan",
+        "categoryType": "INTERNET_PLAN"
+      }
+    },
+    {
+      "id": "billing_subscription_gYo1LTA7HVxP6d17C4TzFT",
+      "accountId": "account_iFd9dtWcWq1XQKRz7LFpPz",
+      "status": "ACTIVE",
+      "quantity": 1,
+      "activatedAt": "2024-02-16T18:16:06+00:00",
+      "suspendedAt": null,
+      "unassignedAt": null,
+      "customPriceCents": null,
+      "discountedPriceCents": null,
+      "customPercent": null,
+      "productVersion": {
+        "id": "product_version_xa9KEsFHAPuC67xezX2x5g",
+        "priceCents": 5799,
+        "currency": "USD",
+        "paymentStrategy": "RECURRING",
+        "usageType": "LICENSED"
+      },
+      "product": {
+        "name": "Super 500",
+        "type": "DEBIT",
+        "categoryName": "Internet Plan",
+        "categoryType": "INTERNET_PLAN"
+      }
+    },
+    {
+      "id": "billing_subscription_kiynYwxYBXmwn4ZTSvfMVP",
+      "accountId": "account_w146at2FT1fj4F4vfmjRgF",
+      "status": "ACTIVE",
+      "quantity": 1,
+      "activatedAt": "2024-02-01T18:37:38+00:00",
+      "suspendedAt": null,
+      "unassignedAt": null,
+      "customPriceCents": null,
+      "discountedPriceCents": null,
+      "customPercent": null,
+      "productVersion": {
+        "id": "product_version_xa9KEsFHAPuC67xezX2x5g",
+        "priceCents": 5799,
+        "currency": "USD",
+        "paymentStrategy": "RECURRING",
+        "usageType": "LICENSED"
+      },
+      "product": {
+        "name": "Super 500",
+        "type": "DEBIT",
+        "categoryName": "Internet Plan",
+        "categoryType": "INTERNET_PLAN"
+      }
+    },
+    {
+      "id": "billing_subscription_tqr9dSTQKAKafaaKugeMGm",
+      "accountId": "account_2k58eMb1w6MSjVSkfvBbcH",
+      "status": "ACTIVE",
+      "quantity": 1,
+      "activatedAt": "2024-03-06T19:07:37+00:00",
+      "suspendedAt": null,
+      "unassignedAt": null,
+      "customPriceCents": null,
+      "discountedPriceCents": null,
+      "customPercent": null,
+      "productVersion": {
+        "id": "product_version_xa9KEsFHAPuC67xezX2x5g",
+        "priceCents": 5799,
+        "currency": "USD",
+        "paymentStrategy": "RECURRING",
+        "usageType": "LICENSED"
+      },
+      "product": {
+        "name": "Super 500",
+        "type": "DEBIT",
+        "categoryName": "Internet Plan",
+        "categoryType": "INTERNET_PLAN"
+      }
+    },
+    {
+      "id": "billing_subscription_mSYLWMTGhu3iBnKkfwmzvk",
+      "accountId": "account_2k58eMb1w6MSjVSkfvBbcH",
+      "status": "ACTIVE",
+      "quantity": 1,
+      "activatedAt": "2024-04-26T18:14:23+00:00",
+      "suspendedAt": null,
+      "unassignedAt": null,
+      "customPriceCents": null,
+      "discountedPriceCents": null,
+      "customPercent": null,
+      "productVersion": {
+        "id": "product_version_xa9KEsFHAPuC67xezX2x5g",
+        "priceCents": 5799,
+        "currency": "USD",
+        "paymentStrategy": "RECURRING",
+        "usageType": "LICENSED"
+      },
+      "product": {
+        "name": "Super 500",
+        "type": "DEBIT",
+        "categoryName": "Internet Plan",
+        "categoryType": "INTERNET_PLAN"
+      }
+    },
+    {
+      "id": "billing_subscription_6FqENhpzdyBtQrd5JgoLbU",
+      "accountId": "account_fdHtQ1FFPjccPG95NjV3a8",
+      "status": "ACTIVE",
+      "quantity": 1,
+      "activatedAt": "2024-02-13T18:15:04+00:00",
+      "suspendedAt": null,
+      "unassignedAt": null,
+      "customPriceCents": null,
+      "discountedPriceCents": null,
+      "customPercent": null,
+      "productVersion": {
+        "id": "product_version_xa9KEsFHAPuC67xezX2x5g",
+        "priceCents": 5799,
+        "currency": "USD",
+        "paymentStrategy": "RECURRING",
+        "usageType": "LICENSED"
+      },
+      "product": {
+        "name": "Super 500",
+        "type": "DEBIT",
+        "categoryName": "Internet Plan",
+        "categoryType": "INTERNET_PLAN"
+      }
+    },
+    {
+      "id": "billing_subscription_tfvR7fFbWokhS8ig3sYpMZ",
+      "accountId": "account_9CnnxHLxftDfXaBZiKVmyv",
+      "status": "ACTIVE",
+      "quantity": 1,
+      "activatedAt": "2024-12-24T19:46:58+00:00",
+      "suspendedAt": null,
+      "unassignedAt": null,
+      "customPriceCents": null,
+      "discountedPriceCents": null,
+      "customPercent": null,
+      "productVersion": {
+        "id": "product_version_xa9KEsFHAPuC67xezX2x5g",
+        "priceCents": 5799,
+        "currency": "USD",
+        "paymentStrategy": "RECURRING",
+        "usageType": "LICENSED"
+      },
+      "product": {
+        "name": "Super 500",
+        "type": "DEBIT",
+        "categoryName": "Internet Plan",
+        "categoryType": "INTERNET_PLAN"
+      }
+    },
+    {
+      "id": "billing_subscription_8ADV7TAqvU4id1C2T6c8Ta",
+      "accountId": "account_9CnnxHLxftDfXaBZiKVmyv",
+      "status": "ACTIVE",
+      "quantity": 1,
+      "activatedAt": "2025-01-07T15:24:58+00:00",
+      "suspendedAt": null,
+      "unassignedAt": null,
+      "customPriceCents": null,
+      "discountedPriceCents": null,
+      "customPercent": null,
+      "productVersion": {
+        "id": "product_version_3C6wFfivqCxSvEEMfzAxUS",
+        "priceCents": 3699,
+        "currency": "USD",
+        "paymentStrategy": "RECURRING",
+        "usageType": "LICENSED"
+      },
+      "product": {
+        "name": "Mega 250",
+        "type": "DEBIT",
+        "categoryName": "Internet Plan",
+        "categoryType": "INTERNET_PLAN"
+      }
+    },
+    {
+      "id": "billing_subscription_rTw7DNbSChAx5KhqFSjz5Q",
+      "accountId": "account_6yELTPThx6YAz475S42fdb",
+      "status": "CANCELLED",
+      "quantity": 1,
+      "activatedAt": "2024-08-27T20:06:10+00:00",
+      "suspendedAt": null,
+      "unassignedAt": "2024-11-05T14:13:55+00:00",
+      "customPriceCents": null,
+      "discountedPriceCents": null,
+      "customPercent": null,
+      "productVersion": {
+        "id": "product_version_3C6wFfivqCxSvEEMfzAxUS",
+        "priceCents": 3699,
+        "currency": "USD",
+        "paymentStrategy": "RECURRING",
+        "usageType": "LICENSED"
+      },
+      "product": {
+        "name": "Mega 250",
+        "type": "DEBIT",
+        "categoryName": "Internet Plan",
+        "categoryType": "INTERNET_PLAN"
+      }
+    },
+    {
+      "id": "billing_subscription_fjhfNKvf2avKG29v7ohXJt",
+      "accountId": "account_6yELTPThx6YAz475S42fdb",
+      "status": "ACTIVE",
+      "quantity": 1,
+      "activatedAt": "2024-11-05T14:14:21+00:00",
+      "suspendedAt": null,
+      "unassignedAt": null,
+      "customPriceCents": null,
+      "discountedPriceCents": null,
+      "customPercent": null,
+      "productVersion": {
+        "id": "product_version_3C6wFfivqCxSvEEMfzAxUS",
+        "priceCents": 3699,
+        "currency": "USD",
+        "paymentStrategy": "RECURRING",
+        "usageType": "LICENSED"
+      },
+      "product": {
+        "name": "Mega 250",
+        "type": "DEBIT",
+        "categoryName": "Internet Plan",
+        "categoryType": "INTERNET_PLAN"
+      }
+    },
+    {
+      "id": "billing_subscription_5knN4HkigPevAjsHRNZexi",
+      "accountId": "account_6yELTPThx6YAz475S42fdb",
+      "status": "ACTIVE",
+      "quantity": 1,
+      "activatedAt": "2024-11-05T14:14:34+00:00",
+      "suspendedAt": null,
+      "unassignedAt": null,
+      "customPriceCents": null,
+      "discountedPriceCents": null,
+      "customPercent": null,
+      "productVersion": {
+        "id": "product_version_3C6wFfivqCxSvEEMfzAxUS",
+        "priceCents": 3699,
+        "currency": "USD",
+        "paymentStrategy": "RECURRING",
+        "usageType": "LICENSED"
+      },
+      "product": {
+        "name": "Mega 250",
+        "type": "DEBIT",
+        "categoryName": "Internet Plan",
+        "categoryType": "INTERNET_PLAN"
+      }
+    }
+  ],
+  "fetchedAt": "2025-01-20T08:00:00.000Z"
+}
