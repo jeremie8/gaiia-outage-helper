@@ -10,6 +10,8 @@ You run **in parallel** with sessions 29a (runs) and 29b (notices) in other work
 
 Edit every policy value in the UI and see per-account credits and totals update immediately, before approving.
 
+Use the building blocks in `apps/web/src/ui/` (Card, Badge, Button, Alert, table helpers) and the existing tokens so the panel matches the rest of the app in light and dark mode. You can't open a browser; the coordinator checks the look with screenshots.
+
 ## Do
 
 1. `apps/web/src/features/policy-editor/PolicyEditorPanel.tsx` (+ small components in the same folder): a collapsible "Credit policy" panel with

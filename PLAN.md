@@ -2198,6 +2198,8 @@ You run **in parallel** with sessions 29b (notices) and 29c (policy editor) in o
 
 Every approval is saved as a credit run. When the incident changes after a run, the app shows what changed and credits only the difference still owed. Past runs are viewable.
 
+Use the building blocks in `apps/web/src/ui/` (Card, Badge, Button, Alert, table helpers) and the existing tokens so the panel matches the rest of the app in light and dark mode. You can't open a browser; the coordinator checks the look with screenshots.
+
 ## Do
 
 1. `createRunStore(env)` returns the SQLite store, file from `RUNS_DB_PATH` (default `data/credit-runs.sqlite`, create the folder).
@@ -2208,7 +2210,7 @@ Every approval is saved as a credit run. When the incident changes after a run, 
 
 ## Files you may touch
 
-`packages/core/src/runs/**`, `apps/api/src/extensions/runs/**`, `apps/web/src/features/runs/**`, and tests under those folders. **No new dependencies.** Do not edit `packages/shared`, `ReviewPage.tsx`, `ReviewTable.tsx`, the approve route or `app.ts`; if you need to, stop and explain.
+`packages/core/src/runs/**`, `apps/api/src/extensions/runs/**`, `apps/web/src/features/runs/**`, `apps/api/src/routes/approve.ts` (only to call the moved delta-text helper from item 5), and tests under those folders. **No new dependencies.** Do not edit `packages/shared`, `ReviewPage.tsx`, `ReviewTable.tsx` or `app.ts`; if you need to, stop and explain.
 
 ## Acceptance
 
@@ -2247,6 +2249,8 @@ You run **in parallel** with sessions 29a (runs) and 29c (policy editor) in othe
 ## Goal
 
 Show the drafted notices on the review page: who gets an email, who gets an SMS, who is skipped, and what each message says. Preview only; nothing is sent.
+
+Use the building blocks in `apps/web/src/ui/` (Card, Badge, Button, Alert, table helpers) and the existing tokens so the panel matches the rest of the app in light and dark mode. You can't open a browser; the coordinator checks the look with screenshots.
 
 ## Do
 
@@ -2299,6 +2303,8 @@ You run **in parallel** with sessions 29a (runs) and 29b (notices) in other work
 ## Goal
 
 Edit every policy value in the UI and see per-account credits and totals update immediately, before approving.
+
+Use the building blocks in `apps/web/src/ui/` (Card, Badge, Button, Alert, table helpers) and the existing tokens so the panel matches the rest of the app in light and dark mode. You can't open a browser; the coordinator checks the look with screenshots.
 
 ## Do
 

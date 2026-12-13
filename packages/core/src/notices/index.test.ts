@@ -74,7 +74,7 @@ describe('draftNotices', () => {
       subject: 'Service credit for the Jun 10, 2026 outage',
     });
     expect(notice?.body).toContain(
-      'Alice: $1.00 USD credit for outage Jun 10 00:00, 2026 to Jun 13 00:00, 2026 UTC, applied to your next invoice',
+      'Hello Alice,\n\nYour service was interrupted from Jun 10 00:00, 2026 to Jun 13 00:00, 2026 UTC. We are providing a $1.00 USD credit. It will appear on your next invoice.\n\nThank you,\nYour service team',
     );
   });
   it('uses SMS when email is unavailable and truncates a long name', () => {

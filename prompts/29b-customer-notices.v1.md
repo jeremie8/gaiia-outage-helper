@@ -10,6 +10,8 @@ You run **in parallel** with sessions 29a (runs) and 29c (policy editor) in othe
 
 Show the drafted notices on the review page: who gets an email, who gets an SMS, who is skipped, and what each message says. Preview only; nothing is sent.
 
+Use the building blocks in `apps/web/src/ui/` (Card, Badge, Button, Alert, table helpers) and the existing tokens so the panel matches the rest of the app in light and dark mode. You can't open a browser; the coordinator checks the look with screenshots.
+
 ## Do
 
 1. `apps/web/src/features/notices/NoticesPanel.tsx` (+ small components in the same folder): section "Customer notices (preview — nothing is sent)", built from `draftNotices(context, result)`.

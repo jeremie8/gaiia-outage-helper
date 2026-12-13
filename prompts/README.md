@@ -664,6 +664,20 @@ Filled in by session 32.
 - **What surprised me / lesson**:
   - Twice in a row Codex ended a session after reading the code, without trying, when the change crossed many files. An explicit "nothing is blocking you; here is the approach and an allowed split" got it done in four minutes.
 
+### 29b — E2: customer notices panel
+
+- **Prompt file**: `29b-customer-notices.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/29b-customer-notices-v1 (base `5f0a581`, shared with 29a and 29c)
+- **Outcome**: accepted
+- **One-shot**: yes (one coordinator note: delete the seam test)
+- **Diff stats**: 5 files changed, +168 / −42
+- **Commit**: feat(notices): preview customer credit notices by channel
+- **What it produced**: a "Customer notices (preview — nothing is sent)" panel with counts by channel, a channel badge per account and a full-message preview; the email text rewritten as a short letter with a proper date in the subject.
+- **Process edits folded in**: the three extension prompts now point at the `ui/` building blocks; 29a may edit `approve.ts` for its delta-text helper.
+- **What surprised me / lesson**:
+  - Session 28's seam test asserted that all three panels render nothing, so every extension broke it. Seam tests that the next sessions must invalidate should be avoided, or each extension told up front to delete them. All three deleted it; identical deletions apply cleanly.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.

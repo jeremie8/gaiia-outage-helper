@@ -1,6 +1,6 @@
 import type { CreditResult, Currency, IncidentContext, Notice } from '@oca/shared';
 import { payableCents, payableLines } from '../credits/payable.js';
-import { formatDateTime, formatMoney } from '../format.js';
+import { formatDateTime, formatDay, formatMoney } from '../format.js';
 
 export function draftNotices(context: IncidentContext, result: CreditResult): Notice[] {
   const accounts = new Map(context.accounts.map((account) => [account.id, account]));
@@ -60,8 +60,8 @@ export function draftNotices(context: IncidentContext, result: CreditResult): No
         {
           accountId: account.id,
           channel: 'email',
-          subject: `Service credit for the ${formatDateTime(start).split(' ').slice(0, 2).join(' ')}, ${year(start)} outage`,
-          body: `Hello ${account.displayName}${suffix}`,
+          subject: `Service credit for the ${formatDay(start)}, ${year(start)} outage`,
+          body: `Hello ${account.displayName},\n\nYour service was interrupted from ${window}. We are providing a ${amount} credit. It will appear on your next invoice.\n\nThank you,\nYour service team`,
         },
       ];
     }
