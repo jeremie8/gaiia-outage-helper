@@ -595,6 +595,20 @@ Filled in by session 32.
 - **What surprised me / lesson**:
   - Most of the 68 logged decisions were either already settled or small fixes; batching them into a few themed sessions was cheaper than deciding them one by one as they came up.
 
+### 23l — Seed more test incidents on existing accounts
+
+- **Prompt file**: `23l-seed-more-incidents.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/23l-seed-more-incidents-v1
+- **Outcome**: accepted
+- **One-shot**: no (one follow-up: the 3-hour outage was under the 4-hour policy minimum; changed to 5 hours)
+- **Diff stats**: 8 files changed (+ 4 fixture files refreshed by the coordinator's live seed run)
+- **Commit**: feat(seed): add three incidents on existing accounts
+- **What it produced**: three `[JV-POC]` incidents on existing sandbox accounts, 5 accounts each: a 5-hour outage (rounds up to 1 day), a month-boundary outage, and an ongoing one. Live seed run created them; a second run changed nothing. Fixture credits: $9.92, $29.64, $29.64.
+- **What surprised me / lesson**:
+  - The human ruled that demos must not depend on seeded customers (blocked by the billing cycle). Existing accounts plus new `[JV-POC]` incidents give realistic data without that limit.
+  - Codex caught that my requested 3-hour outage fell under the policy's 4-hour minimum. Prompts that ask for a demo case should check it against the policy defaults.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.

@@ -9,8 +9,9 @@ describe('committed fixtures', () => {
   it('load through the mock data source, scrubbed, with no notes', async () => {
     const dataSource = createMockDataSource(fixturesDir);
     const incidents = await dataSource.listIncidents();
-    expect(incidents.map((incident) => incident.id)).toContain('synthetic-edge-cases');
-    expect(incidents).toHaveLength(4);
+    expect(incidents.map((incident) => incident.id)).toEqual(
+      expect.arrayContaining(['synthetic-edge-cases', 'incident_6tYLvSh5o8VCrYmUoX3Mu6']),
+    );
 
     for (const summary of incidents) {
       const context = await dataSource.getIncidentContext(summary.id);

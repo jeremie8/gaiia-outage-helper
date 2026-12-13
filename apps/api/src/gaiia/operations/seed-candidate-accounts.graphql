@@ -14,7 +14,10 @@ query SeedCandidateAccounts($first: Int!, $after: String, $subscriptionsFirst: I
       billingSubscriptions(first: $subscriptionsFirst) {
         nodes {
           status
+          activatedAt
           productVersion {
+            paymentStrategy
+            currency
             product {
               name
               type

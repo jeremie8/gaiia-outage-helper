@@ -1,4 +1,5 @@
 import { createGaiiaClient, type GaiiaClient } from '../apps/api/src/gaiia/client.js';
+import { seedExtraIncidents } from './seed/extra-incidents.js';
 import { seedCustomers } from './seed/customers.js';
 import { snapshotFixtures } from './seed/fixtures.js';
 import { seedIncidentA } from './seed/incident-a.js';
@@ -13,15 +14,22 @@ const changes = (created: number, existing: number) =>
 
 async function seed(client: GaiiaClient, checkNotes: boolean) {
   const a = await seedIncidentA(client, log);
+  const extra = await seedExtraIncidents(client, Date.now());
   const customers = await seedCustomers(client, log);
   const b = await seedIncidentB(client, log, customers);
   const noteCheck = checkNotes ? await checkNoteHtml(client, a.firstAccountId) : null;
-  const fixtures = await snapshotFixtures(client, [a.incidentId, b.incidentId]);
+  const fixtures = await snapshotFixtures(client, [
+    a.incidentId,
+    b.incidentId,
+    ...extra.map((item) => item.id),
+  ]);
   log('\nSummary');
   log(`  Incident A (${a.incidentId}): ${a.incident === 'unchanged' ? 'no changes' : a.incident}`);
   log(
     `  Incident A impacted accounts: ${a.addedAccounts ? `added ${a.addedAccounts}` : 'no changes'}`,
   );
+  for (const item of extra)
+    log(`  ${item.name} (${item.id}): ${item.incident}, added ${item.addedAccounts} accounts`);
   log(`  Seed accounts: ${changes(customers.accountsCreated, customers.accountsExisting)}`);
   log(
     `  Seed subscriptions: ${changes(customers.subscriptionsCreated, customers.subscriptionsExisting)}`,

@@ -8,6 +8,9 @@ import {
 
 const plan = (overrides: Partial<CandidateSubscription> = {}): CandidateSubscription => ({
   status: 'ACTIVE',
+  paymentStrategy: 'RECURRING',
+  activatedAt: '2020-01-01T00:00:00Z',
+  currency: 'USD',
   productName: 'Super 500',
   productType: 'DEBIT',
   categoryType: 'INTERNET_PLAN',

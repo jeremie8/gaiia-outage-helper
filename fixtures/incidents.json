@@ -20,6 +20,36 @@
     "impactedAccountCount": 2
   },
   {
+    "id": "incident_pk8X99kyZy89P2A67pVqWF",
+    "readableId": 5,
+    "name": "[JV-POC] Short power blip — Eastgate",
+    "status": "RESOLVED",
+    "severity": "HIGH",
+    "startedAt": "2026-10-15T06:00:00.000Z",
+    "resolvedAt": "2026-10-15T11:00:00.000Z",
+    "impactedAccountCount": 5
+  },
+  {
+    "id": "incident_ct9axirRs3aNaQRwx6Uqvd",
+    "readableId": 6,
+    "name": "[JV-POC] Month-end outage — Northfield",
+    "status": "RESOLVED",
+    "severity": "HIGH",
+    "startedAt": "2026-10-30T18:00:00.000Z",
+    "resolvedAt": "2026-11-02T06:00:00.000Z",
+    "impactedAccountCount": 5
+  },
+  {
+    "id": "incident_8KRzf2cy5iuMXRPxphn3rA",
+    "readableId": 7,
+    "name": "[JV-POC] Ongoing node failure — Westbrook",
+    "status": "ONGOING",
+    "severity": "HIGH",
+    "startedAt": "2026-12-11T23:05:41.089Z",
+    "resolvedAt": null,
+    "impactedAccountCount": 5
+  },
+  {
     "id": "incident_6neiexgRWTV2K3gRH9kHja",
     "readableId": 1,
     "name": "Upper Westside - Fiber Service Outage",

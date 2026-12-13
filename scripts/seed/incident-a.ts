@@ -112,7 +112,7 @@ export async function fetchImpactedAccountIds(client: GaiiaClient, incidentId: s
   return new Set(rows.map((row) => row.account.id));
 }
 
-async function fetchCandidateAccounts(client: GaiiaClient): Promise<CandidateAccount[]> {
+export async function fetchCandidateAccounts(client: GaiiaClient): Promise<CandidateAccount[]> {
   const nodes = await paginate(
     async ({ first, after }) =>
       (
@@ -135,12 +135,17 @@ async function fetchCandidateAccounts(client: GaiiaClient): Promise<CandidateAcc
       smsEnabled: node.communicationPreferences.smsMessagingEnabled,
       emailEnabled: node.communicationPreferences.emailMessagingEnabled,
       billingPeriodDay: node.billingSettings.billingPeriodDay,
-      subscriptions: node.billingSubscriptions.nodes.map(({ status, productVersion }) => ({
-        status,
-        productName: productVersion.product.name,
-        productType: productVersion.product.type,
-        categoryType: productVersion.product.productCategory.type,
-      })),
+      subscriptions: node.billingSubscriptions.nodes.map(
+        ({ status, activatedAt, productVersion }) => ({
+          status,
+          activatedAt,
+          currency: productVersion.currency,
+          paymentStrategy: productVersion.paymentStrategy,
+          productName: productVersion.product.name,
+          productType: productVersion.product.type,
+          categoryType: productVersion.product.productCategory.type,
+        }),
+      ),
     };
   });
 }

@@ -1,6 +1,8 @@
 import type {
   ProductCategoryType,
   ProductType,
+  PaymentStrategy,
+  Currency,
   SubscriptionStatus,
 } from '../../apps/api/src/gaiia/generated/graphql.js';
 
@@ -8,6 +10,9 @@ export const SEED_PREFIX = '[JV-POC]';
 
 export interface CandidateSubscription {
   status: SubscriptionStatus;
+  paymentStrategy: PaymentStrategy;
+  activatedAt: string | null;
+  currency: Currency;
   productName: string;
   productType: ProductType;
   categoryType: ProductCategoryType;
