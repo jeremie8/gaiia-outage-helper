@@ -1,0 +1,17 @@
+.banner {
+  background: #f2f2f2;
+  border-left: 4px solid #777;
+  padding: 12px;
+}
+
+.totals {
+  position: sticky;
+  top: 0;
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  padding: 16px;
+  background: #eee;
+  border: 1px solid #ccc;
+  font-variant-numeric: tabular-nums;
+}

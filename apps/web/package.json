@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@oca/core": "workspace:*",
     "@oca/shared": "workspace:*",
     "@tanstack/react-query": "^5.108.7",
     "react": "^18.3.1",

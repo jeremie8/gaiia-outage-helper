@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { getHealth, getIncidents } from './api/client.js';
+import { getHealth } from './api/client.js';
+import { ReviewPage } from './features/review/ReviewPage.js';
 import { IncidentList } from './features/incidents/IncidentList.js';
 import styles from './App.module.css';
 
@@ -13,8 +14,6 @@ function navigate(id: string | null) {
 }
 
 function Review({ id }: { id: string }) {
-  const incidents = useQuery({ queryKey: ['incidents'], queryFn: getIncidents });
-  const incident = incidents.data?.find((item) => item.id === id);
   return (
     <section>
       <p>
@@ -36,15 +35,7 @@ function Review({ id }: { id: string }) {
           ← Back to incidents
         </a>
       </p>
-      {incidents.isPending ? (
-        <p>Loading incident…</p>
-      ) : incidents.isError ? (
-        <p role="alert">Could not load incident.</p>
-      ) : incident ? (
-        <h2>{incident.name}</h2>
-      ) : (
-        <p>Incident not found.</p>
-      )}
+      <ReviewPage id={id} />
     </section>
   );
 }

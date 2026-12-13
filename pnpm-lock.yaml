@@ -75,6 +75,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@oca/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@oca/shared':
         specifier: workspace:*
         version: link:../../packages/shared

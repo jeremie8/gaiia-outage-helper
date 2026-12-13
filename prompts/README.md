@@ -354,6 +354,21 @@ Filled in by session 32.
   - The prompt planned to import `computeCredits` but never let the session add `@oca/core` to `apps/api`. The coordinator caught it mid-run. Prompts that first use a workspace package should list its `package.json` and the lockfile.
   - Ran in parallel with 19 and 20; accepted by cherry-pick.
 
+### 20 — Web: review state, header and totals
+
+- **Prompt file**: `20-web-review-state.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/20-web-review-state-v1
+- **Outcome**: accepted
+- **One-shot**: yes
+- **Diff stats**: 9 files changed, +247 / −13
+- **Commit**: feat(web): add review state, header and totals
+- **What it produced**: `useReviewState` (credits computed in the browser, exclusions, `setPolicy`/`basePolicy` for E3), review page header with provisional banner, totals bar, `formatMoney`.
+- **What surprised me / lesson**:
+  - Three review rounds on Codex caught real issues (COP precision, a stale clock for ongoing incidents, state lost on a failed refetch).
+  - Totals summing now exists twice (approve route and this hook), both with a key cast. A shared helper in `@oca/core` would remove both.
+  - Ran in parallel with 18; both touched `pnpm-lock.yaml` in separate importer blocks, and the cherry-pick applied cleanly.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.

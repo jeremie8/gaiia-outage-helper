@@ -60,7 +60,7 @@ describe('incidents', () => {
     expect(within(rows[2]!).getByText('Ongoing outage')).toBeDefined();
     fireEvent.click(screen.getByRole('link', { name: 'Resolved outage' }));
     expect(window.location.search).toBe('?incident=resolved%2F1');
-    expect(screen.getByRole('heading', { name: 'Resolved outage' })).toBeDefined();
+    expect(screen.getByText('Loading review…')).toBeDefined();
     fireEvent.click(screen.getByRole('link', { name: /Back to incidents/ }));
     expect(window.location.search).toBe('');
   });
