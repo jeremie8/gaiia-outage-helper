@@ -2,17 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getIncidents } from '../../api/client.js';
 import { Alert, Badge, Card, Spinner, table } from '../../ui/index.js';
 
-function date(value: string) {
-  return new Date(value).toLocaleString(undefined, { timeZone: 'UTC', timeZoneName: 'short' });
-}
-
-function duration(start: string, end: string | null) {
-  const minutes = Math.max(
-    0,
-    Math.floor(((end ? Date.parse(end) : Date.now()) - Date.parse(start)) / 60000),
-  );
-  return `${Math.floor(minutes / 60)}h ${minutes % 60}m${end ? '' : ' (ongoing)'}`;
-}
+import { formatDate, formatDuration } from '../../dateTime.js';
 
 export function IncidentList({ onSelect }: { onSelect: (id: string) => void }) {
   const incidents = useQuery({ queryKey: ['incidents'], queryFn: getIncidents });
@@ -39,7 +29,7 @@ export function IncidentList({ onSelect }: { onSelect: (id: string) => void }) {
       actions={<span className="text-sm text-text-muted">{incidents.data.length} total</span>}
     >
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="w-full text-sm [&_th]:px-3 [&_td]:px-3">
           <thead className={table.head}>
             <tr>
               <th className={table.cell}>Name</th>
@@ -100,11 +90,13 @@ export function IncidentList({ onSelect }: { onSelect: (id: string) => void }) {
                     {incident.severity}
                   </Badge>
                 </td>
-                <td className={table.cell}>{date(incident.startedAt)}</td>
+                <td className={table.cell}>{formatDate(incident.startedAt)}</td>
                 <td className={table.cell}>
-                  {incident.resolvedAt ? date(incident.resolvedAt) : '—'}
+                  {incident.resolvedAt ? formatDate(incident.resolvedAt) : '—'}
                 </td>
-                <td className={table.cell}>{duration(incident.startedAt, incident.resolvedAt)}</td>
+                <td className={table.cell}>
+                  {formatDuration(incident.startedAt, incident.resolvedAt)}
+                </td>
                 <td className={`${table.cell} ${table.numeric}`}>
                   {incident.impactedAccountCount}
                 </td>

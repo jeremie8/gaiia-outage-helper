@@ -425,6 +425,20 @@ Filled in by session 32.
   - The human found the "plain and readable" UI ugly; the plan never had a design pass. A styling session belongs right after the first usable UI, before extensions add more screens.
   - Codex can't see a browser, so the coordinator took two screenshots (light, dark). They caught what tests can't: a table that scrolls sideways at 1280 px and unreadable durations.
 
+### 23b — Restyle review and approval screens
+
+- **Prompt file**: `23b-ui-review-approval.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/23b-ui-review-approval-v1
+- **Outcome**: accepted
+- **One-shot**: yes
+- **Diff stats**: 11 files changed, +350 / −309
+- **Commit**: feat(web): restyle review and approval screens
+- **What it produced**: review header, sticky totals card, account table, approval dialog and results on the shared building blocks; one date/duration formatter (`Nov 3, 2026, 06:00 UTC`, `3d 0h`); no CSS modules left.
+- **What surprised me / lesson**:
+  - It touched `App.tsx` and `index.css` outside its list (to drop the light-only wrapper and legacy styles) and said so. Both were needed.
+  - Two coordinator screenshots (light, dark) confirmed the result; the 23a issues (sideways scroll, long durations) are gone.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.

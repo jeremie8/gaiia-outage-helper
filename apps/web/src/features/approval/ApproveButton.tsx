@@ -11,6 +11,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { approve, getIncidentContext, TotalsMismatchError } from '../../api/client.js';
 import { ApprovalResult, downloadCsv } from './ApprovalResult.js';
 import { formatMoney } from '../../money.js';
+import { Alert, Button, Card } from '../../ui/index.js';
 
 type Props = {
   context: IncidentContext;
@@ -82,15 +83,40 @@ export function ApproveButton({ context, policy, accounts, excludedAccountIds, t
 
   return (
     <>
-      <button
-        disabled={disabled || mismatch}
-        onClick={() => {
-          setError('');
-          setOpen(true);
-        }}
-      >
-        Approve
-      </button>
+      <div className="sticky top-0 z-10">
+        <Card>
+          <div className="flex flex-wrap items-center gap-5 p-5">
+            <div>
+              <p className="text-xs font-semibold uppercase text-text-muted">Totals</p>
+              <div className="flex flex-wrap gap-4 text-xl font-bold tabular-nums">
+                {Object.entries(totals).length ? (
+                  Object.entries(totals).map(([currency, cents]) => (
+                    <span key={currency}>
+                      {currency} {formatMoney(cents, currency)}
+                    </span>
+                  ))
+                ) : (
+                  <span>No credits</span>
+                )}
+              </div>
+            </div>
+            <p className="text-sm text-text-muted">
+              {included.length} included · {accounts.length - included.length} excluded
+            </p>
+            <Button
+              className="ml-auto"
+              variant="primary"
+              disabled={disabled || mismatch}
+              onClick={() => {
+                setError('');
+                setOpen(true);
+              }}
+            >
+              Approve
+            </Button>
+          </div>
+        </Card>
+      </div>
       {response && (
         <ApprovalResult
           response={response}
@@ -103,15 +129,18 @@ export function ApproveButton({ context, policy, accounts, excludedAccountIds, t
       )}
       {mismatch && (
         <div role="alert">
-          <p>The incident or account data changed since you loaded it.</p>
-          <button disabled={pending} onClick={() => void reload()}>
-            Reload review
-          </button>
+          <Alert variant="warning">
+            <p>The incident or account data changed since you loaded it.</p>
+            <Button disabled={pending} onClick={() => void reload()}>
+              Reload review
+            </Button>
+          </Alert>
         </div>
       )}
-      {!open && error && <p role="alert">{error}</p>}
+      {!open && error && <Alert variant="danger">{error}</Alert>}
       {open && (
         <dialog
+          className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-card border border-border bg-surface p-6 text-text shadow-xl backdrop:bg-black/60"
           ref={dialog}
           aria-labelledby="approve-title"
           onCancel={(event) => {
@@ -119,23 +148,29 @@ export function ApproveButton({ context, policy, accounts, excludedAccountIds, t
             if (!pending) setOpen(false);
           }}
         >
-          <h3 id="approve-title">Confirm approval</h3>
-          <p>Accounts included: {included.length}</p>
-          <p>Accounts excluded: {accounts.length - included.length}</p>
-          <p>
-            Totals:{' '}
-            {Object.entries(totals)
-              .map(([currency, cents]) => `${currency} ${formatMoney(cents, currency)}`)
-              .join(', ')}
-          </p>
-          <p>This writes a note on {noteCount} accounts in gaiia.</p>
-          {error && <p role="alert">{error}</p>}
-          <button disabled={pending} onClick={() => void confirm()}>
+          <h3 className="mb-4 text-xl font-bold" id="approve-title">
             Confirm approval
-          </button>
-          <button disabled={pending} onClick={() => setOpen(false)}>
-            Cancel
-          </button>
+          </h3>
+          <div className="space-y-2 rounded-lg bg-surface-muted p-4 text-sm">
+            <p>Accounts included: {included.length}</p>
+            <p>Accounts excluded: {accounts.length - included.length}</p>
+            <p>
+              Totals:{' '}
+              {Object.entries(totals)
+                .map(([currency, cents]) => `${currency} ${formatMoney(cents, currency)}`)
+                .join(', ')}
+            </p>
+            <p>This writes a note on {noteCount} accounts in gaiia.</p>
+          </div>
+          {error && <Alert variant="danger">{error}</Alert>}
+          <div className="mt-5 flex flex-wrap gap-2">
+            <Button variant="primary" disabled={pending} onClick={() => void confirm()}>
+              Confirm approval
+            </Button>
+            <Button disabled={pending} onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+          </div>
         </dialog>
       )}
     </>

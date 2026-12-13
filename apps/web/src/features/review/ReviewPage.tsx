@@ -2,13 +2,45 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { CreditPolicy, IncidentContext } from '@oca/shared';
 import { getIncidentContext, getPolicy } from '../../api/client.js';
-import { formatMoney } from '../../money.js';
 import { ApproveButton } from '../approval/ApproveButton.js';
 import { ReviewTable } from './ReviewTable.js';
 import { useReviewState } from './useReviewState.js';
-import styles from './ReviewPage.module.css';
+import { Alert, Badge, Card, Spinner } from '../../ui/index.js';
+import { formatDate, formatDuration } from '../../dateTime.js';
 
-function Review({ context, policy }: { context: IncidentContext; policy: CreditPolicy }) {
+function BackLink({ onBack }: { onBack?: () => void }) {
+  return (
+    <a
+      href={window.location.pathname}
+      className="text-sm font-medium text-accent hover:underline"
+      onClick={(event) => {
+        if (
+          onBack &&
+          !event.metaKey &&
+          !event.ctrlKey &&
+          !event.shiftKey &&
+          !event.altKey &&
+          event.button === 0
+        ) {
+          event.preventDefault();
+          onBack();
+        }
+      }}
+    >
+      ← Back to incidents
+    </a>
+  );
+}
+
+function Review({
+  context,
+  policy,
+  onBack,
+}: {
+  context: IncidentContext;
+  policy: CreditPolicy;
+  onBack?: () => void;
+}) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (context.incident.resolvedAt !== null) return;
@@ -23,34 +55,35 @@ function Review({ context, policy }: { context: IncidentContext; policy: CreditP
     toggleExcluded,
   } = useReviewState(context, policy, now);
   const { startedAt, endedAt, provisional } = result.computedForWindow;
-  const minutes = Math.floor((Date.parse(endedAt) - Date.parse(startedAt)) / 60000);
-  const date = (value: string) =>
-    new Date(value).toLocaleString(undefined, { timeZone: 'UTC', timeZoneName: 'short' });
   return (
-    <>
-      <h2>{context.incident.name}</h2>
-      <p>
-        {date(startedAt)} → {date(endedAt)}
-        {provisional && ' (now)'}
-      </p>
-      <p>
-        Duration: {Math.floor(minutes / 60)}h {minutes % 60}m
-      </p>
+    <div className="space-y-4">
+      <Card>
+        <div className="space-y-3 p-5">
+          <BackLink onBack={onBack} />
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="text-2xl font-bold">{context.incident.name}</h2>
+            <Badge
+              variant={
+                context.incident.status === 'RESOLVED'
+                  ? 'success'
+                  : context.incident.status === 'ONGOING'
+                    ? 'warning'
+                    : 'neutral'
+              }
+            >
+              {context.incident.status}
+            </Badge>
+          </div>
+          <p className="text-sm text-text-muted">
+            {formatDate(startedAt)} → {formatDate(endedAt)}
+            {provisional && ' (now)'}
+          </p>
+          <p className="text-sm text-text-muted">Duration: {formatDuration(startedAt, endedAt)}</p>
+        </div>
+      </Card>
       {provisional && (
-        <p className={styles.banner}>Provisional preview: this incident is ongoing.</p>
+        <Alert variant="warning">Provisional preview: this incident is ongoing.</Alert>
       )}
-      <div className={styles.totals}>
-        <strong>Totals</strong>
-        {Object.entries(includedTotalsByCurrency).length === 0 ? (
-          <span>No credits</span>
-        ) : (
-          Object.entries(includedTotalsByCurrency).map(([currency, cents]) => (
-            <span key={currency}>
-              {currency} {formatMoney(cents, currency)}
-            </span>
-          ))
-        )}
-      </div>
       <ApproveButton
         context={context}
         policy={activePolicy}
@@ -64,15 +97,28 @@ function Review({ context, policy }: { context: IncidentContext; policy: CreditP
         excludedAccountIds={excludedAccountIds}
         toggleExcluded={toggleExcluded}
       />
-    </>
+    </div>
   );
 }
 
-export function ReviewPage({ id }: { id: string }) {
+export function ReviewPage({ id, onBack }: { id: string; onBack?: () => void }) {
   const context = useQuery({ queryKey: ['context', id], queryFn: () => getIncidentContext(id) });
   const policy = useQuery({ queryKey: ['policy'], queryFn: getPolicy });
   if ((!context.data && context.isError) || (!policy.data && policy.isError))
-    return <p role="alert">Could not load review. Please reload the page.</p>;
-  if (!context.data || !policy.data) return <p>Loading review…</p>;
-  return <Review key={id} context={context.data} policy={policy.data} />;
+    return (
+      <div className="space-y-4">
+        <BackLink onBack={onBack} />
+        <Alert variant="danger">Could not load review. Please reload the page.</Alert>
+      </div>
+    );
+  if (!context.data || !policy.data)
+    return (
+      <Card>
+        <div className="space-y-3 p-5">
+          <BackLink onBack={onBack} />
+          <Spinner>Loading review…</Spinner>
+        </div>
+      </Card>
+    );
+  return <Review key={id} context={context.data} policy={policy.data} onBack={onBack} />;
 }

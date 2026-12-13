@@ -1,3 +1,4 @@
+import { Badge, Button, Card } from '../../ui/index.js';
 import type { ApproveResponse, IncidentContext } from '@oca/shared';
 
 type Props = {
@@ -20,31 +21,48 @@ export function ApprovalResult({ response, context, pending, onRetry }: Props) {
   const failed = response.notes.some((note) => note.status === 'failed');
   return (
     <section aria-label="Approval results">
-      <p>Approval complete: {response.runRef}.</p>
-      <ul>
-        {response.notes.map((note) => (
-          <li key={note.accountId}>
-            {context.accounts.find((account) => account.id === note.accountId)?.displayName ??
-              note.accountId}
-            :{' '}
-            {note.status === 'already-existed'
-              ? 'Already existed'
-              : note.status === 'created'
-                ? 'Created'
-                : 'Failed'}
-            {note.message && ` — ${note.message}`}
-          </li>
-        ))}
-      </ul>
-      <button onClick={() => downloadCsv(response)}>Download CSV again</button>
-      {failed && (
-        <>
-          <p>Retrying is safe: existing notes will not be duplicated.</p>
-          <button disabled={pending} onClick={onRetry}>
-            Retry failed notes
-          </button>
-        </>
-      )}
+      <Card title="Approval results">
+        <div className="space-y-4 p-5">
+          <p>Approval complete: {response.runRef}.</p>
+          <ul className="divide-y divide-border">
+            {response.notes.map((note) => (
+              <li className="flex flex-wrap items-center gap-2 py-2" key={note.accountId}>
+                {context.accounts.find((account) => account.id === note.accountId)?.displayName ??
+                  note.accountId}
+                <Badge
+                  variant={
+                    note.status === 'created'
+                      ? 'success'
+                      : note.status === 'failed'
+                        ? 'danger'
+                        : 'neutral'
+                  }
+                >
+                  {note.status === 'already-existed'
+                    ? 'Already existed'
+                    : note.status === 'created'
+                      ? 'Created'
+                      : 'Failed'}
+                </Badge>
+                {note.message && (
+                  <span className="text-sm text-danger-foreground">{note.message}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+          <Button onClick={() => downloadCsv(response)}>Download CSV again</Button>
+          {failed && (
+            <>
+              <p className="text-sm text-text-muted">
+                Retrying is safe: existing notes will not be duplicated.
+              </p>
+              <Button disabled={pending} onClick={onRetry}>
+                Retry failed notes
+              </Button>
+            </>
+          )}
+        </div>
+      </Card>
     </section>
   );
 }

@@ -92,29 +92,3 @@
 body {
   @apply bg-bg font-sans text-text;
 }
-
-.legacy-review h2 {
-  font-size: 1.5rem;
-  font-weight: 700;
-}
-.legacy-review a {
-  color: #1d4ed8;
-  text-decoration: underline;
-}
-.legacy-review button {
-  border: 1px solid #888;
-  border-radius: 4px;
-  background: #f3f4f6;
-  padding: 2px 8px;
-}
-.legacy-review button:disabled {
-  opacity: 0.5;
-}
-.legacy-review {
-  color-scheme: light;
-}
-.legacy-review dialog {
-  margin: auto;
-  border: 1px solid #888;
-  padding: 1rem;
-}

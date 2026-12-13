@@ -14,33 +14,6 @@ function navigate(id: string | null) {
   window.dispatchEvent(new PopStateEvent('popstate'));
 }
 
-function Review({ id }: { id: string }) {
-  return (
-    <section className="legacy-review rounded-card bg-white p-4 text-slate-900">
-      <p>
-        <a
-          href={window.location.pathname}
-          onClick={(event) => {
-            if (
-              !event.metaKey &&
-              !event.ctrlKey &&
-              !event.shiftKey &&
-              !event.altKey &&
-              event.button === 0
-            ) {
-              event.preventDefault();
-              navigate(null);
-            }
-          }}
-        >
-          ← Back to incidents
-        </a>
-      </p>
-      <ReviewPage id={id} />
-    </section>
-  );
-}
-
 export function App() {
   const health = useQuery({ queryKey: ['health'], queryFn: getHealth });
   const [incidentId, setIncidentId] = useState(() =>
@@ -72,7 +45,7 @@ export function App() {
       </header>
       <main className="mx-auto min-w-0 max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         {incidentId ? (
-          <Review id={incidentId} />
+          <ReviewPage id={incidentId} onBack={() => navigate(null)} />
         ) : (
           <section>
             <h2 className="mb-1 text-2xl font-bold tracking-tight">Incidents</h2>

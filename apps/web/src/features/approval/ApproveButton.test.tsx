@@ -176,8 +176,9 @@ it('shows note results, downloads again and retries the same approval safely', a
   renderApproval(<ApproveButton {...props} />);
   fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
   fireEvent.click(screen.getByRole('button', { name: 'Confirm approval' }));
-  expect(await screen.findByText('a: Created')).toBeDefined();
-  expect(screen.getByText('b: Failed — Unavailable')).toBeDefined();
+  expect(await screen.findByText('Created')).toBeDefined();
+  expect(screen.getByText('Failed')).toBeDefined();
+  expect(screen.getByText('Unavailable')).toBeDefined();
   fireEvent.click(screen.getByRole('button', { name: 'Download CSV again' }));
   expect(click).toHaveBeenCalledTimes(2);
   fireEvent.click(screen.getByRole('button', { name: 'Retry failed notes' }));
