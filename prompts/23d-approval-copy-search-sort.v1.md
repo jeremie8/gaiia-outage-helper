@@ -22,8 +22,9 @@ Don't add packages.
 3. **Incident list**: a search box (incident name, case-insensitive), a status filter (All / Resolved / Ongoing), and sortable column headers (name, status, start, duration, impacted accounts). Default order stays the API's (resolved first, newest first). Sort state shows in the header (`aria-sort`) with a small arrow.
 4. **Review table**: a search box (account name or readable id) and sortable headers for account name and credit. Searching or sorting never changes totals or exclusions; a "Showing X of Y accounts" hint appears while a search is active.
 5. Keep the search/sort logic in small pure helpers (one per table, or one shared) with unit tests.
-6. Animations consistent with session 23c: the dialog fades and scales in, the backdrop fades; respects `prefers-reduced-motion`.
-7. Tests: the dialog shows the right three groups and counts for a context with credited, $0 and excluded accounts; search filters both tables; sort toggles ascending/descending and sets `aria-sort`; filtering the review table doesn't change totals.
+6. Small fixes from the 23c screenshot, in the review table: write "1 plan credited" / "All 2 plans credited" / "1 of 3 plans credited" instead of "1 of 1 plans credited"; in expanded lines, hide the long `explainLine` sentence behind a small "Details" toggle (collapsed by default) so the formula stands alone.
+7. Animations consistent with session 23c: the dialog fades and scales in, the backdrop fades; respects `prefers-reduced-motion`.
+8. Tests: the dialog shows the right three groups and counts for a context with credited, $0 and excluded accounts; search filters both tables; sort toggles ascending/descending and sets `aria-sort`; filtering the review table doesn't change totals.
 
 ## Files you may touch
 

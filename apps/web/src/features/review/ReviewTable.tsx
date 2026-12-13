@@ -1,8 +1,9 @@
-import { Fragment, useState } from 'react';
-import { explainLine } from '@oca/core';
+import { Fragment, useState, type ReactNode } from 'react';
+import { explainLine, formatHours } from '@oca/core';
 import type { AccountCredit, CreditLine, IncidentContext } from '@oca/shared';
 import { formatMoney } from '../../money.js';
-import { Card, table } from '../../ui/index.js';
+import { Badge, Card, table } from '../../ui/index.js';
+import { visualExplanation } from './visualExplanation.js';
 
 function explanation(line: CreditLine) {
   try {
@@ -38,7 +39,19 @@ export function ReviewTable({
   return (
     <Card title="Accounts">
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="w-full min-w-[800px] table-fixed text-sm">
+          <colgroup>
+            <col className="w-[22%]" />
+            <col className="w-[13%]" />
+            <col />
+            {hasDeltas && (
+              <>
+                <col className="w-[13%]" />
+                <col className="w-[10%]" />
+              </>
+            )}
+            <col className="w-[9%]" />
+          </colgroup>
           <thead className={table.head}>
             <tr>
               <th className={table.cell}>Account</th>
@@ -68,9 +81,12 @@ export function ReviewTable({
               return (
                 <Fragment key={account.accountId}>
                   <tr
-                    className={`${table.row} ${excluded ? 'text-text-muted [&>td:not(:last-child)]:line-through [&>th]:line-through' : ''}`}
+                    className={`${table.row} transition-colors duration-150 motion-reduce:transition-none ${excluded ? '[&>td:not(:last-child)]:opacity-50 [&>th]:opacity-50' : ''}`}
                   >
-                    <th scope="row" className={`${table.cell} text-left`}>
+                    <th
+                      scope="row"
+                      className={`${table.cell} whitespace-normal break-words text-left`}
+                    >
                       <button
                         className="inline-flex items-center gap-2 rounded text-accent focus-visible:outline-2 focus-visible:outline-accent"
                         type="button"
@@ -83,8 +99,13 @@ export function ReviewTable({
                           }
                         }}
                       >
-                        <span aria-hidden="true">{isExpanded ? '▾' : '▸'}</span> {name}{' '}
-                        {details && `(#${details.readableId})`}
+                        <span
+                          aria-hidden="true"
+                          className={`inline-block transition-transform duration-150 motion-reduce:transition-none ${isExpanded ? 'rotate-90' : ''}`}
+                        >
+                          ▸
+                        </span>{' '}
+                        {name} {details && `(#${details.readableId})`}
                       </button>
                     </th>
                     <td className={`${table.cell} ${table.numeric}`}>
@@ -94,12 +115,20 @@ export function ReviewTable({
                             <div key={currency}>{money(cents, currency)}</div>
                           ))}
                     </td>
-                    <td className={table.cell}>
-                      {account.lines.length === 0
-                        ? 'No subscriptions'
-                        : account.lines.length === 1
-                          ? explanation(account.lines[0]!).split('. ')[0]
-                          : `${account.lines.filter((line) => line.credited).length} of ${account.lines.length} subscriptions credited; expand for details`}
+                    <td className={`${table.cell} whitespace-normal break-words`}>
+                      {account.lines.length === 0 ? (
+                        'No subscriptions'
+                      ) : (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span>
+                            {account.lines.filter((line) => line.credited).length} of{' '}
+                            {account.lines.length} plans credited
+                          </span>
+                          {account.lines.map((line) => (
+                            <Badge key={line.subscriptionId}>{line.productName}</Badge>
+                          ))}
+                        </div>
+                      )}
                     </td>
                     {hasDeltas && (
                       <>
@@ -116,36 +145,80 @@ export function ReviewTable({
                       />
                     </td>
                   </tr>
-                  {isExpanded &&
-                    account.lines.map((line) => (
+                  {account.lines.map((line) => {
+                    const visual = visualExplanation(line);
+                    const content = (children: ReactNode) => (
+                      <div
+                        className={`grid transition-[grid-template-rows,opacity] duration-200 motion-reduce:transition-none ${isExpanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+                      >
+                        <div className="overflow-hidden">
+                          <div className="px-5 py-4">{children}</div>
+                        </div>
+                      </div>
+                    );
+                    return (
                       <tr
                         key={line.subscriptionId}
-                        className={`border-t border-border bg-surface-muted ${line.creditCents === 0 ? 'text-text-muted' : ''} ${excluded ? 'text-text-muted [&>td]:line-through [&>th]:line-through' : ''}`}
+                        aria-hidden={!isExpanded}
+                        className={`bg-surface-muted transition-colors duration-150 hover:bg-surface-muted/60 motion-reduce:transition-none ${excluded ? 'opacity-50' : ''}`}
                       >
-                        <th scope="row" className={`${table.cell} pl-12 text-left font-normal`}>
-                          {line.productName}
+                        <th scope="row" className="break-words text-left font-normal">
+                          {content(<Badge>{line.productName}</Badge>)}
                         </th>
-                        <td className={`${table.cell} ${table.numeric}`}>
-                          {money(line.creditCents, line.currency)}
+                        <td className={`${table.numeric} break-words`}>
+                          {content(money(line.creditCents, line.currency))}
                         </td>
-                        <td className={`${table.cell} whitespace-normal`}>{explanation(line)}</td>
+                        <td className="break-words">
+                          {content(
+                            <div>
+                              {visual === null ? (
+                                'Explanation unavailable'
+                              ) : visual.kind === 'reason' ? (
+                                <Badge>{visual.label}</Badge>
+                              ) : (
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span>
+                                    {money(visual.price, line.currency)}/mo ×{' '}
+                                    {Number.isInteger(visual.days)
+                                      ? `${visual.days} of ${visual.period} days`
+                                      : `${formatHours(visual.hours)} of ${formatHours(visual.period * 24)}`}{' '}
+                                    = {money(visual.uncapped ?? line.creditCents, line.currency)}
+                                    {visual.uncapped !== undefined &&
+                                      `, capped at ${money(line.creditCents, line.currency)}`}
+                                  </span>
+                                  {visual.chips.map((chip) => (
+                                    <Badge key={chip}>{chip}</Badge>
+                                  ))}
+                                </div>
+                              )}
+                              {visual !== null && (
+                                <p className="mt-1 text-xs text-text-muted">{explanation(line)}</p>
+                              )}
+                            </div>,
+                          )}
+                        </td>
                         {hasDeltas && (
                           <>
-                            <td className={`${table.cell} ${table.numeric}`}>
-                              {line.previouslyCreditedCents === undefined
-                                ? '—'
-                                : money(line.previouslyCreditedCents, line.currency)}
+                            <td className={`${table.numeric} break-words`}>
+                              {content(
+                                line.previouslyCreditedCents === undefined
+                                  ? '—'
+                                  : money(line.previouslyCreditedCents, line.currency),
+                              )}
                             </td>
-                            <td className={`${table.cell} ${table.numeric}`}>
-                              {line.deltaCents === undefined
-                                ? '—'
-                                : money(line.deltaCents, line.currency)}
+                            <td className={`${table.numeric} break-words`}>
+                              {content(
+                                line.deltaCents === undefined
+                                  ? '—'
+                                  : money(line.deltaCents, line.currency),
+                              )}
                             </td>
                           </>
                         )}
                         <td />
                       </tr>
-                    ))}
+                    );
+                  })}
                 </Fragment>
               );
             })}

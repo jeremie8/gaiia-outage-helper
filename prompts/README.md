@@ -454,6 +454,21 @@ Filled in by session 32.
   - The human asked "does writing a note mean reimbursing?". The spec answered it (no credit mutation exists), but the UI never did. Product limits that shape the flow belong in the UI copy, not only in SPEC.
   - Codex wrote a live-only script without network access, tested against a fake client; the live run is left to the human.
 
+### 23c — Review table that reads at a glance
+
+- **Prompt file**: `23c-review-table-ux.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/23c-review-table-ux-v1
+- **Outcome**: accepted
+- **One-shot**: yes
+- **Diff stats**: 4 files changed, +293 / −31
+- **Commit**: feat(web): make the review table visual and stable
+- **What it produced**: fixed columns (no shift, Exclude stays on expanded rows), plan badges, a formula per credited line built from its steps (`$36.99/mo × 3 of 30 days = $3.70`), reason badges for $0 lines, animated expand/collapse with reduced-motion support.
+- **Process edits folded in**: prompt 23d gained two small fixes from the coordinator's screenshot.
+- **What surprised me / lesson**:
+  - Building the visual from the structured `steps` (session 03's design) made this cheap; parsing the sentence would have been fragile.
+  - Ran in parallel with 23e; accepted by cherry-pick.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.

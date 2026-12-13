@@ -164,6 +164,10 @@ it('expands subscription explanations and conditionally shows deltas', () => {
   fireEvent.keyDown(button, { key: 'Enter' });
   expect(button.getAttribute('aria-expanded')).toBe('true');
   expect(screen.getAllByText(explainLine(line)).length).toBeGreaterThan(0);
+  expect(screen.getByText(/^\$30\.00.*1 of 30 days.*\$1\.00$/)).toBeDefined();
+  expect(screen.getAllByText('1 of 1 plans credited').length).toBeGreaterThan(0);
+  const rows = screen.getAllByRole('row');
+  expect(rows[2]!.children.length).toBe(rows[0]!.children.length);
   fireEvent.keyDown(button, { key: ' ' });
   expect(button.getAttribute('aria-expanded')).toBe('false');
   fireEvent.keyDown(button, { key: 'Enter' });
@@ -174,6 +178,46 @@ it('expands subscription explanations and conditionally shows deltas', () => {
     />,
   );
   expect(screen.getByText('Delta')).toBeDefined();
+});
+
+it('shows the uncapped calculation before the capped credit', () => {
+  const result = computeCredits(context, DEFAULT_POLICY, Date.parse('2026-06-11T00:00:00Z'));
+  const account = result.accounts[0]!;
+  const line = account.lines[0]!;
+  const steps = line.steps.map((step) =>
+    step.kind === 'proration'
+      ? { ...step, creditedDays: 60, roundedCents: 6000, rawCents: 6000 }
+      : step,
+  );
+  steps.push({ kind: 'cap', uncappedCents: 6000, capCents: 3000 });
+  render(
+    <ReviewTable
+      accounts={[{ ...account, lines: [{ ...line, creditCents: 3000, steps }] }]}
+      context={context}
+      excludedAccountIds={[]}
+      toggleExcluded={vi.fn()}
+    />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'a (#1)' }));
+  expect(screen.getByText(/60 of 30 days = \$60\.00, capped at \$30\.00/)).toBeDefined();
+});
+
+it('shows fractional days as hours without floating-point noise', () => {
+  const result = computeCredits(
+    context,
+    { ...DEFAULT_POLICY, roundUpToWholeDays: false, minimumOutageHours: 0 },
+    Date.parse('2026-06-10T01:00:00Z'),
+  );
+  render(
+    <ReviewTable
+      accounts={result.accounts}
+      context={context}
+      excludedAccountIds={[]}
+      toggleExcluded={vi.fn()}
+    />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'a (#1)' }));
+  expect(screen.getAllByText(/1h of 720h/).length).toBeGreaterThan(0);
 });
 
 it('shows a zero credit reason and handles malformed explanations', () => {
@@ -196,6 +240,22 @@ it('shows a zero credit reason and handles malformed explanations', () => {
     <ReviewTable
       {...props}
       accounts={[{ ...result.accounts[0]!, lines: [{ ...line, steps: [] }] }]}
+    />,
+  );
+  expect(screen.getAllByText('Explanation unavailable').length).toBeGreaterThan(0);
+  const credited = computeCredits(context, DEFAULT_POLICY, Date.parse('2026-06-11T00:00:00Z'))
+    .accounts[0]!.lines[0]!;
+  rerender(
+    <ReviewTable
+      {...props}
+      accounts={[
+        {
+          ...result.accounts[0]!,
+          lines: [
+            { ...credited, steps: credited.steps.filter((step) => step.kind !== 'serviceOverlap') },
+          ],
+        },
+      ]}
     />,
   );
   expect(screen.getAllByText('Explanation unavailable').length).toBeGreaterThan(0);
