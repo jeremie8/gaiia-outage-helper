@@ -72,6 +72,7 @@ prompts/              session prompts and the prompting journal
 - **Money is integer cents** with an explicit `currency`. Format only at the edge (UI, CSV, notes).
 - **Time** is handled as UTC epoch milliseconds inside `core`; parse ISO strings at the boundary.
 - **Validate at boundaries.** gaiia responses are mapped through typed codegen + mappers; API inputs and fixture files are parsed with Zod from `@oca/shared`. No `as` casts on external data.
+- **Tolerate unexpected data.** Unknown or malformed values from gaiia or stored data fall back (an "other"/unknown value, a generic text, a skip with a reason) instead of throwing, and one bad record never fails a whole batch. Throw only for programmer errors.
 - **The DataSource interface is the only way the API reads gaiia data.** Routes never call the gaiia client directly. Mock mode swaps the implementation.
 - **No dead code, no TODOs.** Surface open issues in your summary instead.
 - Comments only for non-obvious *why*. No section banners.

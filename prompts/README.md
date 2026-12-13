@@ -552,6 +552,20 @@ Filled in by session 32.
 - **What surprised me / lesson**:
   - Codex stopped correctly ("if a shared type is wrong, stop") on a case that can't happen in practice (several currencies on one account). The project's "fall back, don't fail" rule settled it; that rule could be stated in `AGENTS.md` so sessions apply it without asking.
 
+### 26 — E1 groundwork: run store and run routes
+
+- **Prompt file**: `26-run-store.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/26-run-store-v1
+- **Outcome**: accepted
+- **One-shot**: yes
+- **Diff stats**: 4 files changed, +228 / −0
+- **Commit**: feat(runs): add sqlite run store and run routes
+- **What it produced**: `RunStore` interface, a null store, a `node:sqlite` store (run + lines in one transaction, Zod-parsed on read) and the two read routes; not wired into the app yet.
+- **Process edits folded in**: `AGENTS.md` now states the "tolerate unexpected data" rule (fall back, never fail a batch), after session 25 had to stop and ask about it.
+- **What surprised me / lesson**:
+  - It ran in parallel with 25 although `PLAN.md` lists 25 as its dependency: the files don't overlap, so the order in the plan was stricter than needed.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.
