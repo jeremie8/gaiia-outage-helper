@@ -410,6 +410,21 @@ Filled in by session 32.
   - Folding small cleanups into the next prompt that owns those files worked: one extra step, no extra session.
   - The core feature (sessions 01–23) is complete. Sessions 15–23 ran on Codex in about 45 minutes, with 17 ∥ 19 and 18 ∥ 20 in parallel.
 
+### 23a — UI foundation with Tailwind
+
+- **Prompt file**: `23a-ui-foundation.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/23a-ui-foundation-v1
+- **Outcome**: accepted
+- **One-shot**: yes
+- **Diff stats**: 11 files changed, +420 / −113
+- **Commit**: feat(web): add tailwind foundation, dark mode and restyled incident list
+- **What it produced**: Tailwind v4 with semantic tokens and dark mode (system/light/dark toggle, no flash), `ui/` building blocks, a new app shell and incident list.
+- **Process edits folded in**: Tailwind packages added by the coordinator (Codex has no network); sessions 23a/23b added to `PLAN.md` after the human asked for better styling; prompt 23b gained fixes from the coordinator's screenshots.
+- **What surprised me / lesson**:
+  - The human found the "plain and readable" UI ugly; the plan never had a design pass. A styling session belongs right after the first usable UI, before extensions add more screens.
+  - Codex can't see a browser, so the coordinator took two screenshots (light, dark). They caught what tests can't: a table that scrolls sideways at 1280 px and unreadable durations.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.

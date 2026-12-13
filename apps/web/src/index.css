@@ -1,9 +1,120 @@
-:root {
-  font-family: system-ui, sans-serif;
-  color: #1a1a1a;
-  background: #fafafa;
+@import 'tailwindcss';
+
+@custom-variant dark {
+  &:where([data-theme='dark'], [data-theme='dark'] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme='light']):not([data-theme='dark']) *) {
+      @slot;
+    }
+  }
 }
 
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-foreground: var(--text);
+  --color-surface: var(--surface);
+  --color-surface-foreground: var(--text);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-muted-foreground: var(--text-muted);
+  --color-border: var(--border);
+  --color-border-foreground: var(--text);
+  --color-text: var(--text);
+  --color-text-foreground: var(--bg);
+  --color-text-muted: var(--text-muted);
+  --color-text-muted-foreground: var(--bg);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --radius-card: 0.75rem;
+}
+
+:root {
+  color-scheme: light;
+  --bg: #f5f7fa;
+  --surface: #fff;
+  --surface-muted: #f1f5f9;
+  --border: #dce3eb;
+  --text: #172336;
+  --text-muted: #52647a;
+  --accent: #2855c5;
+  --accent-foreground: #fff;
+  --success: #dcfce7;
+  --success-foreground: #166534;
+  --warning: #fef3c7;
+  --warning-foreground: #854d0e;
+  --danger: #fee2e2;
+  --danger-foreground: #991b1b;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']):not([data-theme='dark']) {
+    color-scheme: dark;
+    --bg: #0e1726;
+    --surface: #172235;
+    --surface-muted: #202e43;
+    --border: #34455d;
+    --text: #edf3fa;
+    --text-muted: #b0bed0;
+    --accent: #8eaeff;
+    --accent-foreground: #10234b;
+    --success: #174a35;
+    --success-foreground: #b4f4ce;
+    --warning: #58431a;
+    --warning-foreground: #fde7a5;
+    --danger: #602b35;
+    --danger-foreground: #ffd4d9;
+  }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0e1726;
+  --surface: #172235;
+  --surface-muted: #202e43;
+  --border: #34455d;
+  --text: #edf3fa;
+  --text-muted: #b0bed0;
+  --accent: #8eaeff;
+  --accent-foreground: #10234b;
+  --success: #174a35;
+  --success-foreground: #b4f4ce;
+  --warning: #58431a;
+  --warning-foreground: #fde7a5;
+  --danger: #602b35;
+  --danger-foreground: #ffd4d9;
+}
 body {
-  margin: 0;
+  @apply bg-bg font-sans text-text;
+}
+
+.legacy-review h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+.legacy-review a {
+  color: #1d4ed8;
+  text-decoration: underline;
+}
+.legacy-review button {
+  border: 1px solid #888;
+  border-radius: 4px;
+  background: #f3f4f6;
+  padding: 2px 8px;
+}
+.legacy-review button:disabled {
+  opacity: 0.5;
+}
+.legacy-review {
+  color-scheme: light;
+}
+.legacy-review dialog {
+  margin: auto;
+  border: 1px solid #888;
+  padding: 1rem;
 }

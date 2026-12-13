@@ -20,7 +20,7 @@ One prompt, one fresh session, one commit. The session runs on its own branch an
 ## Stack
 
 - **pnpm workspaces**, Node ≥ 22.13 (developed on Node 26). TypeScript `strict` everywhere, ESM only.
-- `apps/web` — Vite + React 18 + TypeScript. Plain CSS modules, no UI kit. TanStack Query for server state.
+- `apps/web` — Vite + React 18 + TypeScript. Tailwind CSS v4 with small building blocks in `apps/web/src/ui/`; no UI kit. TanStack Query for server state.
 - `apps/api` — Fastify + TypeScript, run with `tsx` in dev, built with `tsc`.
 - `packages/shared` (`@oca/shared`) — domain types and Zod schemas shared by web, api and core. API request/response DTOs live here too.
 - `packages/core` (`@oca/core`) — pure domain logic: credit engine, CSV builder, note builder, later run deltas (E1) and notices (E2). Runs in the browser and in Node.

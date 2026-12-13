@@ -3,7 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { getHealth } from './api/client.js';
 import { ReviewPage } from './features/review/ReviewPage.js';
 import { IncidentList } from './features/incidents/IncidentList.js';
-import styles from './App.module.css';
+import { Badge } from './ui/index.js';
+import { ThemeToggle } from './ui/ThemeToggle.js';
 
 function navigate(id: string | null) {
   const url = new URL(window.location.href);
@@ -15,7 +16,7 @@ function navigate(id: string | null) {
 
 function Review({ id }: { id: string }) {
   return (
-    <section>
+    <section className="legacy-review rounded-card bg-white p-4 text-slate-900">
       <p>
         <a
           href={window.location.pathname}
@@ -51,21 +52,37 @@ export function App() {
     return () => window.removeEventListener('popstate', update);
   }, []);
   return (
-    <main className={styles.page}>
-      <h1>Outage Credit Assistant</h1>
-      <p className={styles.status}>
-        Data source: {health.isPending && 'checking…'}
-        {health.isError && <span className={styles.error}>API unreachable</span>}
-        {health.isSuccess && <strong>{health.data.dataSource}</strong>}
-      </p>
-      {incidentId ? (
-        <Review id={incidentId} />
-      ) : (
-        <section>
-          <h2>Incidents</h2>
-          <IncidentList onSelect={navigate} />
-        </section>
-      )}
-    </main>
+    <>
+      <header className="border-b border-border bg-surface">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-8">
+          <h1 className="text-lg font-bold tracking-tight">Outage Credit Assistant</h1>
+          <div className="flex items-center gap-3">
+            <span className="text-sm text-text-muted">
+              Data source: {health.isPending && 'checking…'}
+              {health.isError && <Badge variant="danger">API unreachable</Badge>}
+              {health.isSuccess && (
+                <Badge variant={health.data.dataSource === 'live' ? 'success' : 'info'}>
+                  {health.data.dataSource}
+                </Badge>
+              )}
+            </span>
+            <ThemeToggle />
+          </div>
+        </div>
+      </header>
+      <main className="mx-auto min-w-0 max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        {incidentId ? (
+          <Review id={incidentId} />
+        ) : (
+          <section>
+            <h2 className="mb-1 text-2xl font-bold tracking-tight">Incidents</h2>
+            <p className="mb-6 text-sm text-text-muted">
+              Select an incident to review outage credits.
+            </p>
+            <IncidentList onSelect={navigate} />
+          </section>
+        )}
+      </main>
+    </>
   );
 }

@@ -20,6 +20,7 @@ Ordered sessions after session 00. One prompt, one fresh session, one commit. Th
                          └─ web track:      19 incident list → 20 review state → 21 review table
                              └─ 22 web approve (needs both tracks)
                                  └─ 23 approval result                ← core feature complete
+                                     └─ 23a UI foundation (Tailwind, dark mode) → 23b restyle review + approval
                                      └─ 24 run deltas → 25 notice drafts → 26 run store
                                          └─ 27 api seams → 28 web seams
                                              ├─ 29a E1 credit runs      ┐
@@ -55,7 +56,9 @@ Ordered sessions after session 00. One prompt, one fresh session, one commit. Th
 | 21 | Web: credit review table | `21-web-review-table.v1.md` | 20 | 17–18 |
 | 22 | Web: approve action and CSV download | `22-web-approve.v1.md` | 18, 21 | — |
 | 23 | Web: approval results and stale data | `23-web-approval-result.v1.md` | 22 | — |
-| 24 | E1 groundwork: credit deltas against prior runs | `24-run-deltas.v1.md` | 23 | — |
+| 23a | UI foundation with Tailwind | `23a-ui-foundation.v1.md` | 23 | — |
+| 23b | Restyle review and approval screens | `23b-ui-review-approval.v1.md` | 23a | — |
+| 24 | E1 groundwork: credit deltas against prior runs | `24-run-deltas.v1.md` | 23b | — |
 | 25 | E2 groundwork: draft customer notices | `25-notice-drafts.v1.md` | 24 | — |
 | 26 | E1 groundwork: run store and run routes | `26-run-store.v1.md` | 25 | — |
 | 27 | Extension seams: API | `27-api-seams.v1.md` | 26 | — |
@@ -1239,6 +1242,111 @@ After approving, the user sees which notes were created, already existed or fail
 - `pnpm dev:mock`: approve the `[JV-POC]` incident → CSV downloads and statuses show; approve again → every account "already existed".
 
 Then stop with `git show --stat HEAD`, what the reviews changed, and uncertainties. Commit message: `feat(web): show approval results and handle stale data`.
+````
+
+</details>
+
+### Session 23a: UI foundation with Tailwind
+
+- **Goal**: Tailwind v4, design tokens with light and dark mode, small UI building blocks, restyled app shell and incident list.
+- **Files it may touch**: `apps/web` config, `index.html`, `src/index.css`, `src/App.tsx`, `src/ui/**`, `src/features/incidents/**`, `AGENTS.md` (Stack line)
+- **Prompt file**: [`prompts/23a-ui-foundation.v1.md`](prompts/23a-ui-foundation.v1.md)
+- **Acceptance**:
+
+```sh
+pnpm typecheck && pnpm lint && pnpm test && pnpm build
+```
+
+<details><summary>Full prompt (v1)</summary>
+
+````markdown
+# Session 23a: UI foundation with Tailwind
+
+Outage Credit Assistant POC. Read `AGENTS.md`, `apps/web/src/` (all of it) and `apps/web/vite.config.ts`.
+
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+
+## Goal
+
+The app gets a clean admin-dashboard look with light and dark mode, built on Tailwind CSS v4. This session sets up the foundation and restyles the app shell and the incident list. Session 23b restyles the review and approval screens with the same building blocks.
+
+`tailwindcss` and `@tailwindcss/vite` are already in `apps/web/package.json` and installed. Don't add other packages.
+
+## Do
+
+1. Wire Tailwind: add the `@tailwindcss/vite` plugin in `vite.config.ts`; `index.css` starts with `@import "tailwindcss";`.
+2. Design tokens in `index.css` with `@theme`: semantic colors (`bg`, `surface`, `surface-muted`, `border`, `text`, `text-muted`, `accent`, `success`, `warning`, `danger`, each with a readable foreground), radius, and a system font stack. Dark mode redefines the same tokens, so components never write `dark:` per color.
+   - Dark mode follows the system by default. A toggle in the header switches between system, light and dark; the choice is kept in `localStorage` (wrapped in `try/catch`) and applied as a `data-theme` attribute on `<html>` before first paint (small inline script in `index.html`).
+   - Use `@custom-variant dark` keyed on that attribute plus the system preference.
+3. Small UI building blocks in `apps/web/src/ui/`, styled with Tailwind classes only: `Button` (primary, secondary, ghost; disabled state), `Badge` (neutral, success, warning, danger, info), `Card` (with optional title and actions), `Alert` (info, warning, danger; `role="alert"` for danger), `Spinner`/loading text, and table class helpers (header, row hover, numeric right-aligned cells with tabular numbers). Keep each tiny; no component library.
+4. App shell: a top bar with the product name, the live/mock badge and the theme toggle; content in a centered max-width container with consistent page padding. Readable at 375 px wide (tables scroll horizontally inside their card, the page doesn't).
+5. Restyle the incident list with the building blocks: table in a card, status as a colored badge (resolved = success, ongoing = warning, other = neutral), severity badge, muted secondary text, clear loading, empty and error states.
+6. Remove the CSS modules this session replaces (`App.module.css`, `features/incidents/IncidentList.module.css`). Leave `features/review/*.module.css` for session 23b.
+7. Update the Stack line in `AGENTS.md`: `apps/web` uses Tailwind CSS v4 with small building blocks in `apps/web/src/ui/`; no UI kit.
+8. Tests: the theme toggle cycles system → light → dark and sets `data-theme`; the choice survives a remount; a broken `localStorage` doesn't crash the app. Existing tests keep passing; they query by role and text, not by class.
+
+## Files you may touch
+
+`apps/web/vite.config.ts`, `apps/web/index.html`, `apps/web/src/index.css`, `apps/web/src/App.tsx`, `apps/web/src/App.module.css` (delete), `apps/web/src/main.tsx`, `apps/web/src/ui/**`, `apps/web/src/features/incidents/**`, `AGENTS.md` (Stack line only), colocated tests.
+
+## Acceptance
+
+- `pnpm typecheck && pnpm lint && pnpm test && pnpm build` exits 0.
+- `pnpm dev:mock`: the incident list looks like a clean admin dashboard in light and dark mode. The coordinator checks this with screenshots.
+
+Then stop with `git show --stat HEAD`, what the reviews changed, and uncertainties. Commit message: `feat(web): add tailwind foundation, dark mode and restyled incident list`.
+````
+
+</details>
+
+### Session 23b: Restyle review and approval screens
+
+- **Goal**: Review header, totals, table, approval dialog and results in the same look; no CSS modules left.
+- **Files it may touch**: `apps/web/src/features/{review,approval}/**`, `apps/web/src/ui/**`
+- **Prompt file**: [`prompts/23b-ui-review-approval.v1.md`](prompts/23b-ui-review-approval.v1.md)
+- **Acceptance**:
+
+```sh
+pnpm typecheck && pnpm lint && pnpm test && pnpm build
+```
+
+<details><summary>Full prompt (v1)</summary>
+
+````markdown
+# Session 23b: Restyle review and approval screens
+
+Outage Credit Assistant POC. Read `AGENTS.md`, `apps/web/src/index.css`, `apps/web/src/ui/` and `apps/web/src/features/{review,approval}/`.
+
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+
+## Goal
+
+The review and approval screens use the same clean admin-dashboard look as the incident list, in light and dark mode, with the building blocks from session 23a. Behaviour doesn't change.
+
+Don't add packages. Use the tokens and `apps/web/src/ui/` building blocks; add a building block there only if two places need it.
+
+## Do
+
+1. Review header: a card with the incident name, a status badge, the window and duration as muted text, and a back link. The provisional banner becomes a warning `Alert`.
+2. Totals bar: a sticky card at the top of the review with one large figure per currency, the included/excluded account counts, and the Approve button aligned right.
+3. Review table: inside a card; numbers right-aligned with tabular figures; the expand control is a clear chevron button; expanded subscription lines are indented on a muted background; zero-credit lines muted with their reason; excluded rows struck through and dimmed; delta columns styled like the others.
+4. Approval: the confirmation dialog is a centered panel with a dimmed backdrop, a clear summary list, a primary "Confirm approval" and a secondary "Cancel". The result view is a card with per-account status badges (created = success, already existed = neutral, failed = danger with the message), "Download CSV again" as a secondary button, and the retry note. The totals-mismatch prompt is a warning `Alert` with its reload button.
+5. Loading and error states use the shared building blocks.
+6. Fixes from the 23a screenshots, in the incident list and the review header alike: the incident table must fit at 1280 px without horizontal scrolling (it currently hides "Impacted accounts"); dates read like `Nov 3, 2026, 06:00 UTC`; durations over 48 h read like `3d 0h` (`694d 12h` for the old sandbox incident). Put the date and duration formatters in one small module under `apps/web/src/` and use it in both places.
+7. Delete `features/review/*.module.css` and any other CSS module left; the app has no CSS modules after this session.
+8. Readable at 375 px wide: tables scroll inside their card, the totals card wraps.
+9. Tests keep passing (add one for the formatters); adjust a test only where the markup it queries changed, and say which in your summary.
+
+## Files you may touch
+
+`apps/web/src/features/review/**`, `apps/web/src/features/approval/**`, `apps/web/src/features/incidents/**`, `apps/web/src/ui/**`, a date/duration format module under `apps/web/src/`, `apps/web/src/index.css` (tokens only if one is missing), colocated tests.
+
+## Acceptance
+
+- `pnpm typecheck && pnpm lint && pnpm test && pnpm build` exits 0.
+- `pnpm dev:mock`: the review page, the approval dialog and the result view look consistent with the incident list in light and dark mode. The coordinator checks this with screenshots.
+
+Then stop with `git show --stat HEAD`, what the reviews changed, and uncertainties. Commit message: `feat(web): restyle review and approval screens`.
 ````
 
 </details>
