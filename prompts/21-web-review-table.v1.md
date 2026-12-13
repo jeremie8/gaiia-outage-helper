@@ -1,8 +1,8 @@
 # Session 21: Web: credit review table
 
-Outage Credit Assistant POC. Read `CLAUDE.md`, `SPEC.md` ("Scope → Core" 2–3, "Explanations"), `packages/core/src/index.ts` and `apps/web/src/features/review/`.
+Outage Credit Assistant POC. Read `AGENTS.md`, `SPEC.md` ("Scope → Core" 2–3, "Explanations"), `packages/core/src/index.ts` and `apps/web/src/features/review/`.
 
-**Workflow rule:** follow "Workflow rule" and "Definition of done" in `CLAUDE.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
 
 ## Goal
 
@@ -15,6 +15,7 @@ The user sees per-account credits with explanations, and can exclude accounts wi
    - Excluded rows are visibly struck through and drop out of totals immediately.
    - Render `previouslyCreditedCents`/`deltaCents` columns only when any line has them (E1 fills them).
 2. Render it in `ReviewPage.tsx` below the totals bar.
+   - If `explainLine` throws for a line (malformed data), show "Explanation unavailable" for that line; the table never crashes.
 3. Accessible: real `<table>`, labelled checkboxes, keyboard expand/collapse.
 4. Tests (`@testing-library/react`, fake fetch): selecting an incident shows rows; toggling exclude updates totals; expanded row shows the explanation text from `core`; zero lines show their reason; delta columns appear only when a line has `deltaCents`; expand works from the keyboard.
 

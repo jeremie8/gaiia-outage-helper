@@ -1,8 +1,8 @@
 # Session 25: E2 groundwork: draft customer notices
 
-Outage Credit Assistant POC. Read `CLAUDE.md`, `SPEC.md` section "E2 — Customer notices" and "Decisions" item 11, `packages/shared/src/` (`Notice`, `Account`, `CreditResult`) and `packages/core/src/`. E2's pure logic lands before the parallel group so its parallel session stays small. Nothing calls it yet.
+Outage Credit Assistant POC. Read `AGENTS.md`, `SPEC.md` section "E2 — Customer notices" and "Decisions" item 11, `packages/shared/src/` (`Notice`, `Account`, `CreditResult`) and `packages/core/src/`. E2's pure logic lands before the parallel group so its parallel session stays small. Nothing calls it yet.
 
-**Workflow rule:** follow "Workflow rule" and "Definition of done" in `CLAUDE.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
 
 ## Goal
 

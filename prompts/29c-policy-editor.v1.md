@@ -1,10 +1,10 @@
 # Session 29c: E3: policy editor with live preview
 
-Outage Credit Assistant POC. Read `CLAUDE.md` (especially "Extension ownership"), `SPEC.md` sections "Policy values", "Where the policy lives" and "E3 — Policy editor with live preview", `packages/shared/src/policy.ts`, `apps/web/src/features/policy-editor/`, `apps/web/src/features/review/useReviewState.ts`.
+Outage Credit Assistant POC. Read `AGENTS.md` (especially "Extension ownership"), `SPEC.md` sections "Policy values", "Where the policy lives" and "E3 — Policy editor with live preview", `packages/shared/src/policy.ts`, `apps/web/src/features/policy-editor/`, `apps/web/src/features/review/useReviewState.ts`.
 
 You run **in parallel** with sessions 29a (runs) and 29b (notices) in other worktrees, all from the same commit. Touch only the files listed below, or the merge will conflict.
 
-**Workflow rule:** follow "Workflow rule" and "Definition of done" in `CLAUDE.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
 
 ## Goal
 

@@ -1,8 +1,8 @@
 # Session 24: E1 groundwork: credit deltas against prior runs
 
-Outage Credit Assistant POC. Read `CLAUDE.md`, `SPEC.md` section "E1 — Credit runs and recalculation" and "Decisions" item 10, `packages/shared/src/` (`CreditRun`, `CreditLine`) and `packages/core/src/`. E1 is too big for one parallel session, so its pure logic lands first. Nothing calls it yet; sessions 27–28 wire it in.
+Outage Credit Assistant POC. Read `AGENTS.md`, `SPEC.md` section "E1 — Credit runs and recalculation" and "Decisions" item 10, `packages/shared/src/` (`CreditRun`, `CreditLine`) and `packages/core/src/`. E1 is too big for one parallel session, so its pure logic lands first. Nothing calls it yet; sessions 27–28 wire it in.
 
-**Workflow rule:** follow "Workflow rule" and "Definition of done" in `CLAUDE.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
 
 ## Goal
 

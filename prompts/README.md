@@ -295,6 +295,21 @@ Filled in by session 32.
   - First session run on Codex (gpt-6.1-terra): about 4 minutes, small clean diff. Its sandbox has no network, so it reused the main checkout's `node_modules` instead of `pnpm install`; Codex sessions can't do live gaiia work.
   - It ran `/self-review` by reading the skill file, but its summary skipped the fixed/rejected/deferred breakdown. Prompts for Codex should restate the summary format.
 
+### 16 — Incident read routes
+
+- **Prompt file**: `16-api-incidents.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/16-api-incidents-v1
+- **Outcome**: accepted
+- **One-shot**: yes
+- **Diff stats**: 7 files changed, +221 / −5
+- **Commit**: feat(api): add incident list and context routes
+- **What it produced**: `GET /api/incidents` and `GET /api/incidents/:id/context` with a 60 s context cache, one error handler (404 / 503 / 502), and a clean startup error when no data source is available.
+- **Process edits folded in**: agent rules moved from `CLAUDE.md` to `AGENTS.md` (Codex reads it; `CLAUDE.md` imports it), with provider-neutral subagent and review wording and a no-network rule. Prompts 16 and 21 gained notes for known traps (startup error, `explainLine` throwing).
+- **What surprised me / lesson**:
+  - Codex again (about 5 minutes). With `AGENTS.md` in place it listed what the review fixed, rejected and deferred without being told twice.
+  - The error handler turns every non-domain error into 502, including Fastify's own 4xx. Prompt 18 now says to keep those.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.

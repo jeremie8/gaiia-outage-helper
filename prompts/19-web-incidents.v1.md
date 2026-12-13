@@ -1,8 +1,8 @@
 # Session 19: Web: API client and incident list
 
-Outage Credit Assistant POC. Read `CLAUDE.md`, `SPEC.md` ("Scope → Core" 1), `packages/shared/src/dto.ts` and `apps/web/src/`.
+Outage Credit Assistant POC. Read `AGENTS.md`, `SPEC.md` ("Scope → Core" 1), `packages/shared/src/dto.ts` and `apps/web/src/`.
 
-**Workflow rule:** follow "Workflow rule" and "Definition of done" in `CLAUDE.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
 
 ## Goal
 

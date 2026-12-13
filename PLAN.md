@@ -2,7 +2,7 @@
 
 Ordered sessions after session 00. One prompt, one fresh session, one commit. The session's agent makes that commit on its own branch; the human reviews it; on "accept" the orchestrator merges it into `main` and pushes. Each prompt below is also saved as `prompts/NN-slug.v1.md`; the file is the source of truth (see `prompts/README.md` for the versioning rule). `prompts/ORCHESTRATOR.md` explains how a coordinator thread runs them.
 
-**Workflow rule for every session:** follow "Workflow rule" and "Definition of done" in `CLAUDE.md`. Each session yields one commit of about ≤ 300 hand-written lines (lockfiles, generated code, fixture JSON and test files like `*.test.ts` / `*.test.tsx` don't count), made by the session's agent after the review loop. It stops with `git show --stat HEAD`, what the reviews changed, and uncertainties.
+**Workflow rule for every session:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`. Each session yields one commit of about ≤ 300 hand-written lines (lockfiles, generated code, fixture JSON and test files like `*.test.ts` / `*.test.tsx` don't count), made by the session's agent after the review loop. It stops with `git show --stat HEAD`, what the reviews changed, and uncertainties.
 
 ## Order and dependencies
 
@@ -92,7 +92,7 @@ The orchestrator merges each extension into `main` on its "accept". With the own
 | `packages/core/src/index.ts` | An extension adds an export next to the groundwork re-exports. | Keep all exports. |
 | `apps/web/src/features/review/ReviewPage.tsx` | An extension needed layout changes despite the rule. | Keep all three panels; take the layout change only if it doesn't move another panel. |
 | `packages/shared/src/*.ts` | An extension found a missing field (it should have stopped and reported instead). | Add the union of fields; re-run all tests. |
-| `CLAUDE.md` | An extension documented itself. | Keep both paragraphs. |
+| `AGENTS.md` | An extension documented itself. | Keep both paragraphs. |
 
 Semantic merge points (no textual conflict, but behaviour must be checked in session 31): E3's edited policy → E1's saved run and E2's notices; E1's `deltaCents` → E2's notice amounts.
 
@@ -872,9 +872,9 @@ curl -s localhost:3001/api/incidents   # while pnpm dev:mock runs
 ````markdown
 # Session 16: Incident read routes
 
-Outage Credit Assistant POC. Read `CLAUDE.md`, `SPEC.md` ("Architecture in one paragraph"), `packages/shared/src/dto.ts`, `apps/api/src/app.ts` and `apps/api/src/datasource/`.
+Outage Credit Assistant POC. Read `AGENTS.md`, `SPEC.md` ("Architecture in one paragraph"), `packages/shared/src/dto.ts`, `apps/api/src/app.ts` and `apps/api/src/datasource/`.
 
-**Workflow rule:** follow "Workflow rule" and "Definition of done" in `CLAUDE.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
 
 ## Goal
 
@@ -889,7 +889,8 @@ The read endpoints the web app needs, backed by the `DataSource`.
    - Validate params and serialize responses with the `@oca/shared` Zod schemas.
 3. Error mapping in one Fastify error handler: unknown incident (`INCIDENT_NOT_FOUND`) → 404 `{ error: "INCIDENT_NOT_FOUND" }`; `GaiiaError` rate limited → 503 with `retryAt`; anything else → 502 `{ error: "UPSTREAM_ERROR" }` with no internal details and never the API key.
 4. In-memory cache of incident context per id for 60 seconds, bypassed with `?fresh=1`. Keep it a small module (`apps/api/src/cache/`) with its own test.
-5. Tests with `app.inject` and a fake `DataSource`: ordering, 404, 503 and 502 shapes, cache hit/bypass, response validates against the shared schema. One test runs against the mock data source and the real `fixtures/`.
+5. If the data source can't be created at startup (no key and no `fixtures/`), `server.ts` prints its message and exits 1, with no stack trace.
+6. Tests with `app.inject` and a fake `DataSource`: ordering, 404, 503 and 502 shapes, cache hit/bypass, response validates against the shared schema. One test runs against the mock data source and the real `fixtures/`.
 
 ## Files you may touch
 
@@ -921,9 +922,9 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 ````markdown
 # Session 17: Idempotent note writer
 
-Outage Credit Assistant POC. Read `CLAUDE.md`, `SPEC.md` ("Notes and idempotency"), `apps/api/src/datasource/types.ts` and `packages/core/src/notes/`.
+Outage Credit Assistant POC. Read `AGENTS.md`, `SPEC.md` ("Notes and idempotency"), `apps/api/src/datasource/types.ts` and `packages/core/src/notes/`.
 
-**Workflow rule:** follow "Workflow rule" and "Definition of done" in `CLAUDE.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
 
 ## Goal
 
@@ -967,9 +968,9 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 ````markdown
 # Session 18: Approval endpoint
 
-Outage Credit Assistant POC. Read `CLAUDE.md`, `SPEC.md` ("Architecture in one paragraph", "Notes and idempotency", "CSV export"), `packages/shared/src/dto.ts`, `packages/core/src/` (notes, csv, credits), `apps/api/src/routes/incidents.ts` and `apps/api/src/approval/write-notes.ts`.
+Outage Credit Assistant POC. Read `AGENTS.md`, `SPEC.md` ("Architecture in one paragraph", "Notes and idempotency", "CSV export"), `packages/shared/src/dto.ts`, `packages/core/src/` (notes, csv, credits), `apps/api/src/routes/incidents.ts` and `apps/api/src/approval/write-notes.ts`.
 
-**Workflow rule:** follow "Workflow rule" and "Definition of done" in `CLAUDE.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
 
 ## Goal
 
@@ -984,7 +985,7 @@ Outage Credit Assistant POC. Read `CLAUDE.md`, `SPEC.md` ("Architecture in one p
    - `runNumber = 1` for now; `runRef = runRef(incidentId, 1)`.
    - For each included account with a total > 0, build its note with `buildNoteHtml` and write them all with `write-notes.ts`.
    - Return `{ runRef, csv: buildCsv(...), csvFileName, notes }`, with `csvFileName` = `outage-credits-<incident readableId>-R<run>.csv`.
-2. Register the route in `app.ts`.
+2. Register the route in `app.ts`. In the app error handler, errors Fastify raises with a 4xx `statusCode` (for example an invalid JSON body) keep that status instead of becoming 502.
 3. Tests with `app.inject` and a fake `DataSource` that records calls:
    - first approval creates N notes; second identical approval creates 0 and reports `already-existed` for all;
    - one account failing → others still created, response lists the failure;
@@ -1024,9 +1025,9 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 ````markdown
 # Session 19: Web: API client and incident list
 
-Outage Credit Assistant POC. Read `CLAUDE.md`, `SPEC.md` ("Scope → Core" 1), `packages/shared/src/dto.ts` and `apps/web/src/`.
+Outage Credit Assistant POC. Read `AGENTS.md`, `SPEC.md` ("Scope → Core" 1), `packages/shared/src/dto.ts` and `apps/web/src/`.
 
-**Workflow rule:** follow "Workflow rule" and "Definition of done" in `CLAUDE.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
 
 ## Goal
 
@@ -1070,9 +1071,9 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 ````markdown
 # Session 20: Web: review state, header and totals
 
-Outage Credit Assistant POC. Read `CLAUDE.md`, `SPEC.md` ("Scope → Core" 1–3, "Architecture in one paragraph"), `packages/shared/src/`, `packages/core/src/index.ts` and `apps/web/src/`.
+Outage Credit Assistant POC. Read `AGENTS.md`, `SPEC.md` ("Scope → Core" 1–3, "Architecture in one paragraph"), `packages/shared/src/`, `packages/core/src/index.ts` and `apps/web/src/`.
 
-**Workflow rule:** follow "Workflow rule" and "Definition of done" in `CLAUDE.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
 
 ## Goal
 
@@ -1116,9 +1117,9 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 ````markdown
 # Session 21: Web: credit review table
 
-Outage Credit Assistant POC. Read `CLAUDE.md`, `SPEC.md` ("Scope → Core" 2–3, "Explanations"), `packages/core/src/index.ts` and `apps/web/src/features/review/`.
+Outage Credit Assistant POC. Read `AGENTS.md`, `SPEC.md` ("Scope → Core" 2–3, "Explanations"), `packages/core/src/index.ts` and `apps/web/src/features/review/`.
 
-**Workflow rule:** follow "Workflow rule" and "Definition of done" in `CLAUDE.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
 
 ## Goal
 
@@ -1131,6 +1132,7 @@ The user sees per-account credits with explanations, and can exclude accounts wi
    - Excluded rows are visibly struck through and drop out of totals immediately.
    - Render `previouslyCreditedCents`/`deltaCents` columns only when any line has them (E1 fills them).
 2. Render it in `ReviewPage.tsx` below the totals bar.
+   - If `explainLine` throws for a line (malformed data), show "Explanation unavailable" for that line; the table never crashes.
 3. Accessible: real `<table>`, labelled checkboxes, keyboard expand/collapse.
 4. Tests (`@testing-library/react`, fake fetch): selecting an incident shows rows; toggling exclude updates totals; expanded row shows the explanation text from `core`; zero lines show their reason; delta columns appear only when a line has `deltaCents`; expand works from the keyboard.
 
@@ -1164,9 +1166,9 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 ````markdown
 # Session 22: Web: approve action and CSV download
 
-Outage Credit Assistant POC. Read `CLAUDE.md`, `SPEC.md` ("Scope → Core" 4, "CSV export"), `packages/shared/src/dto.ts`, `apps/web/src/features/review/` and `apps/api/src/routes/approve.ts`.
+Outage Credit Assistant POC. Read `AGENTS.md`, `SPEC.md` ("Scope → Core" 4, "CSV export"), `packages/shared/src/dto.ts`, `apps/web/src/features/review/` and `apps/api/src/routes/approve.ts`.
 
-**Workflow rule:** follow "Workflow rule" and "Definition of done" in `CLAUDE.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
 
 ## Goal
 
@@ -1210,9 +1212,9 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 ````markdown
 # Session 23: Web: approval results and stale data
 
-Outage Credit Assistant POC. Read `CLAUDE.md`, `SPEC.md` ("Scope → Core" 4, "Notes and idempotency"), `packages/shared/src/dto.ts` and `apps/web/src/features/{review,approval}/`.
+Outage Credit Assistant POC. Read `AGENTS.md`, `SPEC.md` ("Scope → Core" 4, "Notes and idempotency"), `packages/shared/src/dto.ts` and `apps/web/src/features/{review,approval}/`.
 
-**Workflow rule:** follow "Workflow rule" and "Definition of done" in `CLAUDE.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
 
 ## Goal
 
@@ -1255,9 +1257,9 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 ````markdown
 # Session 24: E1 groundwork: credit deltas against prior runs
 
-Outage Credit Assistant POC. Read `CLAUDE.md`, `SPEC.md` section "E1 — Credit runs and recalculation" and "Decisions" item 10, `packages/shared/src/` (`CreditRun`, `CreditLine`) and `packages/core/src/`. E1 is too big for one parallel session, so its pure logic lands first. Nothing calls it yet; sessions 27–28 wire it in.
+Outage Credit Assistant POC. Read `AGENTS.md`, `SPEC.md` section "E1 — Credit runs and recalculation" and "Decisions" item 10, `packages/shared/src/` (`CreditRun`, `CreditLine`) and `packages/core/src/`. E1 is too big for one parallel session, so its pure logic lands first. Nothing calls it yet; sessions 27–28 wire it in.
 
-**Workflow rule:** follow "Workflow rule" and "Definition of done" in `CLAUDE.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
 
 ## Goal
 
@@ -1301,9 +1303,9 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 ````markdown
 # Session 25: E2 groundwork: draft customer notices
 
-Outage Credit Assistant POC. Read `CLAUDE.md`, `SPEC.md` section "E2 — Customer notices" and "Decisions" item 11, `packages/shared/src/` (`Notice`, `Account`, `CreditResult`) and `packages/core/src/`. E2's pure logic lands before the parallel group so its parallel session stays small. Nothing calls it yet.
+Outage Credit Assistant POC. Read `AGENTS.md`, `SPEC.md` section "E2 — Customer notices" and "Decisions" item 11, `packages/shared/src/` (`Notice`, `Account`, `CreditResult`) and `packages/core/src/`. E2's pure logic lands before the parallel group so its parallel session stays small. Nothing calls it yet.
 
-**Workflow rule:** follow "Workflow rule" and "Definition of done" in `CLAUDE.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
 
 ## Goal
 
@@ -1350,9 +1352,9 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 ````markdown
 # Session 26: E1 groundwork: run store and run routes
 
-Outage Credit Assistant POC. Read `CLAUDE.md`, `SPEC.md` section "E1 — Credit runs and recalculation" (especially "Persistence"), `packages/shared/src/dto.ts` (`CreditRun`, `CreditRunSummary`) and `apps/api/src/app.ts`. E1's storage lands before the parallel group. It is not wired into the app yet (session 27 does that), and the app keeps using the null store until session 29a switches it on.
+Outage Credit Assistant POC. Read `AGENTS.md`, `SPEC.md` section "E1 — Credit runs and recalculation" (especially "Persistence"), `packages/shared/src/dto.ts` (`CreditRun`, `CreditRunSummary`) and `apps/api/src/app.ts`. E1's storage lands before the parallel group. It is not wired into the app yet (session 27 does that), and the app keeps using the null store until session 29a switches it on.
 
-**Workflow rule:** follow "Workflow rule" and "Definition of done" in `CLAUDE.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
 
 ## Goal
 
@@ -1395,9 +1397,9 @@ git diff --exit-code main...HEAD -- packages/shared
 ````markdown
 # Session 27: Extension seams: API
 
-Outage Credit Assistant POC. Read `CLAUDE.md`, `SPEC.md` (sections E1, E2, E3), `PLAN.md` ("Parallel extensions" and its merge-point table), `packages/core/src/runs/`, `apps/api/src/extensions/runs/`, `apps/api/src/routes/` and `apps/api/src/approval/`.
+Outage Credit Assistant POC. Read `AGENTS.md`, `SPEC.md` (sections E1, E2, E3), `PLAN.md` ("Parallel extensions" and its merge-point table), `packages/core/src/runs/`, `apps/api/src/extensions/runs/`, `apps/api/src/routes/` and `apps/api/src/approval/`.
 
-**Workflow rule:** follow "Workflow rule" and "Definition of done" in `CLAUDE.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
 
 ## Goal
 
@@ -1427,8 +1429,8 @@ Then stop with `git show --stat HEAD`, what the reviews changed, and uncertainti
 
 ### Session 28: Extension seams: web
 
-- **Goal**: Three empty panels in `ReviewPage`, `applyPriorRuns` in review state, ownership in `CLAUDE.md`.
-- **Files it may touch**: `apps/web/src/features/{review,runs,notices,policy-editor}/**`, `CLAUDE.md` (append)
+- **Goal**: Three empty panels in `ReviewPage`, `applyPriorRuns` in review state, ownership in `AGENTS.md`.
+- **Files it may touch**: `apps/web/src/features/{review,runs,notices,policy-editor}/**`, `AGENTS.md` (append)
 - **Prompt file**: [`prompts/28-web-seams.v1.md`](prompts/28-web-seams.v1.md)
 - **Acceptance**:
 
@@ -1442,9 +1444,9 @@ git diff --exit-code main...HEAD -- packages/shared
 ````markdown
 # Session 28: Extension seams: web
 
-Outage Credit Assistant POC. Read `CLAUDE.md`, `SPEC.md` (sections E1, E2, E3), `PLAN.md` ("Parallel extensions" and its merge-point table), `packages/core/src/index.ts` and `apps/web/src/features/review/`.
+Outage Credit Assistant POC. Read `AGENTS.md`, `SPEC.md` (sections E1, E2, E3), `PLAN.md` ("Parallel extensions" and its merge-point table), `packages/core/src/index.ts` and `apps/web/src/features/review/`.
 
-**Workflow rule:** follow "Workflow rule" and "Definition of done" in `CLAUDE.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
 
 ## Goal
 
@@ -1458,11 +1460,11 @@ The three extensions are built next **in parallel, in separate worktrees, from t
 4. `apps/web/src/features/policy-editor/PolicyEditorPanel.tsx`: `({ policy, basePolicy, onChange }) => null`, wired to `useReviewState`'s `policy` / `basePolicy` / `setPolicy`. Rendered once in `ReviewPage`, next to the totals bar.
 5. `ReviewPage.tsx` must end up with all three panels in place, so no extension edits it.
 6. Tests: the three panels render nothing; a context with `priorRuns` shows the delta columns; existing tests still pass unchanged.
-7. Append a short "Extension ownership" section to `CLAUDE.md` that copies the ownership table from `PLAN.md`.
+7. Append a short "Extension ownership" section to `AGENTS.md` that copies the ownership table from `PLAN.md`.
 
 ## Files you may touch
 
-`apps/web/src/features/{runs,notices,policy-editor}/**`, `apps/web/src/features/review/**`, colocated tests, `CLAUDE.md` (append only). Do **not** change `packages/shared` types: if one is missing, stop and explain.
+`apps/web/src/features/{runs,notices,policy-editor}/**`, `apps/web/src/features/review/**`, colocated tests, `AGENTS.md` (append only). Do **not** change `packages/shared` types: if one is missing, stop and explain.
 
 ## Acceptance
 
@@ -1492,11 +1494,11 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 ````markdown
 # Session 29a: E1: credit runs and recalculation
 
-Outage Credit Assistant POC. Read `CLAUDE.md` (especially "Extension ownership"), `SPEC.md` section "E1 — Credit runs and recalculation" and "Decisions" item 10, `packages/core/src/runs/`, `apps/api/src/extensions/runs/`, `apps/web/src/features/runs/`.
+Outage Credit Assistant POC. Read `AGENTS.md` (especially "Extension ownership"), `SPEC.md` section "E1 — Credit runs and recalculation" and "Decisions" item 10, `packages/core/src/runs/`, `apps/api/src/extensions/runs/`, `apps/web/src/features/runs/`.
 
 You run **in parallel** with sessions 29b (notices) and 29c (policy editor) in other worktrees, all from the same commit. Touch only the files listed below, or the merge will conflict.
 
-**Workflow rule:** follow "Workflow rule" and "Definition of done" in `CLAUDE.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
 
 ## Goal
 
@@ -1541,11 +1543,11 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 ````markdown
 # Session 29b: E2: customer notices panel
 
-Outage Credit Assistant POC. Read `CLAUDE.md` (especially "Extension ownership"), `SPEC.md` section "E2 — Customer notices" and "Decisions" item 11, `packages/core/src/notices/`, `apps/web/src/features/notices/`.
+Outage Credit Assistant POC. Read `AGENTS.md` (especially "Extension ownership"), `SPEC.md` section "E2 — Customer notices" and "Decisions" item 11, `packages/core/src/notices/`, `apps/web/src/features/notices/`.
 
 You run **in parallel** with sessions 29a (runs) and 29c (policy editor) in other worktrees, all from the same commit. Touch only the files listed below, or the merge will conflict.
 
-**Workflow rule:** follow "Workflow rule" and "Definition of done" in `CLAUDE.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
 
 ## Goal
 
@@ -1593,11 +1595,11 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 ````markdown
 # Session 29c: E3: policy editor with live preview
 
-Outage Credit Assistant POC. Read `CLAUDE.md` (especially "Extension ownership"), `SPEC.md` sections "Policy values", "Where the policy lives" and "E3 — Policy editor with live preview", `packages/shared/src/policy.ts`, `apps/web/src/features/policy-editor/`, `apps/web/src/features/review/useReviewState.ts`.
+Outage Credit Assistant POC. Read `AGENTS.md` (especially "Extension ownership"), `SPEC.md` sections "Policy values", "Where the policy lives" and "E3 — Policy editor with live preview", `packages/shared/src/policy.ts`, `apps/web/src/features/policy-editor/`, `apps/web/src/features/review/useReviewState.ts`.
 
 You run **in parallel** with sessions 29a (runs) and 29b (notices) in other worktrees, all from the same commit. Touch only the files listed below, or the merge will conflict.
 
-**Workflow rule:** follow "Workflow rule" and "Definition of done" in `CLAUDE.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
 
 ## Goal
 
@@ -1648,9 +1650,9 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 ````markdown
 # Session 30: Merge a conflicting extension
 
-Outage Credit Assistant POC. Read `CLAUDE.md`, `PLAN.md` ("Parallel extensions" and the merge-point table), and `SPEC.md` sections E1–E3.
+Outage Credit Assistant POC. Read `AGENTS.md`, `PLAN.md` ("Parallel extensions" and the merge-point table), and `SPEC.md` sections E1–E3.
 
-**Workflow rule:** follow "Workflow rule" and "Definition of done" in `CLAUDE.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
 
 ## Goal
 
@@ -1696,9 +1698,9 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 ````markdown
 # Session 31: Cross-extension integration pass
 
-Outage Credit Assistant POC. Read `CLAUDE.md`, `PLAN.md` ("Parallel extensions" and the merge-point table), and `SPEC.md` sections E1–E3. All three extensions are merged into `main`.
+Outage Credit Assistant POC. Read `AGENTS.md`, `PLAN.md` ("Parallel extensions" and the merge-point table), and `SPEC.md` sections E1–E3. All three extensions are merged into `main`.
 
-**Workflow rule:** follow "Workflow rule" and "Definition of done" in `CLAUDE.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
 
 ## Goal
 
@@ -1741,9 +1743,9 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 ````markdown
 # Session 32: README and prompting journal
 
-Outage Credit Assistant POC. Read `CLAUDE.md`, `SPEC.md`, `PLAN.md`, `prompts/README.md`, every file in `prompts/`, and `git log --oneline`.
+Outage Credit Assistant POC. Read `AGENTS.md`, `SPEC.md`, `PLAN.md`, `prompts/README.md`, every file in `prompts/`, and `git log --oneline`.
 
-**Workflow rule:** follow "Workflow rule" and "Definition of done" in `CLAUDE.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
 
 ## Goal
 
@@ -1761,7 +1763,7 @@ A README a reviewer can follow in five minutes, and a finished prompting journal
    - **What was cut and why**: from SPEC.md out-of-scope plus anything dropped during the build (check `prompts/README.md` and git log; don't invent).
    - **What I would do next**: 5–8 concrete items (e.g. real credit mutation, policy per tenant, open questions still unanswered).
    - How it was built: one paragraph on the one-prompt, one-session, one-commit workflow, link to `prompts/README.md`.
-   - Commands table (copy from CLAUDE.md).
+   - Commands table (copy from AGENTS.md).
 2. `prompts/README.md`: fill the summary table (session, versions tried, one-shot yes/no, lesson) from the journal entries. Keep every entry; only add the table and fix inconsistencies. Write a closing "Lessons" section of 3–6 bullets drawn from the entries, not generic advice.
 3. Check every command in the README actually works (`pnpm dev:mock` starts, `pnpm test` passes). Report anything that doesn't.
 

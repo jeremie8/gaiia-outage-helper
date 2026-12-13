@@ -1,21 +1,42 @@
 import type { CreditPolicy, DataSourceKind } from '@oca/shared';
 import Fastify, { type FastifyInstance } from 'fastify';
+import { DataSourceError, type DataSource } from './datasource/types.js';
+import { GaiiaError } from './gaiia/client.js';
 import { healthRoutes } from './routes/health.js';
+import { incidentRoutes } from './routes/incidents.js';
 import { policyRoutes } from './routes/policy.js';
 
 export interface AppOptions {
-  dataSource: DataSourceKind;
+  dataSource: DataSource;
+  dataSourceKind: DataSourceKind;
   policy: CreditPolicy;
   logger?: boolean;
 }
 
 export async function buildApp({
   dataSource,
+  dataSourceKind,
   policy,
   logger = false,
 }: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({ logger });
-  await app.register(healthRoutes, { dataSource });
+  app.setErrorHandler((error, _request, reply) => {
+    if (error instanceof DataSourceError && error.code === 'INCIDENT_NOT_FOUND') {
+      return reply.code(404).send({ error: 'INCIDENT_NOT_FOUND' });
+    }
+    if (error instanceof GaiiaError && error.code === 'RATE_LIMITED') {
+      const retryAt = error.retryAt === undefined ? undefined : new Date(error.retryAt);
+      return reply.code(503).send({
+        error: 'RATE_LIMITED',
+        ...(retryAt && Number.isFinite(retryAt.getTime())
+          ? { retryAt: retryAt.toISOString() }
+          : {}),
+      });
+    }
+    return reply.code(502).send({ error: 'UPSTREAM_ERROR' });
+  });
+  await app.register(healthRoutes, { dataSource: dataSourceKind });
   await app.register(policyRoutes, { policy });
+  await app.register(incidentRoutes, { dataSource });
   return app;
 }

@@ -1,8 +1,8 @@
 # Session 18: Approval endpoint
 
-Outage Credit Assistant POC. Read `CLAUDE.md`, `SPEC.md` ("Architecture in one paragraph", "Notes and idempotency", "CSV export"), `packages/shared/src/dto.ts`, `packages/core/src/` (notes, csv, credits), `apps/api/src/routes/incidents.ts` and `apps/api/src/approval/write-notes.ts`.
+Outage Credit Assistant POC. Read `AGENTS.md`, `SPEC.md` ("Architecture in one paragraph", "Notes and idempotency", "CSV export"), `packages/shared/src/dto.ts`, `packages/core/src/` (notes, csv, credits), `apps/api/src/routes/incidents.ts` and `apps/api/src/approval/write-notes.ts`.
 
-**Workflow rule:** follow "Workflow rule" and "Definition of done" in `CLAUDE.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
 
 ## Goal
 
@@ -17,7 +17,7 @@ Outage Credit Assistant POC. Read `CLAUDE.md`, `SPEC.md` ("Architecture in one p
    - `runNumber = 1` for now; `runRef = runRef(incidentId, 1)`.
    - For each included account with a total > 0, build its note with `buildNoteHtml` and write them all with `write-notes.ts`.
    - Return `{ runRef, csv: buildCsv(...), csvFileName, notes }`, with `csvFileName` = `outage-credits-<incident readableId>-R<run>.csv`.
-2. Register the route in `app.ts`.
+2. Register the route in `app.ts`. In the app error handler, errors Fastify raises with a 4xx `statusCode` (for example an invalid JSON body) keep that status instead of becoming 502.
 3. Tests with `app.inject` and a fake `DataSource` that records calls:
    - first approval creates N notes; second identical approval creates 0 and reports `already-existed` for all;
    - one account failing → others still created, response lists the failure;

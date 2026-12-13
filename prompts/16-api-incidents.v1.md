@@ -1,8 +1,8 @@
 # Session 16: Incident read routes
 
-Outage Credit Assistant POC. Read `CLAUDE.md`, `SPEC.md` ("Architecture in one paragraph"), `packages/shared/src/dto.ts`, `apps/api/src/app.ts` and `apps/api/src/datasource/`.
+Outage Credit Assistant POC. Read `AGENTS.md`, `SPEC.md` ("Architecture in one paragraph"), `packages/shared/src/dto.ts`, `apps/api/src/app.ts` and `apps/api/src/datasource/`.
 
-**Workflow rule:** follow "Workflow rule" and "Definition of done" in `CLAUDE.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
 
 ## Goal
 
@@ -17,7 +17,8 @@ The read endpoints the web app needs, backed by the `DataSource`.
    - Validate params and serialize responses with the `@oca/shared` Zod schemas.
 3. Error mapping in one Fastify error handler: unknown incident (`INCIDENT_NOT_FOUND`) → 404 `{ error: "INCIDENT_NOT_FOUND" }`; `GaiiaError` rate limited → 503 with `retryAt`; anything else → 502 `{ error: "UPSTREAM_ERROR" }` with no internal details and never the API key.
 4. In-memory cache of incident context per id for 60 seconds, bypassed with `?fresh=1`. Keep it a small module (`apps/api/src/cache/`) with its own test.
-5. Tests with `app.inject` and a fake `DataSource`: ordering, 404, 503 and 502 shapes, cache hit/bypass, response validates against the shared schema. One test runs against the mock data source and the real `fixtures/`.
+5. If the data source can't be created at startup (no key and no `fixtures/`), `server.ts` prints its message and exits 1, with no stack trace.
+6. Tests with `app.inject` and a fake `DataSource`: ordering, 404, 503 and 502 shapes, cache hit/bypass, response validates against the shared schema. One test runs against the mock data source and the real `fixtures/`.
 
 ## Files you may touch
 

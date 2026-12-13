@@ -1,8 +1,8 @@
 # Session 23: Web: approval results and stale data
 
-Outage Credit Assistant POC. Read `CLAUDE.md`, `SPEC.md` ("Scope → Core" 4, "Notes and idempotency"), `packages/shared/src/dto.ts` and `apps/web/src/features/{review,approval}/`.
+Outage Credit Assistant POC. Read `AGENTS.md`, `SPEC.md` ("Scope → Core" 4, "Notes and idempotency"), `packages/shared/src/dto.ts` and `apps/web/src/features/{review,approval}/`.
 
-**Workflow rule:** follow "Workflow rule" and "Definition of done" in `CLAUDE.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
 
 ## Goal
 

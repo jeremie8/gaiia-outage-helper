@@ -1,8 +1,8 @@
 # Session 22: Web: approve action and CSV download
 
-Outage Credit Assistant POC. Read `CLAUDE.md`, `SPEC.md` ("Scope → Core" 4, "CSV export"), `packages/shared/src/dto.ts`, `apps/web/src/features/review/` and `apps/api/src/routes/approve.ts`.
+Outage Credit Assistant POC. Read `AGENTS.md`, `SPEC.md` ("Scope → Core" 4, "CSV export"), `packages/shared/src/dto.ts`, `apps/web/src/features/review/` and `apps/api/src/routes/approve.ts`.
 
-**Workflow rule:** follow "Workflow rule" and "Definition of done" in `CLAUDE.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
 
 ## Goal
 

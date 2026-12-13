@@ -1,8 +1,8 @@
 # Session 32: README and prompting journal
 
-Outage Credit Assistant POC. Read `CLAUDE.md`, `SPEC.md`, `PLAN.md`, `prompts/README.md`, every file in `prompts/`, and `git log --oneline`.
+Outage Credit Assistant POC. Read `AGENTS.md`, `SPEC.md`, `PLAN.md`, `prompts/README.md`, every file in `prompts/`, and `git log --oneline`.
 
-**Workflow rule:** follow "Workflow rule" and "Definition of done" in `CLAUDE.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
 
 ## Goal
 
@@ -20,7 +20,7 @@ A README a reviewer can follow in five minutes, and a finished prompting journal
    - **What was cut and why**: from SPEC.md out-of-scope plus anything dropped during the build (check `prompts/README.md` and git log; don't invent).
    - **What I would do next**: 5–8 concrete items (e.g. real credit mutation, policy per tenant, open questions still unanswered).
    - How it was built: one paragraph on the one-prompt, one-session, one-commit workflow, link to `prompts/README.md`.
-   - Commands table (copy from CLAUDE.md).
+   - Commands table (copy from AGENTS.md).
 2. `prompts/README.md`: fill the summary table (session, versions tried, one-shot yes/no, lesson) from the journal entries. Keep every entry; only add the table and fix inconsistencies. Write a closing "Lessons" section of 3–6 bullets drawn from the entries, not generic advice.
 3. Check every command in the README actually works (`pnpm dev:mock` starts, `pnpm test` passes). Report anything that doesn't.
 

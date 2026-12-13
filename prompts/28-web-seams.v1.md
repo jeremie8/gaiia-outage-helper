@@ -1,8 +1,8 @@
 # Session 28: Extension seams: web
 
-Outage Credit Assistant POC. Read `CLAUDE.md`, `SPEC.md` (sections E1, E2, E3), `PLAN.md` ("Parallel extensions" and its merge-point table), `packages/core/src/index.ts` and `apps/web/src/features/review/`.
+Outage Credit Assistant POC. Read `AGENTS.md`, `SPEC.md` (sections E1, E2, E3), `PLAN.md` ("Parallel extensions" and its merge-point table), `packages/core/src/index.ts` and `apps/web/src/features/review/`.
 
-**Workflow rule:** follow "Workflow rule" and "Definition of done" in `CLAUDE.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
 
 ## Goal
 
@@ -16,11 +16,11 @@ The three extensions are built next **in parallel, in separate worktrees, from t
 4. `apps/web/src/features/policy-editor/PolicyEditorPanel.tsx`: `({ policy, basePolicy, onChange }) => null`, wired to `useReviewState`'s `policy` / `basePolicy` / `setPolicy`. Rendered once in `ReviewPage`, next to the totals bar.
 5. `ReviewPage.tsx` must end up with all three panels in place, so no extension edits it.
 6. Tests: the three panels render nothing; a context with `priorRuns` shows the delta columns; existing tests still pass unchanged.
-7. Append a short "Extension ownership" section to `CLAUDE.md` that copies the ownership table from `PLAN.md`.
+7. Append a short "Extension ownership" section to `AGENTS.md` that copies the ownership table from `PLAN.md`.
 
 ## Files you may touch
 
-`apps/web/src/features/{runs,notices,policy-editor}/**`, `apps/web/src/features/review/**`, colocated tests, `CLAUDE.md` (append only). Do **not** change `packages/shared` types: if one is missing, stop and explain.
+`apps/web/src/features/{runs,notices,policy-editor}/**`, `apps/web/src/features/review/**`, colocated tests, `AGENTS.md` (append only). Do **not** change `packages/shared` types: if one is missing, stop and explain.
 
 ## Acceptance
 

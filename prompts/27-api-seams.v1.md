@@ -1,8 +1,8 @@
 # Session 27: Extension seams: API
 
-Outage Credit Assistant POC. Read `CLAUDE.md`, `SPEC.md` (sections E1, E2, E3), `PLAN.md` ("Parallel extensions" and its merge-point table), `packages/core/src/runs/`, `apps/api/src/extensions/runs/`, `apps/api/src/routes/` and `apps/api/src/approval/`.
+Outage Credit Assistant POC. Read `AGENTS.md`, `SPEC.md` (sections E1, E2, E3), `PLAN.md` ("Parallel extensions" and its merge-point table), `packages/core/src/runs/`, `apps/api/src/extensions/runs/`, `apps/api/src/routes/` and `apps/api/src/approval/`.
 
-**Workflow rule:** follow "Workflow rule" and "Definition of done" in `CLAUDE.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
 
 ## Goal
 

@@ -1,8 +1,8 @@
 # Session 26: E1 groundwork: run store and run routes
 
-Outage Credit Assistant POC. Read `CLAUDE.md`, `SPEC.md` section "E1 — Credit runs and recalculation" (especially "Persistence"), `packages/shared/src/dto.ts` (`CreditRun`, `CreditRunSummary`) and `apps/api/src/app.ts`. E1's storage lands before the parallel group. It is not wired into the app yet (session 27 does that), and the app keeps using the null store until session 29a switches it on.
+Outage Credit Assistant POC. Read `AGENTS.md`, `SPEC.md` section "E1 — Credit runs and recalculation" (especially "Persistence"), `packages/shared/src/dto.ts` (`CreditRun`, `CreditRunSummary`) and `apps/api/src/app.ts`. E1's storage lands before the parallel group. It is not wired into the app yet (session 27 does that), and the app keeps using the null store until session 29a switches it on.
 
-**Workflow rule:** follow "Workflow rule" and "Definition of done" in `CLAUDE.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
 
 ## Goal
 
