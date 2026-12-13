@@ -310,6 +310,21 @@ Filled in by session 32.
   - Codex again (about 5 minutes). With `AGENTS.md` in place it listed what the review fixed, rejected and deferred without being told twice.
   - The error handler turns every non-domain error into 502, including Fastify's own 4xx. Prompt 18 now says to keep those.
 
+### 17 — Idempotent note writer
+
+- **Prompt file**: `17-note-writer.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/17-note-writer-v1
+- **Outcome**: accepted
+- **One-shot**: no (one follow-up: the review step was blocked)
+- **Diff stats**: 2 files changed, +134 / −0
+- **Commit**: feat(api): add idempotent note writer
+- **What it produced**: `writeNotes`: per-account `created` / `already-existed` / `failed`, dedupe on the visible `Ref:` key, concurrency 4, fixed failure message.
+- **Process edits folded in**: `AGENTS.md` now says to run the self-review subagent on the session's own model.
+- **What surprised me / lesson**:
+  - Codex followed the self-review skill literally and tried to launch a Claude Sonnet reviewer, which its sandbox refused. One follow-up told it to use a native Codex subagent. Provider-specific details in shared skills leak into other agents.
+  - Ran in parallel with 19; accepted by cherry-pick because `main` had a process commit on top.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.

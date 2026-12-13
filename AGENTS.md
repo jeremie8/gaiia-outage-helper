@@ -94,6 +94,6 @@ prompts/              session prompts and the prompting journal
 1. `pnpm typecheck && pnpm lint && pnpm test && pnpm build` is green. (Before session 01 there is no `package.json`; session 00 is docs only.)
 2. No new warnings you introduced.
 3. Your changes touch only files your session was allowed to touch.
-4. Before committing, self-review: have a fresh subagent with none of your reasoning review your changes against `main`, including untracked files, and fix the findings (up to 3 rounds). In Claude Code that is `/self-review`; otherwise follow `~/.claude/skills/self-review/SKILL.md`. Re-run step 1 after its fixes. Your summary must list what the review fixed, what you rejected (and why) and what you deferred.
+4. Before committing, self-review: have a fresh subagent with none of your reasoning review your changes against `main`, including untracked files, and fix the findings (up to 3 rounds). In Claude Code that is `/self-review`. Elsewhere follow `~/.claude/skills/self-review/SKILL.md`, but run the reviewer as your own native subagent on your own model; ignore the skill's model names and never call out to another provider. Re-run step 1 after its fixes. Your summary must list what the review fixed, what you rejected (and why) and what you deferred.
 5. Make the one commit. `git status` is clean afterwards.
 6. Stop with `git show --stat HEAD`, what the reviews changed, and uncertainties. **Never push or merge.**
