@@ -1,10 +1,11 @@
-import { parseArgs } from 'node:util';
 import { createGaiiaClient, type GaiiaClient } from '../apps/api/src/gaiia/client.js';
 import { seedCustomers } from './seed/customers.js';
 import { snapshotFixtures } from './seed/fixtures.js';
 import { seedIncidentA } from './seed/incident-a.js';
 import { resolveIncidentB, seedIncidentB } from './seed/incident-b.js';
 import { checkNoteHtml } from './seed/note-check.js';
+import { parseSeedFlags } from './seed/flags.js';
+import { resetNotes } from './seed/reset-notes.js';
 
 const log = (line: string) => console.log(line);
 const changes = (created: number, existing: number) =>
@@ -45,16 +46,13 @@ async function seed(client: GaiiaClient, checkNotes: boolean) {
 }
 
 try {
-  const { values } = parseArgs({
-    options: {
-      resolve: { type: 'boolean', default: false },
-      'check-notes': { type: 'boolean', default: false },
-    },
-  });
+  const values = parseSeedFlags(process.argv.slice(2));
   const apiKey = process.env.GAIIA_API_KEY;
   if (!apiKey) throw new Error('GAIIA_API_KEY is not set. Add it to .env at the repo root.');
   const client = createGaiiaClient({ apiKey });
-  if (values.resolve) {
+  if (values['reset-notes']) {
+    if (!(await resetNotes(client, log))) process.exitCode = 1;
+  } else if (values.resolve) {
     await resolveIncidentB(client, log, Date.now());
   } else {
     await seed(client, values['check-notes']);

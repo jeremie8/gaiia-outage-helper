@@ -439,6 +439,21 @@ Filled in by session 32.
   - It touched `App.tsx` and `index.css` outside its list (to drop the light-only wrapper and legacy styles) and said so. Both were needed.
   - Two coordinator screenshots (light, dark) confirmed the result; the 23a issues (sideways scroll, long durations) are gone.
 
+### 23e — Reset approval notes for repeat testing
+
+- **Prompt file**: `23e-seed-reset-notes.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/23e-seed-reset-notes-v1
+- **Outcome**: accepted
+- **One-shot**: yes
+- **Diff stats**: 8 files changed, +181 / −13
+- **Commit**: feat(seed): add a flag to reset approval notes
+- **What it produced**: `pnpm seed --reset-notes` deletes only notes containing `[JV-POC] Outage credit approved` and `Ref: OC-` on the impacted accounts of incidents A and B; per-note errors don't stop the run; flag combinations are rejected.
+- **Process edits folded in**: sessions 23c–23e added to `PLAN.md` after the human's UI review (layout shift, unclear explanations, vague approval wording, no search/sort, no way to re-test approvals).
+- **What surprised me / lesson**:
+  - The human asked "does writing a note mean reimbursing?". The spec answered it (no credit mutation exists), but the UI never did. Product limits that shape the flow belong in the UI copy, not only in SPEC.
+  - Codex wrote a live-only script without network access, tested against a fake client; the live run is left to the human.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.

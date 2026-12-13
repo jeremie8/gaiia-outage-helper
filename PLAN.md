@@ -21,6 +21,8 @@ Ordered sessions after session 00. One prompt, one fresh session, one commit. Th
                              └─ 22 web approve (needs both tracks)
                                  └─ 23 approval result                ← core feature complete
                                      └─ 23a UI foundation (Tailwind, dark mode) → 23b restyle review + approval
+                                         → 23c review table UX → 23d approval wording, search, sort
+                                         ∥ 23e seed --reset-notes
                                      └─ 24 run deltas → 25 notice drafts → 26 run store
                                          └─ 27 api seams → 28 web seams
                                              ├─ 29a E1 credit runs      ┐
@@ -58,7 +60,10 @@ Ordered sessions after session 00. One prompt, one fresh session, one commit. Th
 | 23 | Web: approval results and stale data | `23-web-approval-result.v1.md` | 22 | — |
 | 23a | UI foundation with Tailwind | `23a-ui-foundation.v1.md` | 23 | — |
 | 23b | Restyle review and approval screens | `23b-ui-review-approval.v1.md` | 23a | — |
-| 24 | E1 groundwork: credit deltas against prior runs | `24-run-deltas.v1.md` | 23b | — |
+| 23c | Review table that reads at a glance | `23c-review-table-ux.v1.md` | 23b | 23e |
+| 23d | Clear approval wording, search and sort | `23d-approval-copy-search-sort.v1.md` | 23c | 23e |
+| 23e | Reset approval notes for repeat testing | `23e-seed-reset-notes.v1.md` | 23b | 23c, 23d |
+| 24 | E1 groundwork: credit deltas against prior runs | `24-run-deltas.v1.md` | 23d, 23e | — |
 | 25 | E2 groundwork: draft customer notices | `25-notice-drafts.v1.md` | 24 | — |
 | 26 | E1 groundwork: run store and run routes | `26-run-store.v1.md` | 25 | — |
 | 27 | Extension seams: API | `27-api-seams.v1.md` | 26 | — |
@@ -1347,6 +1352,164 @@ Don't add packages. Use the tokens and `apps/web/src/ui/` building blocks; add a
 - `pnpm dev:mock`: the review page, the approval dialog and the result view look consistent with the incident list in light and dark mode. The coordinator checks this with screenshots.
 
 Then stop with `git show --stat HEAD`, what the reviews changed, and uncertainties. Commit message: `feat(web): restyle review and approval screens`.
+````
+
+</details>
+
+### Session 23c: Review table that reads at a glance
+
+- **Goal**: Stable columns on expand, plan badges, a visual formula per line from its steps, expand animations.
+- **Files it may touch**: `apps/web/src/features/review/**`, `apps/web/src/ui/**`
+- **Prompt file**: [`prompts/23c-review-table-ux.v1.md`](prompts/23c-review-table-ux.v1.md)
+- **Acceptance**:
+
+```sh
+pnpm typecheck && pnpm lint && pnpm test && pnpm build
+```
+
+<details><summary>Full prompt (v1)</summary>
+
+````markdown
+# Session 23c: Review table that reads at a glance
+
+Outage Credit Assistant POC. Read `AGENTS.md`, `packages/shared/src/credit.ts` (credit lines and their `steps`), `packages/core/src/credits/explain.ts`, `apps/web/src/ui/` and `apps/web/src/features/review/`.
+
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+
+## Goal
+
+The account table is easy to scan: no layout jumps, plan names stand out, and each line's credit is shown as a short visual formula instead of a sentence. Expanding feels smooth.
+
+Don't add packages. Plain CSS transitions and Tailwind only.
+
+## Do
+
+1. **Stable layout.** Expanding a row must not shift columns left or right, and the Exclude column must stay visible on expanded rows. Give the table fixed column widths (`table-layout: fixed` with a `<colgroup>`), and make expanded subscription rows use the same columns (an empty or aligned cell under Exclude; no `colSpan` that drops it). Long text wraps inside its cell.
+2. **Plan badges.** Product (plan) names render as a neutral `Badge` wherever they appear in the table, so a plan is visually distinct from explanation text.
+3. **Visual explanation**, built from the line's structured `steps`, not by parsing the `explainLine` sentence:
+   - Credited line: `[Plan badge] $57.99/mo × 3 of 30 days = $5.80`, with small muted chips for the parts that matter (for example "rounded up to whole days", "capped at 100%", "custom price"). Keep the full `explainLine` sentence available in the expanded row as secondary text or a `title`, so nothing is lost.
+   - Not-credited line: `[Plan badge]` plus a reason badge in plain words (`Pending status`, `Discount product`, `Equipment`, `Unknown status`, `Unknown currency`, and so on: one label per `notCredited` reason, with a generic "Not credited" fallback for any reason the UI doesn't know).
+   - Collapsed account row: a one-line summary such as `2 of 3 plans credited` with the plan badges, instead of "expand for details".
+   - If a line's steps are missing or malformed, fall back to the existing "Explanation unavailable" text; never crash.
+   - Put the step-to-visual mapping in one small module in `features/review/` with its own unit test.
+4. **Animations**: expand/collapse animates height and opacity (CSS grid-rows or max-height transition, about 150–200 ms); the chevron rotates; rows have a subtle hover transition; excluding a row fades it. Everything respects `prefers-reduced-motion: reduce` (no motion).
+5. Tests: expanded rows keep the Exclude column (same number of cells as the header); a credited line shows its formula; each known not-credited reason maps to its label and an unknown one falls back; the summary counts credited plans; malformed steps fall back. Existing tests keep passing.
+
+## Files you may touch
+
+`apps/web/src/features/review/**`, `apps/web/src/ui/**`, `apps/web/src/index.css` (motion utilities only), colocated tests.
+
+## Acceptance
+
+- `pnpm typecheck && pnpm lint && pnpm test && pnpm build` exits 0.
+- `pnpm dev:mock`: on the Riverside incident, expanding a row doesn't shift columns, Exclude stays visible, and each line reads as a formula or a reason badge. The coordinator checks this with screenshots.
+
+Then stop with `git show --stat HEAD`, what the reviews changed, and uncertainties. Commit message: `feat(web): make the review table visual and stable`.
+````
+
+</details>
+
+### Session 23d: Clear approval wording, search and sort
+
+- **Goal**: The dialog says what approving writes and why some accounts get nothing; search and sort on both tables.
+- **Files it may touch**: `apps/web/src/features/{incidents,review,approval}/**`, `apps/web/src/ui/**`
+- **Prompt file**: [`prompts/23d-approval-copy-search-sort.v1.md`](prompts/23d-approval-copy-search-sort.v1.md)
+- **Acceptance**:
+
+```sh
+pnpm typecheck && pnpm lint && pnpm test && pnpm build
+```
+
+<details><summary>Full prompt (v1)</summary>
+
+````markdown
+# Session 23d: Clear approval wording, search and sort
+
+Outage Credit Assistant POC. Read `AGENTS.md`, `SPEC.md` ("Problem", "Notes and idempotency", "Out of scope"), `apps/web/src/ui/`, `apps/web/src/features/{incidents,review,approval}/`.
+
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+
+## Goal
+
+The user knows exactly what approving does, and can find and order incidents and accounts.
+
+Don't add packages.
+
+## Do
+
+1. **Approval dialog wording.** Replace the bare counts with what will happen, per group:
+   - "**N accounts get a credit.** For each, a note is added to the account in gaiia with the amount and a reference, and a row is added to the CSV."
+   - "**M included accounts are owed $0** (list each with its reason badge from the review table). Nothing is written for them." Show this group only when M > 0.
+   - "**K accounts excluded** by you. Nothing is written for them." Only when K > 0.
+   - A short muted line: "gaiia's API can't apply credits directly. Billing applies them from the CSV; the note tells support the credit is on its way."
+   - The totals and the Confirm/Cancel buttons stay.
+2. **Result view wording** matches: "Note added" / "Note already there (not duplicated)" / "Failed: …", and the CSV download is described as "the file billing uses to apply credits".
+3. **Incident list**: a search box (incident name, case-insensitive), a status filter (All / Resolved / Ongoing), and sortable column headers (name, status, start, duration, impacted accounts). Default order stays the API's (resolved first, newest first). Sort state shows in the header (`aria-sort`) with a small arrow.
+4. **Review table**: a search box (account name or readable id) and sortable headers for account name and credit. Searching or sorting never changes totals or exclusions; a "Showing X of Y accounts" hint appears while a search is active.
+5. Keep the search/sort logic in small pure helpers (one per table, or one shared) with unit tests.
+6. Animations consistent with session 23c: the dialog fades and scales in, the backdrop fades; respects `prefers-reduced-motion`.
+7. Tests: the dialog shows the right three groups and counts for a context with credited, $0 and excluded accounts; search filters both tables; sort toggles ascending/descending and sets `aria-sort`; filtering the review table doesn't change totals.
+
+## Files you may touch
+
+`apps/web/src/features/{incidents,review,approval}/**`, `apps/web/src/ui/**`, colocated tests.
+
+## Acceptance
+
+- `pnpm typecheck && pnpm lint && pnpm test && pnpm build` exits 0.
+- `pnpm dev:mock`: on the Riverside incident the dialog says 9 accounts get a credit and 2 are owed $0 with their reasons; both tables search and sort. The coordinator checks this with screenshots.
+
+Then stop with `git show --stat HEAD`, what the reviews changed, and uncertainties. Commit message: `feat(web): explain approval effects and add search and sort`.
+````
+
+</details>
+
+### Session 23e: Reset approval notes for repeat testing
+
+- **Goal**: `pnpm seed --reset-notes` deletes only the app's own approval notes on `[JV-POC]` incidents.
+- **Files it may touch**: `scripts/seed*`, `apps/api/test/seed/**`, gaiia operations and generated types, `AGENTS.md` (one line)
+- **Prompt file**: [`prompts/23e-seed-reset-notes.v1.md`](prompts/23e-seed-reset-notes.v1.md)
+- **Acceptance**:
+
+```sh
+pnpm typecheck && pnpm lint && pnpm test && pnpm build
+```
+
+<details><summary>Full prompt (v1)</summary>
+
+````markdown
+# Session 23e: Reset approval notes for repeat testing
+
+Outage Credit Assistant POC. Read `AGENTS.md` (especially "Test data" and "Secrets"), `docs/api-notes.md` ("Notes"), `SPEC.md` ("Notes and idempotency"), `packages/core/src/notes/`, `scripts/seed.ts`, `scripts/seed/` and `apps/api/test/seed/`.
+
+**Workflow rule:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`: one commit, made by you on your branch after the review loop. Never push or merge.
+
+## Goal
+
+After approving in live mode, the tester can reset the sandbox so the next approval writes notes again. Today the dedupe check finds the old notes and every re-approval reports "already existed".
+
+You have no network access. Write and test the code against a fake client; the coordinator or the human runs it live.
+
+## Do
+
+1. `pnpm seed --reset-notes`: for every `[JV-POC]` incident the seed manages (incident A and incident B, found the same way the seed finds them), list each impacted account's non-deleted, non-reply notes and delete (`deleteNote`) only the ones this app wrote: content contains both `[JV-POC] Outage credit approved` and `Ref: OC-`. Never delete any other note. Never touch incidents, accounts or subscriptions.
+2. Print one line per deleted note (account readable id and the ref) and a final count. Errors from `deleteNote` (`NOT_NOTE_CREATOR`, `NOTE_ALREADY_DELETED`, `NOTE_NOT_FOUND`) are reported per note and don't stop the run; the exit code is 1 if any deletion failed.
+3. `--reset-notes` runs alone: it doesn't seed, resolve or check notes. Combining it with `--resolve` or `--check-notes` is an error with a clear message.
+4. Keep the selection logic (which notes to delete) a pure function with its own tests, like the other `*-plan.ts` modules.
+5. Add the GraphQL operation if one is missing (and regenerate types with `pnpm codegen`, which works offline from `docs/schema.graphql`).
+6. Tests with a fake client: only matching notes are selected (including a note with `[JV-POC]` but no `Ref: OC-`, and a non-JV-POC note, both kept); per-note errors are reported and the run continues; flag combinations are rejected.
+7. Document the flag in the Commands table of `AGENTS.md` (one line).
+
+## Files you may touch
+
+`scripts/seed.ts`, `scripts/seed/**`, `apps/api/test/seed/**`, `apps/api/src/gaiia/operations/**`, `apps/api/src/gaiia/generated/**`, `AGENTS.md` (Commands table, one line), colocated tests.
+
+## Acceptance
+
+- `pnpm typecheck && pnpm lint && pnpm test && pnpm build` exits 0.
+- Live check (coordinator or human, not this session): approve incident A in live mode, run `pnpm seed --reset-notes`, approve again → notes are `created`, not `already-existed`.
+
+Then stop with `git show --stat HEAD`, what the reviews changed, and uncertainties. Commit message: `feat(seed): add a flag to reset approval notes`.
 ````
 
 </details>

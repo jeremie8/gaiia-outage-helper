@@ -12,7 +12,7 @@ import { decideResolve, incidentBStartedAt, type LineStart } from './incident-b-
 import { accountsToImpact, findIncidentByName } from './incident-plan.js';
 import { SEED_PREFIX } from './select-accounts.js';
 
-const NAME = `${SEED_PREFIX} Seeded customers outage`;
+export const INCIDENT_B_NAME = `${SEED_PREFIX} Seeded customers outage`;
 const DESCRIPTION = `${SEED_PREFIX} Test data for the Outage Credit Assistant POC. Not a real outage.`;
 
 export interface IncidentBSummary {
@@ -24,12 +24,12 @@ export interface IncidentBSummary {
 }
 
 async function findIncidentB(client: GaiiaClient) {
-  return findIncidentByName(NAME, await findIncidents(client, NAME));
+  return findIncidentByName(INCIDENT_B_NAME, await findIncidents(client, INCIDENT_B_NAME));
 }
 
 async function createIncidentB(client: GaiiaClient, lineStarts: readonly LineStart[]) {
   const fields = {
-    name: NAME,
+    name: INCIDENT_B_NAME,
     description: DESCRIPTION,
     status: 'ONGOING' as const,
     severity: 'HIGH' as const,
@@ -81,7 +81,7 @@ export async function resolveIncidentB(
   const resolvedAt = new Date(now).toISOString();
   await updateIncident(client, {
     id: incident.id,
-    name: NAME,
+    name: INCIDENT_B_NAME,
     description: DESCRIPTION,
     severity: incident.severity,
     startedAt: incident.startedAt,

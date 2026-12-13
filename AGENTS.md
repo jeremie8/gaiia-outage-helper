@@ -64,6 +64,7 @@ prompts/              session prompts and the prompting journal
 | `pnpm build` | build all packages and apps |
 | `pnpm codegen` | regenerate gaiia types from `docs/schema.graphql` |
 | `pnpm seed` | idempotent sandbox seed + fixture snapshot (writes to the sandbox) |
+| `pnpm seed --reset-notes` | delete app approval notes from seeded incidents for repeat testing |
 
 ## Conventions
 

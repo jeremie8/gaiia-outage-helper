@@ -13,7 +13,7 @@ import { MAX_PAGE_SIZE, paginate } from '../../apps/api/src/gaiia/paginate.js';
 import { accountsToImpact, planIncident, type IncidentSeed } from './incident-plan.js';
 import { SEED_PREFIX, selectAccounts, type CandidateAccount } from './select-accounts.js';
 
-const INCIDENT_A: IncidentSeed = {
+export const INCIDENT_A: IncidentSeed = {
   name: `${SEED_PREFIX} Fiber cut — Riverside node`,
   description: `${SEED_PREFIX} Test data for the Outage Credit Assistant POC. Not a real outage.`,
   status: 'RESOLVED',
