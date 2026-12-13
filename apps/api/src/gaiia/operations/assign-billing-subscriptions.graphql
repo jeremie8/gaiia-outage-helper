@@ -1,0 +1,13 @@
+mutation AssignBillingSubscriptions($input: AssignBillingSubscriptionsMutationInput!) {
+  assignBillingSubscriptions(input: $input) {
+    billingSubscriptions {
+      id
+      name
+      status
+    }
+    errors {
+      code
+      message
+    }
+  }
+}

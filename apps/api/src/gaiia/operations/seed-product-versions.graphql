@@ -1,0 +1,24 @@
+query SeedProductVersions($first: Int!, $after: String) {
+  productVersions(first: $first, after: $after, filter: { isArchivedIncluded: false }) {
+    nodes {
+      id
+      isPrimary
+      price
+      percentage
+      paymentStrategy
+      product {
+        name
+        type
+        isArchived
+        numberOfRecurrences
+        productCategory {
+          type
+        }
+      }
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

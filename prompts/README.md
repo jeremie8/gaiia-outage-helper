@@ -238,6 +238,21 @@ Filled in by session 32.
   - Lint's type-aware rules need a tsconfig covering every `.ts` file, so the session added `scripts/tsconfig.json` outside its allowed files. Prompts that add a new source folder should allow its tsconfig.
   - pnpm read `--env-file` as its own flag until the script used `exec --`.
 
+### 12 — Seed test customers and subscriptions
+
+- **Prompt file**: `12-seed-customers.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/12-seed-customers-v1
+- **Outcome**: accepted (by the coordinator, under the human's hand-off through session 14)
+- **One-shot**: yes
+- **Diff stats**: 11 files changed, +1133 / −2 (~440 TypeScript + GraphQL; generated code and tests not counted)
+- **Commit**: feat(seed): seed test customers and subscriptions
+- **What it produced**: seed accounts and subscriptions found again by exact name. The billing-cycle probe failed (`DISABLED_BILLING_CYCLE_NEEDS_PENDING_STATUS`), so as the prompt ordered, only `[JV-POC] Seed 01 — Active plan` (#10077) and `[JV-POC] Seed 06 — Pending plan` (#10078) exist, both `PENDING`; the `ACTIVE`/`SUSPENDED` cases and `customPercent` (no percentage discount product in the sandbox) are skipped and listed on every run.
+- **What surprised me / lesson**:
+  - The probe-first instruction paid off: the session stopped cleanly instead of working around the constraint.
+  - Live `createAccount` needs `languagePreference`, which introspection hides, so the session patched `docs/schema.graphql` outside its allowed files. Also undocumented: US addresses need a `county`, accounts need the `Facilities Location` custom field.
+  - Over budget (~440 lines); the review found no part worth cutting.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.

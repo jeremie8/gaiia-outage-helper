@@ -1,0 +1,12 @@
+mutation CreateAccount($input: CreateAccountInput!) {
+  createAccount(input: $input) {
+    account {
+      id
+      readableId
+    }
+    errors {
+      code
+      message
+    }
+  }
+}

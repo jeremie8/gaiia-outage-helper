@@ -1,0 +1,31 @@
+query SeedCustomerAccounts(
+  $first: Int!
+  $after: String
+  $emailPrefix: String!
+  $subscriptionsFirst: Int!
+) {
+  accounts(
+    first: $first
+    after: $after
+    filter: { contacts: { some: { email: { startsWith: $emailPrefix } } } }
+  ) {
+    nodes {
+      id
+      name
+      billingSubscriptions(first: $subscriptionsFirst) {
+        nodes {
+          id
+          name
+          status
+        }
+        pageInfo {
+          hasNextPage
+        }
+      }
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

@@ -7910,6 +7910,18 @@ input CreateAccountCommunicationPreferencesInput {
 
   """Whether the account wants to receive emails."""
   emailMessagingEnabled: Boolean!
+
+  """
+  Required by the live API but hidden from introspection. Added by hand; EN, FR and ES are accepted.
+  """
+  languagePreference: Language!
+}
+
+"""Hidden from introspection. Values seen accepted by the live API."""
+enum Language {
+  EN
+  FR
+  ES
 }
 
 """The createContact mutation's expected error."""

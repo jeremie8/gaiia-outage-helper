@@ -31,7 +31,10 @@ export interface IncidentASummary {
   addedAccounts: number;
 }
 
-function throwOnErrors(operation: string, errors: { code: string; message: string }[] | null) {
+export function throwOnErrors(
+  operation: string,
+  errors: { code: string; message: string }[] | null,
+) {
   if (errors?.length) {
     const detail = errors.map((e) => `${e.code}: ${e.message}`).join('; ');
     throw new Error(`${operation} failed: ${detail}`);
