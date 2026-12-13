@@ -39,17 +39,17 @@ export function ApprovalResult({ response, context, pending, onRetry }: Props) {
                   }
                 >
                   {note.status === 'already-existed'
-                    ? 'Already existed'
+                    ? 'Note already there (not duplicated)'
                     : note.status === 'created'
-                      ? 'Created'
-                      : 'Failed'}
+                      ? 'Note added'
+                      : `Failed: ${note.message ?? 'Unknown error'}`}
                 </Badge>
-                {note.message && (
-                  <span className="text-sm text-danger-foreground">{note.message}</span>
-                )}
               </li>
             ))}
           </ul>
+          <p className="text-sm text-text-muted">
+            The CSV is the file billing uses to apply credits.
+          </p>
           <Button onClick={() => downloadCsv(response)}>Download CSV again</Button>
           {failed && (
             <>

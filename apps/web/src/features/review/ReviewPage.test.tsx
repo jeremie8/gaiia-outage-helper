@@ -165,7 +165,7 @@ it('expands subscription explanations and conditionally shows deltas', () => {
   expect(button.getAttribute('aria-expanded')).toBe('true');
   expect(screen.getAllByText(explainLine(line)).length).toBeGreaterThan(0);
   expect(screen.getByText(/^\$30\.00.*1 of 30 days.*\$1\.00$/)).toBeDefined();
-  expect(screen.getAllByText('1 of 1 plans credited').length).toBeGreaterThan(0);
+  expect(screen.getAllByText('1 plan credited').length).toBeGreaterThan(0);
   const rows = screen.getAllByRole('row');
   expect(rows[2]!.children.length).toBe(rows[0]!.children.length);
   fireEvent.keyDown(button, { key: ' ' });
@@ -288,4 +288,33 @@ it('shows no credit for accounts without currency totals', () => {
     />,
   );
   expect(screen.getByText('No credit')).toBeDefined();
+});
+
+it('filters and sorts accounts without changing totals', async () => {
+  vi.setSystemTime(new Date('2026-06-11T00:00:00Z'));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string) =>
+      Promise.resolve(
+        Response.json(url === '/api/policy' ? DEFAULT_POLICY : { ...context, priorRuns: [] }),
+      ),
+    ),
+  );
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <ReviewPage id="i" />
+    </QueryClientProvider>,
+  );
+  await screen.findByRole('heading', { name: 'Fiber outage' });
+  fireEvent.change(screen.getByLabelText('Search accounts'), { target: { value: 'a' } });
+  expect(screen.getByText('Showing 1 of 2 accounts')).toBeDefined();
+  expect(screen.getByText(/CAD.*1\.00/)).toBeDefined();
+  fireEvent.change(screen.getByLabelText('Search accounts'), { target: { value: '' } });
+  const header = screen.getByRole('columnheader', { name: /Account/ });
+  fireEvent.click(screen.getByRole('button', { name: /Account/ }));
+  expect(header.getAttribute('aria-sort')).toBe('ascending');
+  fireEvent.click(screen.getByRole('button', { name: /Account/ }));
+  expect(header.getAttribute('aria-sort')).toBe('descending');
 });

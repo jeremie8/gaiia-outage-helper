@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+import { matchesSearch, nextSort, sortRows, SortHeader, type Sort } from '../../ui/sort.js';
 import { useQuery } from '@tanstack/react-query';
 import { getIncidents } from '../../api/client.js';
 import { Alert, Badge, Card, Spinner, table } from '../../ui/index.js';
@@ -5,6 +7,14 @@ import { Alert, Badge, Card, Spinner, table } from '../../ui/index.js';
 import { formatDate, formatDuration } from '../../dateTime.js';
 
 export function IncidentList({ onSelect }: { onSelect: (id: string) => void }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('ALL');
+  const [sort, setSort] = useState<Sort<'name' | 'status' | 'start' | 'duration' | 'count'>>(null);
   const incidents = useQuery({ queryKey: ['incidents'], queryFn: getIncidents });
   if (incidents.isPending)
     return (
@@ -23,26 +33,101 @@ export function IncidentList({ onSelect }: { onSelect: (id: string) => void }) {
       </Card>
     );
 
+  const visible = sortRows(
+    incidents.data.filter(
+      (incident) =>
+        matchesSearch(search, incident.name) && (status === 'ALL' || incident.status === status),
+    ),
+    sort,
+    (incident, key) => {
+      switch (key) {
+        case 'name':
+          return incident.name;
+        case 'status':
+          return incident.status;
+        case 'start':
+          return Date.parse(incident.startedAt);
+        case 'duration':
+          return (
+            (incident.resolvedAt ? Date.parse(incident.resolvedAt) : now) -
+            Date.parse(incident.startedAt)
+          );
+        case 'count':
+          return incident.impactedAccountCount;
+      }
+    },
+  );
   return (
     <Card
       title="All incidents"
       actions={<span className="text-sm text-text-muted">{incidents.data.length} total</span>}
     >
+      <div className="flex flex-wrap gap-3 p-4">
+        <label>
+          Search incidents{' '}
+          <input
+            className="rounded border border-border px-2 py-1"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </label>
+        <label>
+          Status{' '}
+          <select
+            className="rounded border border-border px-2 py-1"
+            value={status}
+            onChange={(event) => setStatus(event.target.value)}
+          >
+            <option value="ALL">All</option>
+            <option value="RESOLVED">Resolved</option>
+            <option value="ONGOING">Ongoing</option>
+          </select>
+        </label>
+      </div>
+      {visible.length === 0 && (
+        <p className="px-5 pb-4 text-sm text-text-muted">No matching incidents.</p>
+      )}
       <div className="overflow-x-auto">
         <table className="w-full text-sm [&_th]:px-3 [&_td]:px-3">
           <thead className={table.head}>
             <tr>
-              <th className={table.cell}>Name</th>
-              <th className={table.cell}>Status</th>
+              <SortHeader
+                label="Name"
+                sortKey="name"
+                sort={sort}
+                onSort={(key) => setSort(nextSort(sort, key))}
+              />
+              <SortHeader
+                label="Status"
+                sortKey="status"
+                sort={sort}
+                onSort={(key) => setSort(nextSort(sort, key))}
+              />
               <th className={table.cell}>Severity</th>
-              <th className={table.cell}>Start</th>
+              <SortHeader
+                label="Start"
+                sortKey="start"
+                sort={sort}
+                onSort={(key) => setSort(nextSort(sort, key))}
+              />
               <th className={table.cell}>End</th>
-              <th className={table.cell}>Duration</th>
-              <th className={`${table.cell} ${table.numeric}`}>Impacted accounts</th>
+              <SortHeader
+                label="Duration"
+                sortKey="duration"
+                sort={sort}
+                onSort={(key) => setSort(nextSort(sort, key))}
+              />
+              <SortHeader
+                label="Impacted accounts"
+                sortKey="count"
+                sort={sort}
+                onSort={(key) => setSort(nextSort(sort, key))}
+                numeric
+              />
             </tr>
           </thead>
           <tbody>
-            {incidents.data.map((incident) => (
+            {visible.map((incident) => (
               <tr key={incident.id} className={table.row}>
                 <td className={table.cell}>
                   <a
@@ -95,7 +180,7 @@ export function IncidentList({ onSelect }: { onSelect: (id: string) => void }) {
                   {incident.resolvedAt ? formatDate(incident.resolvedAt) : '—'}
                 </td>
                 <td className={table.cell}>
-                  {formatDuration(incident.startedAt, incident.resolvedAt)}
+                  {formatDuration(incident.startedAt, incident.resolvedAt, now)}
                 </td>
                 <td className={`${table.cell} ${table.numeric}`}>
                   {incident.impactedAccountCount}

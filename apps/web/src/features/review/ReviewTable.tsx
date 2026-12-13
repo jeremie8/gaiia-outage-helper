@@ -3,6 +3,7 @@ import { explainLine, formatHours } from '@oca/core';
 import type { AccountCredit, CreditLine, IncidentContext } from '@oca/shared';
 import { formatMoney } from '../../money.js';
 import { Badge, Card, table } from '../../ui/index.js';
+import { matchesSearch, nextSort, sortRows, SortHeader, type Sort } from '../../ui/sort.js';
 import { visualExplanation } from './visualExplanation.js';
 
 function explanation(line: CreditLine) {
@@ -30,14 +31,50 @@ export function ReviewTable({
   excludedAccountIds: string[];
   toggleExcluded: (id: string) => void;
 }) {
+  const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<Sort<'account' | 'credit'>>(null);
   const [expanded, setExpanded] = useState<string[]>([]);
   const hasDeltas = accounts.some((account) =>
     account.lines.some(
       (line) => line.deltaCents !== undefined || line.previouslyCreditedCents !== undefined,
     ),
   );
+  const visible = sortRows(
+    accounts.filter((account) => {
+      const details = context.accounts.find((item) => item.id === account.accountId);
+      return matchesSearch(
+        search,
+        details?.displayName ?? account.accountId,
+        details ? `#${details.readableId}` : '',
+      );
+    }),
+    sort,
+    (account, key) =>
+      key === 'account'
+        ? (context.accounts.find((item) => item.id === account.accountId)?.displayName ??
+          account.accountId)
+        : Object.entries(account.totalsByCurrency)
+            .sort(([a], [b]) => a.localeCompare(b))
+            .map(([currency, cents]) => `${currency}:${String(cents).padStart(16, '0')}`)
+            .join('|'),
+  );
   return (
     <Card title="Accounts">
+      <div className="p-4">
+        <label>
+          Search accounts{' '}
+          <input
+            className="rounded border border-border px-2 py-1"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </label>
+        {search.trim() && (
+          <p className="mt-2 text-sm text-text-muted">
+            Showing {visible.length} of {accounts.length} accounts
+          </p>
+        )}
+      </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[800px] table-fixed text-sm">
           <colgroup>
@@ -54,8 +91,19 @@ export function ReviewTable({
           </colgroup>
           <thead className={table.head}>
             <tr>
-              <th className={table.cell}>Account</th>
-              <th className={`${table.cell} ${table.numeric}`}>Credit</th>
+              <SortHeader
+                label="Account"
+                sortKey="account"
+                sort={sort}
+                onSort={(key) => setSort(nextSort(sort, key))}
+              />
+              <SortHeader
+                label="Credit"
+                sortKey="credit"
+                sort={sort}
+                onSort={(key) => setSort(nextSort(sort, key))}
+                numeric
+              />
               <th className={table.cell}>Explanation</th>
               {hasDeltas && (
                 <>
@@ -67,7 +115,7 @@ export function ReviewTable({
             </tr>
           </thead>
           <tbody>
-            {accounts.map((account) => {
+            {visible.map((account) => {
               const details = context.accounts.find((item) => item.id === account.accountId);
               const name = details?.displayName ?? account.accountId;
               const isExpanded = expanded.includes(account.accountId);
@@ -121,8 +169,14 @@ export function ReviewTable({
                       ) : (
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span>
-                            {account.lines.filter((line) => line.credited).length} of{' '}
-                            {account.lines.length} plans credited
+                            {(() => {
+                              const count = account.lines.filter((line) => line.credited).length;
+                              return account.lines.length === 1
+                                ? `${count} plan credited`
+                                : count === account.lines.length
+                                  ? `All ${count} plans credited`
+                                  : `${count} of ${account.lines.length} plans credited`;
+                            })()}
                           </span>
                           {account.lines.map((line) => (
                             <Badge key={line.subscriptionId}>{line.productName}</Badge>
@@ -192,7 +246,15 @@ export function ReviewTable({
                                 </div>
                               )}
                               {visual !== null && (
-                                <p className="mt-1 text-xs text-text-muted">{explanation(line)}</p>
+                                <details className="mt-1 text-xs text-text-muted">
+                                  <summary
+                                    className="cursor-pointer"
+                                    tabIndex={isExpanded ? 0 : -1}
+                                  >
+                                    Details
+                                  </summary>
+                                  <p>{explanation(line)}</p>
+                                </details>
                               )}
                             </div>,
                           )}

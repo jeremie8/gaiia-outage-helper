@@ -104,9 +104,8 @@ it('confirms counts and downloads the approved CSV', async () => {
   };
   renderApproval(<ApproveButton {...props} />);
   fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
-  expect(screen.getByText('Accounts included: 1')).toBeDefined();
-  expect(screen.getByText('Accounts excluded: 1')).toBeDefined();
-  expect(screen.getByText('This writes a note on 1 accounts in gaiia.')).toBeDefined();
+  expect(screen.getByText('1 accounts get a credit.')).toBeDefined();
+  expect(screen.getByText('1 accounts excluded')).toBeDefined();
   fireEvent.click(screen.getByRole('button', { name: 'Confirm approval' }));
   await waitFor(() => expect(click).toHaveBeenCalled());
   expect(fetchMock).toHaveBeenCalledWith(
@@ -176,13 +175,13 @@ it('shows note results, downloads again and retries the same approval safely', a
   renderApproval(<ApproveButton {...props} />);
   fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
   fireEvent.click(screen.getByRole('button', { name: 'Confirm approval' }));
-  expect(await screen.findByText('Created')).toBeDefined();
-  expect(screen.getByText('Failed')).toBeDefined();
-  expect(screen.getByText('Unavailable')).toBeDefined();
+  expect(await screen.findByText('Note added')).toBeDefined();
+  expect(screen.getByText(/Failed:/)).toBeDefined();
+  expect(screen.getByText('Failed: Unavailable')).toBeDefined();
   fireEvent.click(screen.getByRole('button', { name: 'Download CSV again' }));
   expect(click).toHaveBeenCalledTimes(2);
   fireEvent.click(screen.getByRole('button', { name: 'Retry failed notes' }));
-  await waitFor(() => expect(screen.getAllByText(/Already existed/)).toHaveLength(2));
+  await waitFor(() => expect(screen.getAllByText(/Note already there/)).toHaveLength(2));
   expect(fetchMock).toHaveBeenNthCalledWith(
     2,
     '/api/incidents/i/approve',
@@ -254,4 +253,17 @@ it('disables retry when a retry detects stale data', async () => {
     'disabled',
     true,
   );
+});
+
+it('explains credited, zero and excluded groups', () => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  const zero = { ...accounts[0]!, accountId: 'zero', totalsByCurrency: {}, lines: [] };
+  renderApproval(<ApproveButton {...props} accounts={[...accounts, zero]} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+  expect(screen.getByText('1 accounts get a credit.')).toBeDefined();
+  expect(screen.getByText('1 included accounts are owed $0')).toBeDefined();
+  expect(screen.getByText('No subscriptions')).toBeDefined();
+  expect(screen.getByText('1 accounts excluded')).toBeDefined();
 });

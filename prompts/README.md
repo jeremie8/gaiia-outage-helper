@@ -469,6 +469,19 @@ Filled in by session 32.
   - Building the visual from the structured `steps` (session 03's design) made this cheap; parsing the sentence would have been fragile.
   - Ran in parallel with 23e; accepted by cherry-pick.
 
+### 23d — Clear approval wording, search and sort
+
+- **Prompt file**: `23d-approval-copy-search-sort.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/23d-approval-copy-search-sort-v1
+- **Outcome**: accepted
+- **One-shot**: yes
+- **Diff stats**: 9 files changed, +395 / −34
+- **Commit**: feat(web): explain approval effects and add search and sort
+- **What it produced**: the approval dialog lists who gets a credit (note + CSV), who is owed $0 and why, who is excluded, and that billing applies credits from the CSV; search, status filter and sortable headers on both tables; "Details" toggle for the long explanation.
+- **What surprised me / lesson**:
+  - The dialog now answers the human's "why 9 notes for 11 accounts?" on screen. Checked with one coordinator screenshot.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.

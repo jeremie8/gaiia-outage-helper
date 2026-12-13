@@ -11,7 +11,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { approve, getIncidentContext, TotalsMismatchError } from '../../api/client.js';
 import { ApprovalResult, downloadCsv } from './ApprovalResult.js';
 import { formatMoney } from '../../money.js';
-import { Alert, Button, Card } from '../../ui/index.js';
+import { visualExplanation } from '../review/visualExplanation.js';
+import { Alert, Badge, Button, Card } from '../../ui/index.js';
 
 type Props = {
   context: IncidentContext;
@@ -34,9 +35,10 @@ export function ApproveButton({ context, policy, accounts, excludedAccountIds, t
   const [lastRequest, setLastRequest] = useState<ApproveRequest | null>(null);
   const [response, setResponse] = useState<ApproveResponse | null>(null);
   const included = accounts.filter((account) => !excludedAccountIds.includes(account.accountId));
-  const noteCount = included.filter((account) =>
+  const credited = included.filter((account) =>
     Object.values(account.totalsByCurrency).some((cents) => cents > 0),
-  ).length;
+  );
+  const zero = included.filter((account) => !credited.includes(account));
   const disabled =
     context.incident.status !== 'RESOLVED' ||
     context.incident.resolvedAt === null ||
@@ -140,7 +142,7 @@ export function ApproveButton({ context, policy, accounts, excludedAccountIds, t
       {!open && error && <Alert variant="danger">{error}</Alert>}
       {open && (
         <dialog
-          className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-card border border-border bg-surface p-6 text-text shadow-xl backdrop:bg-black/60"
+          className="approval-dialog m-auto w-[calc(100%-2rem)] max-w-lg rounded-card border border-border bg-surface p-6 text-text shadow-xl backdrop:bg-black/60"
           ref={dialog}
           aria-labelledby="approve-title"
           onCancel={(event) => {
@@ -148,19 +150,61 @@ export function ApproveButton({ context, policy, accounts, excludedAccountIds, t
             if (!pending) setOpen(false);
           }}
         >
+          <style>{`@media (prefers-reduced-motion: no-preference) { .approval-dialog[open] { animation: approval-in 180ms ease-out; } .approval-dialog[open]::backdrop { animation: backdrop-in 180ms ease-out; } @keyframes approval-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } } @keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } } }`}</style>
           <h3 className="mb-4 text-xl font-bold" id="approve-title">
             Confirm approval
           </h3>
           <div className="space-y-2 rounded-lg bg-surface-muted p-4 text-sm">
-            <p>Accounts included: {included.length}</p>
-            <p>Accounts excluded: {accounts.length - included.length}</p>
+            <p>
+              <strong>{credited.length} accounts get a credit.</strong> For each, a note is added to
+              the account in gaiia with the amount and a reference, and a row for each plan with a
+              nonzero credit is added to the CSV.
+            </p>
+            {zero.length > 0 && (
+              <div>
+                <p>
+                  <strong>{zero.length} included accounts are owed $0</strong>. Nothing is written
+                  for them.
+                </p>
+                <ul>
+                  {zero.map((account) => (
+                    <li key={account.accountId}>
+                      {context.accounts.find((item) => item.id === account.accountId)
+                        ?.displayName ?? account.accountId}
+                      {account.lines.map((line) => {
+                        const visual = visualExplanation(line);
+                        return visual?.kind === 'reason' ? (
+                          <Badge key={line.subscriptionId}>{visual.label}</Badge>
+                        ) : (
+                          <Badge key={line.subscriptionId}>
+                            {visual?.kind === 'formula' && visual.price === 0
+                              ? 'Zero price'
+                              : 'No credit'}
+                          </Badge>
+                        );
+                      })}
+                      {account.lines.length === 0 && <Badge>No subscriptions</Badge>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {accounts.length > included.length && (
+              <p>
+                <strong>{accounts.length - included.length} accounts excluded</strong> by you.
+                Nothing is written for them.
+              </p>
+            )}
             <p>
               Totals:{' '}
               {Object.entries(totals)
                 .map(([currency, cents]) => `${currency} ${formatMoney(cents, currency)}`)
                 .join(', ')}
             </p>
-            <p>This writes a note on {noteCount} accounts in gaiia.</p>
+            <p className="text-text-muted">
+              gaiia's API can't apply credits directly. Billing applies them from the CSV; the note
+              tells support the credit is on its way.
+            </p>
           </div>
           {error && <Alert variant="danger">{error}</Alert>}
           <div className="mt-5 flex flex-wrap gap-2">
