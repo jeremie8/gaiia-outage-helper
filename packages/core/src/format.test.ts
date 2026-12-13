@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { formatDateTime, formatDays, formatHours, formatMoney } from './format.js';
+import { formatAmount, formatDateTime, formatDays, formatHours, formatMoney } from './format.js';
+
+describe('formatAmount', () => {
+  it.each([
+    [0, '0.00'],
+    [5, '0.05'],
+    [580, '5.80'],
+    [123456, '1234.56'],
+  ])('formats %i cents as %s', (cents, text) => {
+    expect(formatAmount(cents)).toBe(text);
+  });
+});
 
 describe('formatMoney', () => {
   it.each<[number, string]>([

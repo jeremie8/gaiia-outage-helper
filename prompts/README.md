@@ -195,6 +195,21 @@ Filled in by session 32.
   - `ListIncidents` has no impacted-account count, so the session counts with one extra query per incident; the operation file was outside its allowed files. Allowed-file lists should include the operation a session obviously needs to adjust.
   - Drop-or-fail decisions it made: orphan subscriptions dropped; inconsistent incident dates fail (and are left out of the list); a missing impacted account fails.
 
+### 07 — Note and CSV builders
+
+- **Prompt file**: `07-notes-csv.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/07-notes-csv-v1 (parallel with 09–10; cherry-picked)
+- **Outcome**: accepted (by the coordinator, under the human's hand-off through session 14)
+- **One-shot**: yes
+- **Diff stats**: 8 files changed, +413 / −25 (~160 code, the rest tests)
+- **Commit**: feat(core): add note and csv builders
+- **What it produced**: `runRef`, `buildNoteHtml` (HTML-escaped, `[JV-POC]` prefix, per-currency totals) and `buildCsv` (RFC 4180, CRLF), both paying `deltaCents` when set.
+- **What surprised me / lesson**:
+  - The prompt said the note's line text comes from `explainLine`, while SPEC's note example uses a short formula. The two instructions disagreed; the session followed the prompt. Prompts that cite a SPEC example and a helper should check they agree.
+  - A provider hiccup mid-run made the session look finished before it had committed. Check `git log` before reading a "completed" status as done.
+  - The review raised CSV formula injection (names starting with `=`, `+`, `-`, `@`), which SPEC doesn't cover.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.

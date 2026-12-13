@@ -13,12 +13,12 @@ const CURRENCY_PREFIX: Record<Currency, string> = {
   UNKNOWN: '? ',
 };
 
+export function formatAmount(cents: number): string {
+  return `${Math.floor(cents / 100)}.${(cents % 100).toString().padStart(2, '0')}`;
+}
+
 export function formatMoney(cents: number, currency: Currency): string {
-  const units = Math.floor(cents / 100)
-    .toString()
-    .replace(/\B(?=(\d{3})+$)/g, ',');
-  const rest = (cents % 100).toString().padStart(2, '0');
-  return `${CURRENCY_PREFIX[currency]}${units}.${rest}`;
+  return `${CURRENCY_PREFIX[currency]}${formatAmount(cents).replace(/\B(?=(\d{3})+\.)/g, ',')}`;
 }
 
 const pad = (value: number) => value.toString().padStart(2, '0');

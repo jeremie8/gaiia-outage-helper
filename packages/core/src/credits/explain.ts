@@ -15,7 +15,7 @@ function findStep<Kind extends ExplanationStep['kind']>(
   return line.steps.find((step): step is Step<Kind> => step.kind === kind);
 }
 
-function requireStep<Kind extends ExplanationStep['kind']>(
+export function requireStep<Kind extends ExplanationStep['kind']>(
   line: CreditLine,
   kind: Kind,
 ): Step<Kind> {
