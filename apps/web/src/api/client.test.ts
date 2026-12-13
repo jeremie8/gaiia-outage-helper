@@ -1,0 +1,38 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { getIncidentContext, getIncidents, getPolicy, HttpError } from './client.js';
+
+afterEach(() => vi.unstubAllGlobals());
+
+it('encodes context IDs and requests fresh data only when asked', async () => {
+  const fetcher = vi.fn(() => Promise.resolve(Response.json({})));
+  vi.stubGlobal('fetch', fetcher);
+  await expect(getIncidentContext('a/b', true)).rejects.toThrow();
+  expect(fetcher).toHaveBeenCalledWith('/api/incidents/a%2Fb/context?fresh=1');
+  await expect(getIncidentContext('a/b')).rejects.toThrow();
+  expect(fetcher).toHaveBeenLastCalledWith('/api/incidents/a%2Fb/context');
+});
+
+it('exposes typed HTTP errors and tolerates non-JSON error bodies', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.resolve(Response.json({ error: 'UPSTREAM_ERROR' }, { status: 502 }))),
+  );
+  await expect(getIncidents()).rejects.toMatchObject({
+    status: 502,
+    body: { error: 'UPSTREAM_ERROR' },
+  });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.resolve(new Response('bad gateway', { status: 502 }))),
+  );
+  await expect(getPolicy()).rejects.toBeInstanceOf(HttpError);
+  await expect(getPolicy()).rejects.toMatchObject({ status: 502, body: undefined });
+});
+
+it('rejects successful responses that do not match the schema', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.resolve(Response.json({}))),
+  );
+  await expect(getIncidents()).rejects.toThrow();
+});

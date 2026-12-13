@@ -325,6 +325,20 @@ Filled in by session 32.
   - Codex followed the self-review skill literally and tried to launch a Claude Sonnet reviewer, which its sandbox refused. One follow-up told it to use a native Codex subagent. Provider-specific details in shared skills leak into other agents.
   - Ran in parallel with 19; accepted by cherry-pick because `main` had a process commit on top.
 
+### 19 — Web: API client and incident list
+
+- **Prompt file**: `19-web-incidents.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/19-web-incidents-v1
+- **Outcome**: accepted
+- **One-shot**: yes (a mid-run note told it to keep the review on its own model)
+- **Diff stats**: 6 files changed, +302 / −25
+- **Commit**: feat(web): add api client and incident list
+- **What it produced**: typed, Zod-parsed fetchers with an `HttpError`; incident table with loading/empty/error states; `?incident=<id>` routing without a router library.
+- **What surprised me / lesson**:
+  - Codex's sandbox also blocks local sockets, so it can't run `pnpm dev:mock` for the browser check; the coordinator has to run UI acceptance checks.
+  - Ran in parallel with 17; accepted by cherry-pick.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.
