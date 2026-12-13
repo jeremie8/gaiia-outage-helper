@@ -153,6 +153,20 @@ Filled in by session 32.
   - The self-review caught a credited 0-cent line for a zero-length window. Zero affected hours is now `notInService`.
   - Interpretations logged for the human: a subscription whose account is missing throws; account totals list a currency even at 0; eligibility-rejected lines carry only `price` and `notCredited` steps; `roundUpToWholeDays: false` prorates on exact milliseconds.
 
+### 08 — gaiia GraphQL client
+
+- **Prompt file**: `08-gaiia-client.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/08-gaiia-client-v1 (parallel with 05–07; cherry-picked onto 05)
+- **Outcome**: accepted (by the coordinator, under the human's hand-off through session 14)
+- **One-shot**: yes
+- **Diff stats**: 13 files changed, +959 / −15 (~312 hand-written, ~145 of it `.graphql`; generated code, tests and lockfile not counted)
+- **Commit**: feat(api): add gaiia graphql client with pagination and rate limits
+- **What it produced**: the five gaiia operations with codegen, `createGaiiaClient` (API key header, one retry on `RATE_LIMITED` capped at 30s, typed `GaiiaError`, key redacted from every error, 30s timeout) and a `paginate` helper with per-field page-size limits.
+- **What surprised me / lesson**:
+  - The review flagged the same `z.custom<TResult>()` (an unchecked cast) in all three rounds; the session kept it and left the call to the human. A prompt that says "no casts on external data" should also say where validation happens.
+  - The `retryAt` format is undocumented; the client guesses ISO, epoch seconds or milliseconds.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.

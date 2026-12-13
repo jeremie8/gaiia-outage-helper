@@ -1,0 +1,67 @@
+query AccountForCredit($id: GlobalID!, $first: Int!, $after: String) {
+  account(id: $id) {
+    id
+    readableId
+    displayName
+    communicationPreferences {
+      smsMessagingEnabled
+      emailMessagingEnabled
+    }
+    primaryContact {
+      email
+      mobilePhone
+      communicationTypeSubscriptions
+    }
+    billingSettings {
+      billingCycleEnabled
+      billingPeriodDay
+      invoiceDay
+      currency
+    }
+    billingSubscriptions(first: $first, after: $after) {
+      nodes {
+        id
+        status
+        quantity
+        assignedAt
+        activatedAt
+        suspendedAt
+        unassignedAt
+        customPrice {
+          priceInCents
+          reason
+        }
+        discountedPrice {
+          priceInCents
+          reason
+        }
+        customPercent {
+          percent
+          reason
+        }
+        productVersion {
+          id
+          price
+          currency
+          paymentStrategy
+          usageType
+          percentage
+          percentageApplicationType
+          product {
+            name
+            type
+            numberOfRecurrences
+            productCategory {
+              name
+              type
+            }
+          }
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+}

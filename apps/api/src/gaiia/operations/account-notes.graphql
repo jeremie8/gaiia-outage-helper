@@ -1,0 +1,21 @@
+query AccountNotes($id: GlobalID!, $first: Int!, $after: String) {
+  account(id: $id) {
+    id
+    notes(
+      first: $first
+      after: $after
+      filter: { isDeleted: { equals: false }, isReply: { equals: false } }
+      orderBy: [{ field: CREATED_AT, direction: DESC }]
+    ) {
+      nodes {
+        id
+        content
+        createdAt
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+}

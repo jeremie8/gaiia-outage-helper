@@ -1,7 +1,0 @@
-query Ping {
-  incidents(first: 1) {
-    nodes {
-      id
-    }
-  }
-}

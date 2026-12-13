@@ -1,0 +1,18 @@
+query ListIncidents($first: Int!, $after: String, $filters: IncidentFilter) {
+  incidents(first: $first, after: $after, filters: $filters) {
+    nodes {
+      id
+      readableId
+      name
+      status
+      severity
+      startedAt
+      resolvedAt
+      estimatedResolvedAt
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

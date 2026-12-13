@@ -1,0 +1,9 @@
+mutation CreateNote($input: CreateNoteInput!) {
+  createNote(input: $input) {
+    note {
+      id
+      content
+      createdAt
+    }
+  }
+}

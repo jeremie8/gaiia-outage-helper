@@ -1,0 +1,29 @@
+query IncidentWithImpactedAccounts($id: GlobalID!, $first: Int!, $after: String) {
+  incident(id: $id) {
+    id
+    readableId
+    name
+    status
+    severity
+    startedAt
+    resolvedAt
+    estimatedResolvedAt
+    impactedAccounts(first: $first, after: $after) {
+      nodes {
+        id
+        addition {
+          id
+        }
+        account {
+          id
+          readableId
+          displayName
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+}
