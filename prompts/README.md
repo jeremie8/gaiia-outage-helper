@@ -794,6 +794,49 @@ Copy this block for each session run, accepted or rejected. For a rejected attem
   - `Popover` portals to `body`, which renders behind a modal `<dialog>`, so the session used an in-dialog tooltip for setting help.
   - Coordinator mock check: a minimum of 5 h saved on Riverside survived a reload, and the API reported `source: incident`. The override was deleted afterwards.
 
+### 33g — Simpler account rows
+
+- **Prompt file**: `33g-web-account-rows-simpler.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/33g-web-account-rows-simpler-v1 (base `ef8df3f`)
+- **Outcome**: accepted
+- **One-shot**: yes
+- **Diff stats**: 4 files changed, +156 / −83
+- **Commit**: feat(web): simplify account rows and explanations
+- **What it produced**: the "Credited time" column was removed. Explanations are now one sentence in words ("3 days of $57.99/mo (30-day period)"), and accounts with several plans show a "2 plans credited · 1 not credited" summary that expands into one line per plan.
+- **What surprised me / lesson**: the human's second UI pass ("hard to read") cut more than it added: one column fewer, no formulas in the table, and details on demand.
+
+### 33i — Policy dialog visual hierarchy
+
+- **Prompt file**: `33i-web-policy-dialog-hierarchy.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/33i-web-policy-dialog-hierarchy-v1 (base `ef8df3f`)
+- **Outcome**: accepted
+- **One-shot**: yes (two items steered in mid-session)
+- **Diff stats**: 2 files changed, +239 / −142
+- **Commit**: style(web): clarify policy dialog hierarchy
+- **What it produced**: tinted section panels with small uppercase headings, muted one-line help under each label, a header and a sticky footer, switches for on/off settings, an "Unknown" label, "Remove custom policy" (shown only with an override), a pointer to the top-bar default, and click-outside to cancel.
+- **What surprised me / lesson**: requests the human made while the session was still running went in through `t3_thread_send` steering and landed in the same commit.
+
+### 33h — Notices table, placeholder sidebar, Approve on top
+
+- **Prompt file**: `33h-web-notices-table.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/33h-web-notices-table-v1 (base `ef8df3f`, cherry-picked after 33g and 33i without conflicts)
+- **Outcome**: accepted
+- **One-shot**: yes (two items steered in mid-session)
+- **Diff stats**: 8 files changed, +445 / −244
+- **Commit**: feat(web): show notices as a table with a placeholder sidebar
+- **What it produced**:
+  - A placeholder column with example values and click-to-copy.
+  - Notice previews as an expandable table, with skipped customers as rows.
+  - Approve both in a top action bar and at the bottom.
+  - "⚙ Credit policy" as a bordered button at the end of the totals strip and in the top bar.
+  - Tooltips that flip below their trigger and stay on screen.
+- **What surprised me / lesson**:
+  - The session saw an API test fail once on a SQLite lock during parallel test startup; a rerun passed, and the cause wasn't investigated.
+  - The preview table's four equal columns leave the message cramped; queued for 31.
+
 ### NN — <session title>
 
 - **Prompt file**: `NN-slug.vK.md`

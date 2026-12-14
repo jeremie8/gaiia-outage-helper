@@ -175,10 +175,10 @@ export function PolicySettings({ id, source }: { id?: string; source?: string })
         <button
           type="button"
           aria-label={scope}
-          className="rounded p-1 text-lg focus-visible:outline-2 focus-visible:outline-accent"
+          className="cursor-pointer rounded-md border border-border px-3 py-2 text-sm hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           onClick={() => void begin()}
         >
-          ⚙
+          ⚙ Credit policy
         </button>
       </Popover>
       {id && source === 'incident' && <Badge variant="info">Custom policy</Badge>}

@@ -18,9 +18,10 @@ Prove the extensions and the redesign work together, fix what doesn't, and remov
 ## Found by the coordinator after 33f
 
 - The approval result lists accounts by name only; two "Shawn McIntyre" rows look identical. Show the account number, as the table and notices do.
-- A collapsed notice preview shows its first line, which is usually just "Hello <name>,". Show the first line that isn't a greeting, or the first ~100 characters on one line.
 
-- The policy dialog shows the fallback enum value as lowercase "unknown" ("Payment types: … unknown"). Label it "Unknown" or "Other / unrecognized", consistent with the other chips.
+- The notices preview table splits its four columns equally, so Message gets ~260 px while Credit and Channel waste space. Size Account/Credit/Channel to content and give Message the rest.
+- Account rows with only credited plans say "2 plans credited · 0 not credited"; drop the "· 0 not credited" part.
+- An API test once failed on a SQLite lock during parallel test startup (seen in 33h). Find out whether tests share one database file and isolate them if so.
 
 ## Files you may touch
 

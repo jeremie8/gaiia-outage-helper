@@ -550,13 +550,18 @@ it('sends edited notices only for included customers', async () => {
     </QueryClientProvider>,
   );
   fireEvent.click(await screen.findByRole('checkbox', { name: 'Exclude b (#1)' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Next: review notices' }));
+  fireEvent.click(screen.getAllByRole('button', { name: 'Next: review notices' })[0]!);
   fireEvent.change(screen.getByLabelText('Email body'), {
     target: { value: 'Credit for {customerName}' },
   });
+  fireEvent.click(screen.getByRole('button', { name: 'a (#1)' }));
   fireEvent.click(screen.getByRole('button', { name: 'Edit for this customer' }));
   fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Personal credit' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+  fireEvent.click(screen.getAllByRole('button', { name: 'Approve' })[1]!);
+  expect(screen.getByRole('dialog', { name: 'Confirm approval' })).toBeDefined();
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  fireEvent.click(screen.getAllByRole('button', { name: 'Approve' })[0]!);
   fireEvent.click(screen.getByRole('button', { name: 'Confirm approval' }));
   await vi.waitFor(() =>
     expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/approve'))).toBe(true),

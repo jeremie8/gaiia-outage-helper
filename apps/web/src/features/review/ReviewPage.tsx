@@ -73,7 +73,6 @@ function Review({
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-3xl font-bold">{context.incident.name}</h1>
-          <PolicySettings id={context.incident.id} source={source} />
           <Badge
             variant={
               context.incident.status === 'RESOLVED'
@@ -105,15 +104,6 @@ function Review({
         <Alert variant="warning">Provisional preview: this incident is ongoing.</Alert>
       )}
       <RunsPanel context={context} result={result} mode="changes" />
-      <ApproveButton
-        context={context}
-        policy={policy}
-        accounts={result.accounts}
-        excludedAccountIds={excludedAccountIds}
-        totals={includedTotalsByCurrency}
-        notices={notices}
-        showAction={false}
-      />
       <style>{`@keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }`}</style>
       <Tabs
         selected={tab}
@@ -135,6 +125,29 @@ function Review({
         hidden={tab !== 0}
         className="space-y-4 motion-safe:animate-[fadeIn_200ms_ease-out]"
       >
+        {tab === 0 && (
+          <ApproveButton
+            context={context}
+            policy={policy}
+            accounts={result.accounts}
+            excludedAccountIds={excludedAccountIds}
+            totals={includedTotalsByCurrency}
+            notices={notices}
+            showAction={false}
+            summaryAction={<PolicySettings id={context.incident.id} source={source} />}
+          />
+        )}
+        <div className="flex justify-end">
+          <Button
+            variant="primary"
+            onClick={() => {
+              setTab(1);
+              document.getElementById('review-tab-1')?.focus();
+            }}
+          >
+            Next: review notices
+          </Button>
+        </div>
         <ReviewTable
           accounts={result.accounts}
           context={context}
@@ -158,14 +171,6 @@ function Review({
         hidden={tab !== 1}
         className="space-y-4 motion-safe:animate-[fadeIn_200ms_ease-out]"
       >
-        <NoticesPanel
-          context={context}
-          notices={notices}
-          templates={templates}
-          setTemplates={setTemplates}
-          overrides={overrides}
-          setOverrides={setOverrides}
-        />
         <ApproveButton
           context={context}
           policy={policy}
@@ -173,8 +178,21 @@ function Review({
           excludedAccountIds={excludedAccountIds}
           totals={includedTotalsByCurrency}
           notices={notices}
-          showSummary={false}
-        />
+          showSummary={tab === 1}
+          summaryAction={<PolicySettings id={context.incident.id} source={source} />}
+        >
+          {tab === 1 && (
+            <NoticesPanel
+              context={context}
+              result={result}
+              notices={notices}
+              templates={templates}
+              setTemplates={setTemplates}
+              overrides={overrides}
+              setOverrides={setOverrides}
+            />
+          )}
+        </ApproveButton>
       </div>
     </div>
   );

@@ -25,6 +25,8 @@ type Props = {
   notices?: Notice[];
   showAction?: boolean;
   showSummary?: boolean;
+  children?: React.ReactNode;
+  summaryAction?: React.ReactNode;
 };
 
 export function ApproveButton({
@@ -36,6 +38,8 @@ export function ApproveButton({
   notices = [],
   showAction = true,
   showSummary = true,
+  children,
+  summaryAction,
 }: Props) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -178,6 +182,9 @@ export function ApproveButton({
                   </div>
                 </>
               )}
+              {summaryAction && (
+                <div className="ml-auto flex items-center gap-2">{summaryAction}</div>
+              )}
               {showAction && (
                 <Button
                   className="ml-auto"
@@ -194,6 +201,24 @@ export function ApproveButton({
             </div>
           </Card>
         </div>
+      )}
+      {children}
+      {children && showAction && (
+        <Card>
+          <div className="flex p-5">
+            <Button
+              className="ml-auto"
+              variant="primary"
+              disabled={disabled || mismatch}
+              onClick={() => {
+                setError('');
+                setOpen(true);
+              }}
+            >
+              Approve
+            </Button>
+          </div>
+        </Card>
       )}
       {response && (
         <ApprovalResult

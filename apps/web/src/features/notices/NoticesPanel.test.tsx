@@ -1,12 +1,12 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { DEFAULT_POLICY, incidentContextResponseSchema } from '@oca/shared';
 import { computeCredits, draftNotices, DEFAULT_NOTICE_TEMPLATES } from '@oca/core';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { useState } from 'react';
 import type { Notice, NoticeTemplates } from '@oca/shared';
 import { NoticesPanel } from './NoticesPanel.js';
 
-it('counts channels, previews messages, and omits excluded accounts', () => {
+it('counts channels, previews messages, and omits excluded accounts', async () => {
   const accounts = [
     { id: 'email', displayName: 'Alice', email: true, sms: true },
     { id: 'sms', displayName: 'Bob', email: true, sms: true },
@@ -76,6 +76,7 @@ it('counts channels, previews messages, and omits excluded accounts', () => {
     return (
       <NoticesPanel
         context={context}
+        result={result}
         notices={notices}
         templates={templates}
         setTemplates={setTemplates}
@@ -86,29 +87,24 @@ it('counts channels, previews messages, and omits excluded accounts', () => {
   }
   render(<Harness />);
   expect(screen.queryByText('Dan')).toBeNull();
-  expect(screen.getByText(/Cara \(#3\) \(Opted out\)/)).toBeTruthy();
-  fireEvent.change(screen.getByLabelText('Email body'), {
-    target: { value: 'Hello {customerName}' },
-  });
-  expect(screen.getAllByText('Hello Alice')).toHaveLength(2);
-  expect(screen.getAllByText('Hello Bob')).toHaveLength(2);
-  const card = screen.getByText('Alice (#1)').closest('.min-w-0')!;
-  expect(card.querySelector('details')?.open).toBe(false);
-  fireEvent.click(within(card as HTMLElement).getByText('Alice (#1)'));
-  expect(card.querySelector('details')?.open).toBe(true);
-  fireEvent.click(
-    within(card as HTMLElement).getByRole('button', { name: 'Edit for this customer' }),
-  );
-  fireEvent.change(within(card as HTMLElement).getByLabelText('Message'), {
-    target: { value: 'Personal' },
-  });
+  expect(within(screen.getByText('Cara (#3)').closest('tr')!).getByText('Opted out')).toBeTruthy();
+  expect(screen.getAllByText('$1.00 USD').length).toBeGreaterThan(0);
+  fireEvent.click(screen.getByRole('button', { name: 'Alice (#1)' }));
+  expect(screen.getByText(/Subject: Service credit/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Edit for this customer' }));
+  fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Personal' } });
   fireEvent.change(screen.getByLabelText('Email body'), {
     target: { value: 'Changed {customerName}' },
   });
-  expect(screen.getAllByText('Changed Bob')).toHaveLength(2);
-  expect(within(card as HTMLElement).getByLabelText<HTMLTextAreaElement>('Message').value).toBe(
-    'Personal',
-  );
-  fireEvent.click(within(card as HTMLElement).getByRole('button', { name: 'Use template' }));
-  expect(within(card as HTMLElement).getAllByText('Changed Alice').length).toBeGreaterThan(0);
+  expect(screen.getByLabelText<HTMLTextAreaElement>('Message').value).toBe('Personal');
+  fireEvent.click(screen.getByRole('button', { name: 'Use template' }));
+  expect(screen.getAllByText('Changed Alice').length).toBeGreaterThan(0);
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  fireEvent.click(screen.getByRole('button', { name: '{amount}' }));
+  expect(writeText).toHaveBeenCalledWith('{amount}');
+  expect(await screen.findByText('Copied {amount}')).toBeTruthy();
+  writeText.mockRejectedValueOnce(new Error('denied'));
+  fireEvent.click(screen.getByRole('button', { name: '{customerName}' }));
+  expect(await screen.findByText('Copy failed — select and copy the text')).toBeTruthy();
 });

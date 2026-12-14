@@ -40,6 +40,9 @@ Ordered sessions after session 00. One prompt, one fresh session, one commit. Th
                                                          └─ 33d account rows + hover details (web)        ┘
                                                              ├─ 33e policy dialog                        ┐ parallel
                                                              └─ 33f approval steps + notices polish      ┘
+                                                                 ├─ 33g simpler account rows             ┐ parallel
+                                                                 ├─ 33h notices table + Approve on top   ├ parallel
+                                                                 └─ 33i policy dialog hierarchy          ┘
                                                      └─ 31 integration pass
                                                          └─ 32 docs
 ```
@@ -97,7 +100,10 @@ Ordered sessions after session 00. One prompt, one fresh session, one commit. Th
 | 33d | Account rows: plans, credited time, hover details | `33d-web-account-rows.v1.md` | 33a | 33b, 33c |
 | 33e | Policy settings dialog | `33e-web-policy-dialog.v1.md` | 33b, 33c, 33d | 33f |
 | 33f | Approval steps, already-credited totals, notices polish | `33f-web-approval-steps.v1.md` | 33b, 33c, 33d | 33e |
-| 31 | Cross-extension integration pass | `31-integration.v1.md` | 33e, 33f | — |
+| 33g | Simpler account rows | `33g-web-account-rows-simpler.v1.md` | 33e, 33f | 33h, 33i |
+| 33h | Notices table, placeholder sidebar, Approve on top | `33h-web-notices-table.v1.md` | 33e, 33f | 33g, 33i |
+| 33i | Policy dialog visual hierarchy | `33i-web-policy-dialog-hierarchy.v1.md` | 33e, 33f | 33g, 33h |
+| 31 | Cross-extension integration pass | `31-integration.v1.md` | 33g, 33h, 33i | — |
 | 32 | README and prompting journal | `32-docs.v1.md` | 31 | — |
 
 Optional parallel tracks: core 05–07 ∥ data 08–14, and approval 17–18 ∥ web 19–21. They touch disjoint folders. Within a track, sessions run in order. Run the tracks sequentially if you prefer simpler reviews. 04 runs before both tracks because it may change `pnpm-lock.yaml`, and 08 may too.
