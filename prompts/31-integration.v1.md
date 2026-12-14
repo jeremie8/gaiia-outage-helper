@@ -20,6 +20,8 @@ Prove the extensions and the redesign work together, fix what doesn't, and remov
 - The approval result lists accounts by name only; two "Shawn McIntyre" rows look identical. Show the account number, as the table and notices do.
 - A collapsed notice preview shows its first line, which is usually just "Hello <name>,". Show the first line that isn't a greeting, or the first ~100 characters on one line.
 
+- The policy dialog shows the fallback enum value as lowercase "unknown" ("Payment types: … unknown"). Label it "Unknown" or "Other / unrecognized", consistent with the other chips.
+
 ## Files you may touch
 
 `apps/web/test/integration/**`, `apps/api/test/integration/**`; for integration fixes, any file under the three extensions' folders plus `apps/web/src/features/review/**` and `apps/web/src/features/approval/**`. Nothing else without explaining why.

@@ -4,6 +4,7 @@ import { getHealth } from './api/client.js';
 import { ReviewPage } from './features/review/ReviewPage.js';
 import { IncidentList } from './features/incidents/IncidentList.js';
 import { Badge } from './ui/index.js';
+import { PolicySettings } from './features/policy-editor/PolicyEditorPanel.js';
 import { ThemeToggle } from './ui/ThemeToggle.js';
 
 function navigate(id: string | null) {
@@ -39,6 +40,7 @@ export function App() {
                 </Badge>
               )}
             </span>
+            <PolicySettings />
             <ThemeToggle />
           </div>
         </div>

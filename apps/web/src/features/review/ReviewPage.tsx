@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { CreditPolicy, IncidentContextResponse } from '@oca/shared';
-import { getIncidentContext, getPolicy } from '../../api/client.js';
+import { getIncidentContext, getPolicySettings, policyKey } from '../../api/client.js';
 import { ApproveButton } from '../approval/ApproveButton.js';
 import { RunsPanel } from '../runs/RunsPanel.js';
 import { NoticesPanel } from '../notices/NoticesPanel.js';
-import { PolicyEditorPanel } from '../policy-editor/PolicyEditorPanel.js';
+import { PolicySettings } from '../policy-editor/PolicyEditorPanel.js';
 import { ReviewTable } from './ReviewTable.js';
 import { useReviewState } from './useReviewState.js';
 import { Alert, Badge, Card, Spinner } from '../../ui/index.js';
@@ -41,9 +41,11 @@ function Review({
   context,
   policy,
   onBack,
+  source,
 }: {
   context: IncidentContextResponse;
   policy: CreditPolicy;
+  source: string;
   onBack?: () => void;
 }) {
   const [tab, setTab] = useState(0);
@@ -60,9 +62,6 @@ function Review({
     overrides,
     setOverrides,
     notices,
-    policy: activePolicy,
-    basePolicy,
-    setPolicy,
     includedTotalsByCurrency,
     excludedAccountIds,
     toggleExcluded,
@@ -74,6 +73,7 @@ function Review({
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-3xl font-bold">{context.incident.name}</h1>
+          <PolicySettings id={context.incident.id} source={source} />
           <Badge
             variant={
               context.incident.status === 'RESOLVED'
@@ -107,7 +107,7 @@ function Review({
       <RunsPanel context={context} result={result} mode="changes" />
       <ApproveButton
         context={context}
-        policy={activePolicy}
+        policy={policy}
         accounts={result.accounts}
         excludedAccountIds={excludedAccountIds}
         totals={includedTotalsByCurrency}
@@ -135,7 +135,6 @@ function Review({
         hidden={tab !== 0}
         className="space-y-4 motion-safe:animate-[fadeIn_200ms_ease-out]"
       >
-        <PolicyEditorPanel policy={activePolicy} basePolicy={basePolicy} onChange={setPolicy} />
         <ReviewTable
           accounts={result.accounts}
           context={context}
@@ -169,7 +168,7 @@ function Review({
         />
         <ApproveButton
           context={context}
-          policy={activePolicy}
+          policy={policy}
           accounts={result.accounts}
           excludedAccountIds={excludedAccountIds}
           totals={includedTotalsByCurrency}
@@ -183,8 +182,8 @@ function Review({
 
 export function ReviewPage({ id, onBack }: { id: string; onBack?: () => void }) {
   const context = useQuery({ queryKey: ['context', id], queryFn: () => getIncidentContext(id) });
-  const policy = useQuery({ queryKey: ['policy'], queryFn: getPolicy });
-  if ((!context.data && context.isError) || (!policy.data && policy.isError))
+  const policy = useQuery({ queryKey: policyKey(id), queryFn: () => getPolicySettings(id) });
+  if ((!context.data && context.isError) || policy.isError)
     return (
       <div className="space-y-4">
         <BackLink onBack={onBack} />
@@ -200,5 +199,13 @@ export function ReviewPage({ id, onBack }: { id: string; onBack?: () => void }) 
         </div>
       </Card>
     );
-  return <Review key={id} context={context.data} policy={policy.data} onBack={onBack} />;
+  return (
+    <Review
+      key={id}
+      context={context.data}
+      policy={policy.data.policy}
+      source={policy.data.source}
+      onBack={onBack}
+    />
+  );
 }

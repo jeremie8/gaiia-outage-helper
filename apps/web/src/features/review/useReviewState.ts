@@ -16,13 +16,11 @@ import type {
 
 export function useReviewState(
   context: IncidentContext & { priorRuns?: CreditRun[] },
-  initialPolicy: CreditPolicy,
+  policy: CreditPolicy,
   now: number,
 ) {
   const [templates, setTemplates] = useState<NoticeTemplates>(DEFAULT_NOTICE_TEMPLATES);
   const [overrides, setOverrides] = useState<Record<string, Notice>>({});
-  const [basePolicy] = useState(initialPolicy);
-  const [policy, setPolicy] = useState(basePolicy);
   const [excludedIds, setExcludedAccountIds] = useState<string[]>([]);
   const result = useMemo(
     () => applyPriorRuns(computeCredits(context, policy, now), context.priorRuns ?? []),
@@ -69,9 +67,6 @@ export function useReviewState(
     overrides,
     setOverrides,
     notices,
-    basePolicy,
-    policy,
-    setPolicy,
     excludedAccountIds,
     toggleExcluded,
     result,

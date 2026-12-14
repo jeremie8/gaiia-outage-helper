@@ -780,6 +780,20 @@ Copy this block for each session run, accepted or rejected. For a rejected attem
   - 33e was split into 33e (policy dialog) and 33f before launch; the combined prompt had grown past one session's budget once the 33c/33d leftovers were added.
   - Coordinator mock check on Northfield: an edited email template reached all three previews, approval showed both steps per account, and the five accounts moved to "Already credited". Result rows still lack account numbers (two "Shawn McIntyre" rows), queued for 31.
 
+### 33e — Policy settings dialog
+
+- **Prompt file**: `33e-web-policy-dialog.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/33e-web-policy-dialog-v1 (base `285e1f9`, cherry-picked after 33f without conflicts)
+- **Outcome**: accepted
+- **One-shot**: yes
+- **Diff stats**: 8 files changed, +448 / −344
+- **Commit**: feat(web): add policy settings dialog
+- **What it produced**: a gear in the app header for the global policy, and a gear next to the incident title for its override, with a "Custom policy" badge. The dialog has grouped settings with plain labels, ⓘ explanations and toggle chips. The review now computes from the incident's effective saved policy, and the old expandable panel is gone.
+- **What surprised me / lesson**:
+  - `Popover` portals to `body`, which renders behind a modal `<dialog>`, so the session used an in-dialog tooltip for setting help.
+  - Coordinator mock check: a minimum of 5 h saved on Riverside survived a reload, and the API reported `source: incident`. The override was deleted afterwards.
+
 ### NN — <session title>
 
 - **Prompt file**: `NN-slug.vK.md`

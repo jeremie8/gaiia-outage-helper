@@ -1,7 +1,15 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { computeCredits, explainLine } from '@oca/core';
 import { DEFAULT_POLICY, incidentContextSchema } from '@oca/shared';
-import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { formatMoney } from '../../money.js';
 import { ReviewTable } from './ReviewTable.js';
@@ -77,7 +85,11 @@ it('shows the ongoing window and totals by currency', async () => {
     'fetch',
     vi.fn((url: string) =>
       Promise.resolve(
-        Response.json(url === '/api/policy' ? DEFAULT_POLICY : { ...context, priorRuns: [] }),
+        Response.json(
+          String(url).endsWith('/policy')
+            ? { policy: DEFAULT_POLICY, source: 'config' }
+            : { ...context, priorRuns: [] },
+        ),
       ),
     ),
   );
@@ -104,7 +116,7 @@ it('shows an error when the context request fails', async () => {
     'fetch',
     vi.fn((url: string) =>
       Promise.resolve(
-        url === '/api/policy'
+        String(url).endsWith('/policy')
           ? Response.json(DEFAULT_POLICY)
           : Response.json({ error: 'UPSTREAM_ERROR' }, { status: 502 }),
       ),
@@ -133,7 +145,11 @@ it('shows account rows and updates totals when excluded', async () => {
     'fetch',
     vi.fn((url: string) =>
       Promise.resolve(
-        Response.json(url === '/api/policy' ? DEFAULT_POLICY : { ...context, priorRuns: [] }),
+        Response.json(
+          String(url).endsWith('/policy')
+            ? { policy: DEFAULT_POLICY, source: 'config' }
+            : { ...context, priorRuns: [] },
+        ),
       ),
     ),
   );
@@ -245,7 +261,11 @@ it('filters and sorts accounts without changing totals', async () => {
     'fetch',
     vi.fn((url: string) =>
       Promise.resolve(
-        Response.json(url === '/api/policy' ? DEFAULT_POLICY : { ...context, priorRuns: [] }),
+        Response.json(
+          String(url).endsWith('/policy')
+            ? { policy: DEFAULT_POLICY, source: 'config' }
+            : { ...context, priorRuns: [] },
+        ),
       ),
     ),
   );
@@ -284,14 +304,15 @@ it('collapses identical plan badges', () => {
 });
 
 it('retains exclusions across a temporary zero credit and changes to other accounts', () => {
-  const { result } = renderHook(() =>
-    useReviewState(context, DEFAULT_POLICY, Date.parse('2026-06-11T00:00:00Z')),
+  const { result, rerender } = renderHook(
+    ({ policy }) => useReviewState(context, policy, Date.parse('2026-06-11T00:00:00Z')),
+    { initialProps: { policy: DEFAULT_POLICY } },
   );
   act(() => result.current.toggleExcluded('a'));
-  act(() => result.current.setPolicy({ ...DEFAULT_POLICY, minimumOutageHours: 100 }));
+  rerender({ policy: { ...DEFAULT_POLICY, minimumOutageHours: 100 } });
   expect(result.current.excludedAccountIds).toEqual([]);
   act(() => result.current.toggleExcluded('b'));
-  act(() => result.current.setPolicy(DEFAULT_POLICY));
+  rerender({ policy: DEFAULT_POLICY });
   expect(result.current.excludedAccountIds).toEqual(['a', 'b']);
 });
 it('shows a reason for a zero-price plan', () => {
@@ -437,7 +458,11 @@ it('shows prior credits and deltas from the incident context', async () => {
     'fetch',
     vi.fn((url: string) =>
       Promise.resolve(
-        Response.json(url === '/api/policy' ? DEFAULT_POLICY : { ...context, priorRuns }),
+        Response.json(
+          String(url).endsWith('/policy')
+            ? { policy: DEFAULT_POLICY, source: 'config' }
+            : { ...context, priorRuns },
+        ),
       ),
     ),
   );
@@ -459,7 +484,11 @@ it('switches tabs with the keyboard and hides empty history', async () => {
     'fetch',
     vi.fn((url: string) =>
       Promise.resolve(
-        Response.json(url === '/api/policy' ? DEFAULT_POLICY : { ...context, priorRuns: [] }),
+        Response.json(
+          String(url).endsWith('/policy')
+            ? { policy: DEFAULT_POLICY, source: 'config' }
+            : { ...context, priorRuns: [] },
+        ),
       ),
     ),
   );
@@ -500,7 +529,11 @@ it('sends edited notices only for included customers', async () => {
     return Promise.resolve(
       url.endsWith('/approve')
         ? Response.json({ runRef: 'run', csv: '', csvFileName: 'credits.csv', notes: [] })
-        : Response.json(url === '/api/policy' ? DEFAULT_POLICY : resolved),
+        : Response.json(
+            String(url).endsWith('/policy')
+              ? { policy: DEFAULT_POLICY, source: 'config' }
+              : resolved,
+          ),
     );
   });
   vi.stubGlobal('fetch', fetchMock);
@@ -536,4 +569,41 @@ it('sends edited notices only for included customers', async () => {
   expect(body.notices).toEqual([
     expect.objectContaining({ accountId: 'a', body: 'Personal credit' }),
   ]);
+});
+it('recomputes the review after saving an incident policy', async () => {
+  vi.setSystemTime(new Date('2026-06-11T00:00:00Z'));
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  let policy = DEFAULT_POLICY;
+  const fetcher = vi.fn((url: string, init?: RequestInit) => {
+    if (String(url).endsWith('/policy')) {
+      if (init?.method === 'PUT') policy = { ...DEFAULT_POLICY, minimumOutageHours: 48 };
+      return Promise.resolve(
+        Response.json({ policy, source: init?.method === 'PUT' ? 'incident' : 'config' }),
+      );
+    }
+    return Promise.resolve(Response.json({ ...context, priorRuns: [] }));
+  });
+  vi.stubGlobal('fetch', fetcher);
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <ReviewPage id="i" />
+    </QueryClientProvider>,
+  );
+  await screen.findByRole('heading', { name: 'Fiber outage' });
+  expect(screen.getByText('Credited').nextElementSibling?.textContent).toBe('2');
+  fireEvent.click(screen.getByRole('button', { name: 'Credit policy for this incident' }));
+  const hours = await screen.findByLabelText(/Minimum affected time/);
+  fireEvent.change(hours, { target: { value: '48' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() =>
+    expect(screen.getByText('Credited').nextElementSibling?.textContent).toBe('0'),
+  );
+  expect(fetcher).toHaveBeenCalledWith(
+    '/api/incidents/i/policy',
+    expect.objectContaining({ method: 'PUT' }),
+  );
 });

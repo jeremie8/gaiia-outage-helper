@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   creditPolicySchema,
   noBillingPeriodFallbackSchema,
@@ -8,210 +9,323 @@ import {
   subscriptionStatusEnum,
   type CreditPolicy,
 } from '@oca/shared';
-import { Badge, Button, Card } from '../../ui/index.js';
+import { clearPolicy, getPolicySettings, policyKey, savePolicy } from '../../api/client.js';
+import { Alert, Badge, Button } from '../../ui/index.js';
+import { Popover } from '../../ui/Popover.js';
 
-const inputClass =
-  'rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text focus-visible:outline-2 focus-visible:outline-accent';
-
+const inputClass = 'rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text';
+const labels: Record<string, string> = {
+  RECURRING: 'Recurring',
+  ONE_TIME: 'One-time',
+  PREPAID: 'Prepaid',
+  DEBIT: 'Charge',
+  DISCOUNT: 'Discount',
+  FEE: 'Fee',
+  INTERNET_PLAN: 'Internet plan',
+  MOBILE_PLAN: 'Mobile plan',
+  MOBILE_ADD_ON: 'Mobile add-on',
+  VOICE_PLAN: 'Voice plan',
+  TV_PLAN: 'TV plan',
+  TV_ADD_ON: 'TV add-on',
+  OTHER: 'Other',
+  ACTIVE: 'Active',
+  PENDING: 'Pending',
+  SUSPENDED: 'Suspended',
+  CANCELLED: 'Cancelled',
+};
 type ListKey =
   | 'creditablePaymentStrategies'
   | 'creditableProductTypes'
   | 'creditableCategoryTypes'
   | 'excludedStatuses';
 
-function samePolicy(a: CreditPolicy, b: CreditPolicy) {
-  return (Object.keys(a) as (keyof CreditPolicy)[]).every((key) => {
-    const left = a[key];
-    const right = b[key];
-    return Array.isArray(left) && Array.isArray(right)
-      ? left.length === right.length && left.every((value) => right.includes(value))
-      : left === right;
-  });
+function Help({ text }: { text: string }) {
+  const [visible, setVisible] = useState(false);
+  const id = useId();
+  return (
+    <span
+      className="relative inline-block"
+      onMouseEnter={() => setVisible(true)}
+      onMouseLeave={() => setVisible(false)}
+      onFocus={() => setVisible(true)}
+      onBlur={() => setVisible(false)}
+    >
+      <span tabIndex={0} aria-label="More information" aria-describedby={visible ? id : undefined}>
+        ⓘ
+      </span>
+      {visible && (
+        <span
+          id={id}
+          role="tooltip"
+          className="absolute bottom-full left-0 z-50 w-72 rounded border border-border bg-surface p-3 text-xs font-normal text-text shadow-lg"
+        >
+          {text}
+        </span>
+      )}
+    </span>
+  );
 }
 
-export function PolicyEditorPanel({
-  policy,
-  basePolicy,
-  onChange,
-}: {
-  policy: CreditPolicy;
-  basePolicy: CreditPolicy;
-  onChange: (policy: CreditPolicy) => void;
-}) {
+export function PolicySettings({ id, source }: { id?: string; source?: string }) {
+  const client = useQueryClient();
   const [open, setOpen] = useState(false);
-  const [hours, setHours] = useState(String(policy.minimumOutageHours));
+  const [closing, setClosing] = useState(false);
+  const [draft, setDraft] = useState<CreditPolicy | null>(null);
+  const [hours, setHours] = useState('');
   const [error, setError] = useState('');
-
-  function update(candidate: CreditPolicy) {
-    const parsed = creditPolicySchema.safeParse(candidate);
-    if (parsed.success) onChange(parsed.data);
-    else setError('Enter hours from 0 to 168 in half-hour increments.');
+  const [pending, setPending] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (open) dialog.current?.showModal();
+  }, [open]);
+  useEffect(() => {
+    if (!closing) return;
+    const timer = window.setTimeout(
+      () => {
+        setOpen(false);
+        setClosing(false);
+      },
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 150,
+    );
+    return () => window.clearTimeout(timer);
+  }, [closing]);
+  async function begin() {
+    setError('');
+    try {
+      const data = await client.fetchQuery({
+        queryKey: policyKey(id),
+        queryFn: () => getPolicySettings(id),
+      });
+      setDraft(data.policy);
+      setHours(String(data.policy.minimumOutageHours));
+      setOpen(true);
+    } catch {
+      setError('Could not load policy. Please try again.');
+    }
   }
-
-  function group(label: string, key: ListKey, options: readonly string[]) {
-    const selected: readonly string[] = policy[key];
+  async function persist(reset: boolean) {
+    if (!draft) return;
+    const parsed = creditPolicySchema.safeParse({
+      ...draft,
+      minimumOutageHours: hours.trim() === '' ? NaN : Number(hours),
+    });
+    if (!reset && !parsed.success) {
+      setError('Enter a valid non-negative number of hours.');
+      return;
+    }
+    setPending(true);
+    setError('');
+    try {
+      const saved = reset ? await clearPolicy(id) : await savePolicy(parsed.data!, id);
+      client.setQueryData(policyKey(id), saved);
+      await client.invalidateQueries({ queryKey: ['policy'] }, { throwOnError: true });
+      setClosing(true);
+    } catch {
+      setError('Could not save policy. Please try again.');
+    } finally {
+      setPending(false);
+    }
+  }
+  function group(label: string, description: string, key: ListKey, options: readonly string[]) {
+    if (!draft) return null;
+    const selected: readonly string[] = draft[key];
     return (
       <fieldset className="space-y-2">
-        <legend className="text-sm font-semibold">{label}</legend>
-        <div className="flex flex-wrap gap-x-5 gap-y-2">
+        <legend className="text-sm font-semibold">
+          {label} <Help text={description} />
+        </legend>
+        <div className="flex flex-wrap gap-2">
           {options.map((value) => (
-            <label key={value} className="flex items-center gap-2 text-sm">
+            <label
+              key={value}
+              className={`cursor-pointer rounded-full border px-3 py-1 text-sm focus-within:outline-2 focus-within:outline-accent ${selected.includes(value) ? 'border-accent bg-accent/10' : 'border-border'}`}
+            >
               <input
+                className="sr-only"
                 type="checkbox"
                 checked={selected.includes(value)}
                 onChange={() => {
                   const values = selected.includes(value)
                     ? selected.filter((item) => item !== value)
                     : [...selected, value];
-                  const candidate = creditPolicySchema.safeParse({ ...policy, [key]: values });
-                  if (candidate.success) onChange(candidate.data);
+                  const parsed = creditPolicySchema.safeParse({ ...draft, [key]: values });
+                  if (parsed.success) setDraft(parsed.data);
                 }}
               />
-              {value}
+              {labels[value] ?? value.toLowerCase().replaceAll('_', ' ')}
             </label>
           ))}
         </div>
       </fieldset>
     );
   }
-
+  const scope = id ? 'Credit policy for this incident' : 'Credit policy for all incidents';
   return (
-    <Card>
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+    <>
+      <Popover details={scope}>
         <button
           type="button"
-          className="flex items-center gap-2 rounded font-semibold focus-visible:outline-2 focus-visible:outline-accent"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
+          aria-label={scope}
+          className="rounded p-1 text-lg focus-visible:outline-2 focus-visible:outline-accent"
+          onClick={() => void begin()}
         >
-          <span aria-hidden="true">{open ? '▾' : '▸'}</span> Credit policy
+          ⚙
         </button>
-        <div className="flex items-center gap-2">
-          {!samePolicy(policy, basePolicy) && <Badge variant="info">Modified</Badge>}
-          <Button
-            type="button"
-            onClick={() => {
-              setHours(String(basePolicy.minimumOutageHours));
-              setError('');
-              onChange(basePolicy);
-            }}
-          >
-            Reset to ISP policy
-          </Button>
-        </div>
-      </div>
-      {open && (
-        <div className="space-y-5 border-t border-border px-5 py-4">
-          <div className="space-y-1">
-            <label htmlFor="minimum-outage-hours" className="block text-sm font-semibold">
-              Minimum outage hours per subscription's affected time
-            </label>
-            <input
-              id="minimum-outage-hours"
-              className={inputClass}
-              type="number"
-              min="0"
-              max="168"
-              step="0.5"
-              value={hours}
-              aria-invalid={Boolean(error)}
-              aria-describedby={error ? 'minimum-outage-error' : undefined}
-              onChange={(event) => {
-                const value = event.target.value;
-                setHours(value);
-                const number = value.trim() === '' ? NaN : Number(value);
-                if (
-                  !Number.isFinite(number) ||
-                  number < 0 ||
-                  number > 168 ||
-                  !Number.isInteger(number * 2)
-                ) {
-                  setError('Enter hours from 0 to 168 in half-hour increments.');
-                } else {
-                  setError('');
-                  update({ ...policy, minimumOutageHours: number });
-                }
-              }}
-            />
-            {error && (
-              <p id="minimum-outage-error" className="text-sm text-danger-foreground" role="alert">
-                {error}
-              </p>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-x-6 gap-y-2">
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={policy.roundUpToWholeDays}
-                onChange={(event) =>
-                  update({ ...policy, roundUpToWholeDays: event.target.checked })
-                }
-              />
-              Round up to whole days
-            </label>
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={policy.capAtOneBillingPeriod}
-                onChange={(event) =>
-                  update({ ...policy, capAtOneBillingPeriod: event.target.checked })
-                }
-              />
-              Cap at one billing period
-            </label>
-          </div>
-          {group(
-            'Creditable payment strategies',
-            'creditablePaymentStrategies',
-            paymentStrategyEnum.options,
-          )}
-          {group('Creditable product types', 'creditableProductTypes', productTypeEnum.options)}
-          {group(
-            'Creditable category types',
-            'creditableCategoryTypes',
-            productCategoryTypeEnum.options,
-          )}
-          {group(
-            'Excluded subscription statuses',
-            'excludedStatuses',
-            subscriptionStatusEnum.options,
-          )}
-          <div className="flex flex-wrap gap-5">
-            <label className="space-y-1 text-sm font-semibold">
-              <span className="block">No billing period fallback</span>
-              <select
-                className={inputClass}
-                value={policy.noBillingPeriodFallback}
-                onChange={(event) => {
-                  const parsed = noBillingPeriodFallbackSchema.safeParse(event.target.value);
-                  if (parsed.success) update({ ...policy, noBillingPeriodFallback: parsed.data });
-                }}
-              >
-                <option value="calendarMonth">Calendar month</option>
-                <option value="fixed30Days">Fixed 30 days</option>
-              </select>
-            </label>
-            <label className="space-y-1 text-sm font-semibold">
-              <span className="block">Required contact subscription (empty = none)</span>
-              <input
-                className={inputClass}
-                type="text"
-                value={policy.noticeRequiredContactSubscription ?? ''}
-                onChange={(event) =>
-                  update({
-                    ...policy,
-                    noticeRequiredContactSubscription: event.target.value || null,
-                  })
-                }
-              />
-            </label>
-          </div>
-          <p className="text-sm text-text-muted">
-            Changes apply only to this review and are not saved to the ISP policy.
+      </Popover>
+      {id && source === 'incident' && <Badge variant="info">Custom policy</Badge>}
+      {!open && error && <Alert variant="danger">{error}</Alert>}
+      {open && draft && (
+        <dialog
+          ref={dialog}
+          aria-labelledby="policy-title"
+          onCancel={(event) => {
+            event.preventDefault();
+            if (!pending) setClosing(true);
+          }}
+          className={`approval-dialog ${closing ? 'closing' : ''} fixed inset-0 z-40 m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-card border border-border bg-surface p-6 text-text shadow-xl backdrop:bg-black/60`}
+        >
+          <h2 id="policy-title" className="text-xl font-bold">
+            Credit policy
+          </h2>
+          <p className="mt-1 text-sm text-text-muted">
+            {id
+              ? source === 'incident'
+                ? 'This incident uses its own policy.'
+                : 'This incident uses the default policy.'
+              : 'Default policy for all incidents.'}
           </p>
-        </div>
+          <div className="mt-5 space-y-5">
+            <section className="space-y-4">
+              <h3 className="font-bold">Who qualifies</h3>
+              <label className="block text-sm font-semibold">
+                Minimum affected time{' '}
+                <Help text="Subscriptions affected for less than this receive no credit; for example, 3 hours does not meet a 4 hour minimum." />
+                <div>
+                  <input
+                    className={inputClass}
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={hours}
+                    onChange={(e) => setHours(e.target.value)}
+                  />{' '}
+                  <span>hours</span>
+                </div>
+              </label>
+              {group(
+                'Payment types',
+                'Only selected payment types qualify; for example, recurring plans can qualify.',
+                'creditablePaymentStrategies',
+                paymentStrategyEnum.options,
+              )}
+              {group(
+                'Charge types',
+                'Only selected charge types qualify; for example, discounts can be excluded.',
+                'creditableProductTypes',
+                productTypeEnum.options,
+              )}
+              {group(
+                'Service categories',
+                'Only selected service categories qualify; for example, internet plans can qualify.',
+                'creditableCategoryTypes',
+                productCategoryTypeEnum.options,
+              )}
+              {group(
+                'Excluded statuses',
+                'Subscriptions with selected statuses do not qualify; for example, pending subscriptions can be excluded.',
+                'excludedStatuses',
+                subscriptionStatusEnum.options,
+              )}
+            </section>
+            <section className="space-y-4">
+              <h3 className="font-bold">How much</h3>
+              {(
+                [
+                  [
+                    'roundUpToWholeDays',
+                    'Round up affected time',
+                    'Round affected time up to whole days; for example, 25 hours becomes 2 days.',
+                  ],
+                  [
+                    'capAtOneBillingPeriod',
+                    'Cap at one billing period',
+                    'Limit credit to one monthly price; for example, a long outage cannot exceed $50 on a $50 plan.',
+                  ],
+                ] as const
+              ).map(([key, label, help]) => (
+                <div key={key} className="flex items-center gap-2">
+                  <label
+                    className={`cursor-pointer rounded-full border px-3 py-1 text-sm focus-within:outline-2 focus-within:outline-accent ${draft[key] ? 'border-accent bg-accent/10' : 'border-border'}`}
+                  >
+                    <input
+                      className="sr-only"
+                      type="checkbox"
+                      checked={draft[key]}
+                      onChange={(e) => setDraft({ ...draft, [key]: e.target.checked })}
+                    />
+                    {label}
+                  </label>
+                  <Help text={help} />
+                </div>
+              ))}
+              <label className="block text-sm font-semibold">
+                Missing billing period{' '}
+                <Help text="Choose the period when an account has no billing day; for example, use the calendar month of the outage." />
+                <div>
+                  <select
+                    className={inputClass}
+                    value={draft.noBillingPeriodFallback}
+                    onChange={(e) => {
+                      const parsed = noBillingPeriodFallbackSchema.safeParse(e.target.value);
+                      if (parsed.success)
+                        setDraft({ ...draft, noBillingPeriodFallback: parsed.data });
+                    }}
+                  >
+                    <option value="calendarMonth">Calendar month</option>
+                    <option value="fixed30Days">Fixed 30 days</option>
+                  </select>
+                </div>
+              </label>
+            </section>
+            <section className="space-y-4">
+              <h3 className="font-bold">Notices</h3>
+              <label className="block text-sm font-semibold">
+                Required contact subscription{' '}
+                <Help text="Require the contact to subscribe to this notice type; for example, account-updates limits notices to subscribers." />
+                <div>
+                  <input
+                    className={inputClass}
+                    value={draft.noticeRequiredContactSubscription ?? ''}
+                    placeholder="None"
+                    onChange={(e) =>
+                      setDraft({
+                        ...draft,
+                        noticeRequiredContactSubscription: e.target.value || null,
+                      })
+                    }
+                  />
+                </div>
+              </label>
+            </section>
+          </div>
+          {error && <Alert variant="danger">{error}</Alert>}
+          <div className="mt-5 flex flex-wrap gap-2">
+            <Button
+              variant="primary"
+              disabled={pending || closing}
+              onClick={() => void persist(false)}
+            >
+              Save
+            </Button>
+            <Button disabled={pending || closing} onClick={() => void persist(true)}>
+              {id ? 'Use default policy' : 'Reset to ISP policy'}
+            </Button>
+            <Button disabled={pending || closing} onClick={() => setClosing(true)}>
+              Cancel
+            </Button>
+          </div>
+        </dialog>
       )}
-    </Card>
+    </>
   );
 }

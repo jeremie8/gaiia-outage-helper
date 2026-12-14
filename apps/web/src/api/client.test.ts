@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { getIncidentContext, getIncidents, getPolicy, HttpError } from './client.js';
+import { getIncidentContext, getIncidents, getPolicySettings, HttpError } from './client.js';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -25,8 +25,8 @@ it('exposes typed HTTP errors and tolerates non-JSON error bodies', async () => 
     'fetch',
     vi.fn(() => Promise.resolve(new Response('bad gateway', { status: 502 }))),
   );
-  await expect(getPolicy()).rejects.toBeInstanceOf(HttpError);
-  await expect(getPolicy()).rejects.toMatchObject({ status: 502, body: undefined });
+  await expect(getPolicySettings()).rejects.toBeInstanceOf(HttpError);
+  await expect(getPolicySettings()).rejects.toMatchObject({ status: 502, body: undefined });
 });
 
 it('rejects successful responses that do not match the schema', async () => {

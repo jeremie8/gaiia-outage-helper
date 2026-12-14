@@ -2,8 +2,9 @@ import {
   apiErrorResponseSchema,
   approveResponseSchema,
   type ApproveRequest,
-  creditPolicySchema,
   healthResponseSchema,
+  policySettingsSchema,
+  type CreditPolicy,
   incidentContextResponseSchema,
   incidentListResponseSchema,
   type ApiErrorResponse,
@@ -59,10 +60,23 @@ export const approve = (incidentId: string, body: ApproveRequest) =>
   });
 
 export const getHealth = () => request('/api/health', healthResponseSchema);
-export const getPolicy = () => request('/api/policy', creditPolicySchema);
 export const getIncidents = () => request('/api/incidents', incidentListResponseSchema);
 export const getIncidentContext = (id: string, fresh = false) =>
   request(
     `/api/incidents/${encodeURIComponent(id)}/context${fresh ? '?fresh=1' : ''}`,
     incidentContextResponseSchema,
   );
+
+export const policyKey = (id?: string) => (id ? ['policy', id] : ['policy', 'settings']);
+const policyUrl = (id?: string) =>
+  id ? `/api/incidents/${encodeURIComponent(id)}/policy` : '/api/policy';
+export const getPolicySettings = (id?: string) =>
+  request(id ? policyUrl(id) : '/api/policy/settings', policySettingsSchema);
+export const savePolicy = (policy: CreditPolicy, id?: string) =>
+  request(policyUrl(id), policySettingsSchema, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(policy),
+  });
+export const clearPolicy = (id?: string) =>
+  request(policyUrl(id), policySettingsSchema, { method: 'DELETE' });
