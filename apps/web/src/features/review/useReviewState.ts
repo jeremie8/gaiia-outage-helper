@@ -14,18 +14,41 @@ import type {
   NoticeTemplates,
 } from '@oca/shared';
 
+const emptyOverrides: Record<string, Notice> = {};
+
 export function useReviewState(
   context: IncidentContext & { priorRuns?: CreditRun[] },
   policy: CreditPolicy,
   now: number,
 ) {
   const [templates, setTemplates] = useState<NoticeTemplates>(DEFAULT_NOTICE_TEMPLATES);
-  const [overrides, setOverrides] = useState<Record<string, Notice>>({});
+  const [savedOverrides, setSavedOverrides] = useState<{
+    key: string;
+    values: Record<string, Notice>;
+  }>();
   const [excludedIds, setExcludedAccountIds] = useState<string[]>([]);
   const result = useMemo(
     () => applyPriorRuns(computeCredits(context, policy, now), context.priorRuns ?? []),
     [context, policy, now],
   );
+  const key = JSON.stringify({
+    accounts: result.accounts.map((account) => ({
+      accountId: account.accountId,
+      totals: account.totalsByCurrency,
+      lines: account.lines.map((line) => [line.subscriptionId, line.deltaCents]),
+    })),
+    contactRule: policy.noticeRequiredContactSubscription,
+    incident: context.incident,
+    contacts: context.accounts,
+  });
+  if (savedOverrides && savedOverrides.key !== key) setSavedOverrides(undefined);
+  const overrides = savedOverrides?.key === key ? savedOverrides.values : emptyOverrides;
+  const setOverrides: React.Dispatch<React.SetStateAction<Record<string, Notice>>> = (update) => {
+    setSavedOverrides((previous) => {
+      const values = previous?.key === key ? previous.values : {};
+      return { key, values: typeof update === 'function' ? update(values) : update };
+    });
+  };
   const excludedAccountIds = useMemo(
     () =>
       excludedIds.filter((id) =>

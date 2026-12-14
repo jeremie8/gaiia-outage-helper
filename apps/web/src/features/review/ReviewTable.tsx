@@ -262,12 +262,21 @@ export function ReviewTable({
                             .length === 1
                             ? 'plan'
                             : 'plans'}{' '}
-                          credited ·{' '}
-                          {
-                            account.lines.filter((line) => !line.credited || line.creditCents <= 0)
-                              .length
-                          }{' '}
-                          not credited
+                          credited
+                          {account.lines.some(
+                            (line) => !line.credited || line.creditCents <= 0,
+                          ) && (
+                            <>
+                              {' '}
+                              ·{' '}
+                              {
+                                account.lines.filter(
+                                  (line) => !line.credited || line.creditCents <= 0,
+                                ).length
+                              }{' '}
+                              not credited
+                            </>
+                          )}
                           <button
                             type="button"
                             className="ml-2 rounded text-accent focus-visible:outline-2 focus-visible:outline-accent"

@@ -882,6 +882,25 @@ Copy this block for each session run, accepted or rejected. For a rejected attem
 - **What it produced**: a sticky totals bar on both tabs with a 12 px gap and a stronger shadow when pinned (`IntersectionObserver` sentinel). Tall wrapped bars aren't pinned.
 - **What surprised me / lesson**: each parallel session was green alone, but together two of 33l's new tests still mocked the policy source `config`, which 33k had just renamed to `default`. Running the full checks after every cherry-pick, not only after each merge, is what caught it.
 
+### 31 — Cross-extension integration pass
+
+- **Prompt file**: `31-integration.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/31-integration-v1 (base `92570e5`)
+- **Outcome**: accepted
+- **One-shot**: yes
+- **Diff stats**: 9 files changed, +389 / −11 (mostly tests)
+- **Commit**: test: add cross-extension integration tests
+- **What it produced**:
+  - Web and API integration tests: a saved incident policy flows into notices and the run, notices follow `deltaCents`, and edited notices reach the approve request and the notes.
+  - Account numbers on approval result rows, and no "· 0 not credited".
+  - API tests on in-memory SQLite, which removes the shared-file lock seen in 33h.
+  - Customer notice edits are dropped when the credit data under them changes.
+- **What surprised me / lesson**:
+  - The prompt was written before the 33-series redesign and was rewritten twice as the coordinator collected findings; the "Found by the coordinator" list worked as a running backlog.
+  - Known limit: for an ongoing incident the totals change every minute, so a per-customer edit is reset. Approval is blocked for ongoing incidents anyway.
+  - Coordinator mock check on Riverside: approval showed "Account credited" plus "Email sent" or "No notice: Opted out" with account numbers, and all nine accounts moved to "Already credited".
+
 ### NN — <session title>
 
 - **Prompt file**: `NN-slug.vK.md`

@@ -188,7 +188,7 @@ it('shows explanations on focus and expands only multiple plans', () => {
       ]}
     />,
   );
-  expect(screen.getByText(/2 plans credited · 0 not credited/)).toBeDefined();
+  expect(screen.getByText(/2 plans credited/)).toBeDefined();
   const button = screen.getByRole('button', { name: '2 plans' });
   fireEvent.click(button);
   expect(button.getAttribute('aria-expanded')).toBe('true');

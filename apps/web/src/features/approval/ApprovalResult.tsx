@@ -32,6 +32,7 @@ export function ApprovalResult({ response, context, pending, onRetry, notices }:
           </p>
           <ul className="divide-y divide-border">
             {response.notes.map((note) => {
+              const account = context.accounts.find((item) => item.id === note.accountId);
               const notice = notices.find((item) => item.accountId === note.accountId);
               const reason =
                 notice?.channel !== 'skipped'
@@ -42,8 +43,7 @@ export function ApprovalResult({ response, context, pending, onRetry, notices }:
               return (
                 <li className="space-y-2 py-3" key={note.accountId}>
                   <strong>
-                    {context.accounts.find((account) => account.id === note.accountId)
-                      ?.displayName ?? note.accountId}
+                    {account?.displayName ?? note.accountId} {account && `(#${account.readableId})`}
                   </strong>
                   <div>
                     <Badge variant={note.status === 'failed' ? 'danger' : 'success'}>
