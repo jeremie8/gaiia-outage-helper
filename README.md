@@ -72,7 +72,6 @@ web  <---->  api  <---->  gaiia or fixtures
 - Apply credits in gaiia and send notices when suitable APIs and production safeguards are available.
 - Add authentication and hosting for more than one local user; consider webhooks for automatic updates.
 - Address taxes, metered or tiered pricing, and currency conversion if needed. The POC uses pre-tax values and groups totals by currency.
-- A live approval check against the sandbox is still pending.
 
 ## How it was built
 
