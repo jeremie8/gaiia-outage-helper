@@ -108,7 +108,7 @@ function computeLine(
     kind: 'rounding',
     affectedHours: hours,
     creditedDays,
-    roundedUp: creditedDays * 24 > hours,
+    roundedUp: creditedDays > hours / 24,
   });
 
   const period = billingPeriod(window.start, billingPeriodDay, policy.noBillingPeriodFallback);

@@ -88,7 +88,7 @@ function lineFor(
 describe('explainLine', () => {
   it('explains the SPEC 3-day example', () => {
     expect(explainLine(lineFor(JUNE_3_DAYS))).toBe(
-      'Super 500 — $57.99/month. Outage 72h (Jun 10 00:00 → Jun 13 00:00 UTC), in service the whole time. 72h rounds up to 3 days. Billing period Jun 1 → Jun 30 = 30 days. $57.99 × 3 ÷ 30 = $5.80.',
+      'Super 500 — $57.99/month. Outage 72h (Jun 10 00:00 → Jun 13 00:00 UTC), in service the whole time. Billing period Jun 1 → Jun 30 = 30 days. $57.99 × 3 ÷ 30 = $5.80.',
     );
   });
 
@@ -150,7 +150,7 @@ describe('explainLine', () => {
   it('explains a capped line', () => {
     const line = lineFor(['2026-06-01T00:00:00Z', '2026-07-16T00:00:00Z']);
     expect(explainLine(line)).toBe(
-      'Super 500 — $57.99/month. Outage 1080h (Jun 1 00:00 → Jul 16 00:00 UTC), in service the whole time. 1080h rounds up to 45 days. Billing period Jun 1 → Jun 30 = 30 days. $57.99 × 45 ÷ 30 = $86.99, capped at one month: $57.99.',
+      'Super 500 — $57.99/month. Outage 1080h (Jun 1 00:00 → Jul 16 00:00 UTC), in service the whole time. Billing period Jun 1 → Jun 30 = 30 days. $57.99 × 45 ÷ 30 = $86.99, capped at one month: $57.99.',
     );
   });
 
@@ -164,7 +164,7 @@ describe('explainLine', () => {
   it('includes the customPercent warning', () => {
     const line = lineFor(JUNE_3_DAYS, { customPercent: 50 });
     expect(explainLine(line)).toBe(
-      'Super 500 — $57.99/month. Outage 72h (Jun 10 00:00 → Jun 13 00:00 UTC), in service the whole time. 72h rounds up to 3 days. Billing period Jun 1 → Jun 30 = 30 days. $57.99 × 3 ÷ 30 = $5.80. Custom percent discount ignored: credits use the undiscounted price.',
+      'Super 500 — $57.99/month. Outage 72h (Jun 10 00:00 → Jun 13 00:00 UTC), in service the whole time. Billing period Jun 1 → Jun 30 = 30 days. $57.99 × 3 ÷ 30 = $5.80. Custom percent discount ignored: credits use the undiscounted price.',
     );
   });
 
@@ -211,7 +211,7 @@ describe('explainLine', () => {
       { account: { billingPeriodDay: null } },
     );
     expect(explainLine(line)).toBe(
-      'Super 500 — 2 × CA$600.00 = CA$1,200.00/month (custom price). Outage 72h (Jul 10 00:00 → Jul 13 00:00 UTC), in service for 24h (from Jul 11 12:00 until Jul 12 12:00). 24h rounds up to 1 day. Billing period Jul 1 → Jul 31 (calendar month, no billing day set) = 31 days. CA$1,200.00 × 1 ÷ 31 = CA$38.71.',
+      'Super 500 — 2 × CA$600.00 = CA$1,200.00/month (custom price). Outage 72h (Jul 10 00:00 → Jul 13 00:00 UTC), in service for 24h (from Jul 11 12:00 until Jul 12 12:00). Billing period Jul 1 → Jul 31 (calendar month, no billing day set) = 31 days. CA$1,200.00 × 1 ÷ 31 = CA$38.71.',
     );
   });
 
@@ -225,7 +225,21 @@ describe('explainLine', () => {
       },
     );
     expect(explainLine(line)).toBe(
-      'Super 500 — $30.00/month (discounted price). Outage 30h (Jun 10 00:00 → Jun 11 06:00 UTC), in service the whole time. 30h is not rounded to whole days. Billing period Jun 10 → Jul 9 (fixed 30 days, no billing day set) = 30 days. $30.00 × 30h ÷ 720h = $1.25.',
+      'Super 500 — $30.00/month (discounted price). Outage 30h (Jun 10 00:00 → Jun 11 06:00 UTC), in service the whole time. Billing period Jun 10 → Jul 9 (fixed 30 days, no billing day set) = 30 days. $30.00 × 30h ÷ 720h = $1.25.',
+    );
+  });
+
+  it('does not report rounding for fractional hours when rounding is off', () => {
+    const line = lineFor(
+      ['2026-06-10T00:00:00Z', '2026-06-10T00:23:00Z'],
+      {},
+      {
+        policy: { minimumOutageHours: 0, roundUpToWholeDays: false },
+      },
+    );
+    expect(explainLine(line)).not.toContain('rounds up');
+    expect(line.steps).toContainEqual(
+      expect.objectContaining({ kind: 'rounding', roundedUp: false }),
     );
   });
 

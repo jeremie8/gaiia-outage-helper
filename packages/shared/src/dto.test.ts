@@ -4,6 +4,7 @@ import {
   apiErrorResponseSchema,
   apiErrorSchema,
   approveRequestSchema,
+  noteResultSchema,
   approveResponseSchema,
   creditPolicySchema,
   creditRunSchema,
@@ -114,7 +115,12 @@ const cases: {
   {
     name: 'approve request',
     schema: approveRequestSchema,
-    valid: { policy: DEFAULT_POLICY, excludedAccountIds: ['acc_2'], expectedTotalsByCurrency: {} },
+    valid: {
+      policy: DEFAULT_POLICY,
+      notices: [],
+      excludedAccountIds: ['acc_2'],
+      expectedTotalsByCurrency: {},
+    },
     invalid: {
       policy: DEFAULT_POLICY,
       excludedAccountIds: [''],
@@ -130,8 +136,8 @@ const cases: {
       csv: 'run_ref\n',
       csvFileName: 'outage-credits-3-R1.csv',
       notes: [
-        { accountId: 'acc_1', status: 'created' },
-        { accountId: 'acc_2', status: 'failed', message: 'gaiia returned 500' },
+        { accountId: 'acc_1', status: 'created', notice: 'none' },
+        { accountId: 'acc_2', status: 'failed', message: 'gaiia returned 500', notice: 'none' },
       ],
     },
     invalid: {
@@ -225,4 +231,15 @@ describe('API contract schemas', () => {
   it('keeps the extra field out of the run summary', () => {
     expect(creditRunSummarySchema.parse(run)).not.toHaveProperty('lines');
   });
+});
+
+it('defaults notices on old approvals and notice channels on note results', () => {
+  expect(
+    approveRequestSchema.parse({
+      policy: DEFAULT_POLICY,
+      excludedAccountIds: [],
+      expectedTotalsByCurrency: {},
+    }).notices,
+  ).toEqual([]);
+  expect(noteResultSchema.parse({ accountId: 'a', status: 'created' }).notice).toBe('none');
 });

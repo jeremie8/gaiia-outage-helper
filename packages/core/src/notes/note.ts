@@ -1,4 +1,4 @@
-import type { AccountCredit, Currency, IncidentContext } from '@oca/shared';
+import type { AccountCredit, Currency, IncidentContext, Notice } from '@oca/shared';
 import { requireStep } from '../credits/explain.js';
 import { describePayableLine, payableCents, payableLines } from '../credits/payable.js';
 import { parseIso } from '../credits/time.js';
@@ -32,6 +32,7 @@ export function buildNoteHtml(
   context: IncidentContext,
   ref: string,
   editedPolicy = false,
+  notice?: Notice,
 ): string {
   const lines = payableLines(accountCredit.lines);
   const [first] = lines;
@@ -57,6 +58,12 @@ export function buildNoteHtml(
     `Incident: ${escapeHtml(name)} (#${readableId}), ${window}.`,
     ...(editedPolicy ? ['Policy edited for this run.'] : []),
     ...lines.map((line) => escapeHtml(describePayableLine(line))),
+    ...(notice && notice.channel !== 'skipped'
+      ? [
+          `Customer notified by ${notice.channel === 'email' ? `email: ${escapeHtml(notice.subject)}` : 'SMS'}`,
+          escapeHtml(notice.body).replace(/\r\n|\r|\n/g, '<br>'),
+        ]
+      : []),
     `To be applied by billing. Ref: ${escapeHtml(ref)}`,
   ]
     .map((content) => `<div>${content}</div>`)

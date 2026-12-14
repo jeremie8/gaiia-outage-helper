@@ -127,9 +127,10 @@ function creditSentences(line: CreditLine): string[] {
 
   const hours = formatHours(rounding.affectedHours);
   const wholeDays = Number.isInteger(rounding.creditedDays);
-  const roundingSentence = wholeDays
-    ? `${hours} rounds up to ${formatDays(rounding.creditedDays)}.`
-    : `${hours} is not rounded to whole days.`;
+  const roundingSentence =
+    rounding.creditedDays > rounding.affectedHours / 24
+      ? `${hours} rounds up to ${formatDays(rounding.creditedDays)}.`
+      : null;
 
   const lastDay = formatDay(parseIso(period.periodEnd) - DAY_MS);
   const periodSentence = `Billing period ${formatDay(parseIso(period.periodStart))} → ${lastDay}${PERIOD_SOURCE_NOTE[period.source]} = ${formatDays(period.periodDays)}.`;
@@ -143,7 +144,7 @@ function creditSentences(line: CreditLine): string[] {
       ? `${formula} = ${money(line.creditCents)}.`
       : `${formula} = ${money(cap.uncappedCents)}, capped at one month: ${money(cap.capCents)}.`;
 
-  return [roundingSentence, periodSentence, result];
+  return [...(roundingSentence ? [roundingSentence] : []), periodSentence, result];
 }
 
 function renderLine(line: CreditLine): string {

@@ -82,33 +82,11 @@ export const incidentContextResponseSchema = incidentContextSchema.extend({
 });
 export type IncidentContextResponse = z.infer<typeof incidentContextResponseSchema>;
 
-export const approveRequestSchema = z.object({
-  policy: creditPolicySchema,
-  excludedAccountIds: z.array(idSchema),
-  expectedTotalsByCurrency: totalsByCurrencySchema,
+export const noticeTemplatesSchema = z.object({
+  email: z.object({ subject: z.string(), body: z.string() }),
+  sms: z.object({ body: z.string() }),
 });
-export type ApproveRequest = z.infer<typeof approveRequestSchema>;
-
-export const noteResultSchema = z.object({
-  accountId: idSchema,
-  status: z.enum(['created', 'already-existed', 'failed']),
-  message: z.string().optional(),
-});
-export type NoteResult = z.infer<typeof noteResultSchema>;
-
-export const approveResponseSchema = z.object({
-  runRef: z.string().min(1),
-  csv: z.string(),
-  csvFileName: z.string().min(1),
-  notes: z.array(noteResultSchema),
-});
-export type ApproveResponse = z.infer<typeof approveResponseSchema>;
-
-export const totalsMismatchErrorSchema = z.object({
-  error: z.literal('TOTALS_MISMATCH'),
-  serverTotals: totalsByCurrencySchema,
-});
-export type TotalsMismatchError = z.infer<typeof totalsMismatchErrorSchema>;
+export type NoticeTemplates = z.infer<typeof noticeTemplatesSchema>;
 
 export const noticeSchema = z.discriminatedUnion('channel', [
   z.object({
@@ -126,6 +104,36 @@ export const noticeSchema = z.discriminatedUnion('channel', [
   }),
 ]);
 export type Notice = z.infer<typeof noticeSchema>;
+
+export const approveRequestSchema = z.object({
+  policy: creditPolicySchema,
+  notices: z.array(noticeSchema).default([]),
+  excludedAccountIds: z.array(idSchema),
+  expectedTotalsByCurrency: totalsByCurrencySchema,
+});
+export type ApproveRequest = z.input<typeof approveRequestSchema>;
+
+export const noteResultSchema = z.object({
+  accountId: idSchema,
+  status: z.enum(['created', 'already-existed', 'failed']),
+  notice: z.enum(['email', 'sms', 'none']).default('none'),
+  message: z.string().optional(),
+});
+export type NoteResult = z.infer<typeof noteResultSchema>;
+
+export const approveResponseSchema = z.object({
+  runRef: z.string().min(1),
+  csv: z.string(),
+  csvFileName: z.string().min(1),
+  notes: z.array(noteResultSchema),
+});
+export type ApproveResponse = z.infer<typeof approveResponseSchema>;
+
+export const totalsMismatchErrorSchema = z.object({
+  error: z.literal('TOTALS_MISMATCH'),
+  serverTotals: totalsByCurrencySchema,
+});
+export type TotalsMismatchError = z.infer<typeof totalsMismatchErrorSchema>;
 
 export const apiErrorSchema = z.object({
   error: z.enum([

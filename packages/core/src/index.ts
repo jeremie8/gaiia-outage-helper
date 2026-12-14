@@ -5,6 +5,11 @@ export * from './format.js';
 export * from './money.js';
 export { buildNoteHtml, runRef } from './notes/note.js';
 export * from './runs/index.js';
-export { draftNotices } from './notices/index.js';
+export {
+  draftNotices,
+  renderNotice,
+  DEFAULT_NOTICE_TEMPLATES,
+  NOTICE_PLACEHOLDERS,
+} from './notices/index.js';
 
 export { sumTotals } from './totals.js';

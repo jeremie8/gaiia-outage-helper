@@ -712,6 +712,20 @@ Filled in by session 32.
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.
 
 ```markdown
+### 33a — Notice templates, notice in notes, shorter explanations
+
+- **Prompt file**: `33a-notices-explain-core.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/33a-notices-explain-core-v1 (base `7e25a49`)
+- **Outcome**: accepted
+- **One-shot**: yes
+- **Diff stats**: 11 files changed, +202 / −58
+- **Commit**: feat(core): add notice templates, notice in notes and shorter explanations
+- **What it produced**: editable notice templates with placeholders, `notices` on the approve request, the notice text in each note, `policySettingsSchema`, and explanations that mention rounding only when it raised the credited time.
+- **What surprised me / lesson**:
+  - The human's UI review turned into a redesign (33a–33e), planned before 31 because 31 would have touched the same files.
+  - The review caught a floating-point rounding check that reported rounding on a 23-minute outage.
+
 ### NN — <session title>
 
 - **Prompt file**: `NN-slug.vK.md`

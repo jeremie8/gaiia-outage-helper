@@ -121,7 +121,7 @@ describe('buildNoteHtml', () => {
       [
         '<div><strong>[JV-POC] Outage credit approved: $5.80 USD</strong></div>',
         '<div>Incident: Upper Westside fiber cut (#3), Jun 10 00:00 → Jun 13 00:00 UTC, 72h.</div>',
-        '<div>Super 500 — $57.99/month. Outage 72h (Jun 10 00:00 → Jun 13 00:00 UTC), in service the whole time. 72h rounds up to 3 days. Billing period Jun 1 → Jun 30 = 30 days. $57.99 × 3 ÷ 30 = $5.80.</div>',
+        '<div>Super 500 — $57.99/month. Outage 72h (Jun 10 00:00 → Jun 13 00:00 UTC), in service the whole time. Billing period Jun 1 → Jun 30 = 30 days. $57.99 × 3 ÷ 30 = $5.80.</div>',
         `<div>To be applied by billing. Ref: ${REF}</div>`,
       ].join('\n'),
     );
@@ -183,7 +183,7 @@ describe('buildCsv', () => {
     const rows = rowsOf(buildCsv(compute(specContext), specContext, REF));
     expect(rows).toHaveLength(1);
     expect(rows[0]).toBe(
-      `${REF},${INCIDENT_ID},Upper Westside fiber cut,2026-06-10T00:00:00.000Z,2026-06-13T00:00:00.000Z,acc-1,101,[JV-POC] Alice,sub-1,Super 500,USD,57.99,3,30,5.80,"Super 500 — $57.99/month. Outage 72h (Jun 10 00:00 → Jun 13 00:00 UTC), in service the whole time. 72h rounds up to 3 days. Billing period Jun 1 → Jun 30 = 30 days. $57.99 × 3 ÷ 30 = $5.80."`,
+      `${REF},${INCIDENT_ID},Upper Westside fiber cut,2026-06-10T00:00:00.000Z,2026-06-13T00:00:00.000Z,acc-1,101,[JV-POC] Alice,sub-1,Super 500,USD,57.99,3,30,5.80,"Super 500 — $57.99/month. Outage 72h (Jun 10 00:00 → Jun 13 00:00 UTC), in service the whole time. Billing period Jun 1 → Jun 30 = 30 days. $57.99 × 3 ÷ 30 = $5.80."`,
     );
   });
 
@@ -255,4 +255,24 @@ it('keeps numeric negative values unescaped', () => {
   const result = compute(specContext);
   result.accounts[0]!.lines[0]!.creditedDays = -1;
   expect(buildCsv(result, specContext, REF)).toContain(',-1,');
+});
+
+it('escapes notice text and keeps the reference last', () => {
+  const email = buildNoteHtml(onlyAccount(specContext), specContext, REF, false, {
+    accountId: 'acc-1',
+    channel: 'email',
+    subject: '<subject>',
+    body: 'Hello &\nbye',
+  });
+  expect(email).toContain(
+    '<div>Customer notified by email: &lt;subject&gt;</div>\n<div>Hello &amp;<br>bye</div>',
+  );
+  expect(email.endsWith(`<div>To be applied by billing. Ref: ${REF}</div>`)).toBe(true);
+  const sms = buildNoteHtml(onlyAccount(specContext), specContext, REF, false, {
+    accountId: 'acc-1',
+    channel: 'sms',
+    body: '<hi>\nbye',
+  });
+  expect(sms).toContain('<div>Customer notified by SMS</div>\n<div>&lt;hi&gt;<br>bye</div>');
+  expect(sms.endsWith(`<div>To be applied by billing. Ref: ${REF}</div>`)).toBe(true);
 });

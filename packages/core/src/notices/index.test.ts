@@ -6,7 +6,7 @@ import {
   type IncidentContext,
 } from '@oca/shared';
 import { describe, expect, it } from 'vitest';
-import { draftNotices } from './index.js';
+import { draftNotices, renderNotice, DEFAULT_NOTICE_TEMPLATES } from './index.js';
 
 const account: Account = {
   id: 'a',
@@ -184,4 +184,38 @@ describe('draftNotices', () => {
     } as unknown as Account;
     expect(draft(malformed)?.channel).toBe('sms');
   });
+});
+
+it('renders known placeholders and preserves unknown ones', () => {
+  expect(
+    renderNotice('{customerName} {amount} {unknown}', { customerName: 'Alice', amount: '$1' }),
+  ).toBe('Alice $1 {unknown}');
+  const templates = {
+    ...DEFAULT_NOTICE_TEMPLATES,
+    email: {
+      subject: '{incidentName} {outageStart}',
+      body: '{customerName}|{amount}|{outageStart}|{outageEnd}|{outageDuration}|{incidentName}|{unknown}',
+    },
+  };
+  expect(draftNotices(context, result, templates)[0]).toMatchObject({
+    subject: 'Cut Jun 10 00:00, 2026',
+    body: 'Alice|$1.00 USD|Jun 10 00:00, 2026|Jun 13 00:00, 2026|72h|Cut|{unknown}',
+  });
+});
+it('shortens names before falling back for custom SMS templates', () => {
+  const smsAccount = {
+    ...account,
+    displayName: 'A'.repeat(200),
+    primaryContact: { ...account.primaryContact, email: null },
+  };
+  const templates = { ...DEFAULT_NOTICE_TEMPLATES, sms: { body: '{customerName}!' } };
+  expect(draftNotices({ ...context, accounts: [smsAccount] }, result, templates)[0]?.body).toBe(
+    'A'.repeat(159) + '!',
+  );
+  expect(
+    draftNotices({ ...context, accounts: [smsAccount] }, result, {
+      ...templates,
+      sms: { body: 'x'.repeat(161) },
+    })[0]?.body,
+  ).toContain('See your next invoice');
 });

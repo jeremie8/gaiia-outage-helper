@@ -22,6 +22,12 @@ export const creditPolicySchema = z.strictObject({
 });
 export type CreditPolicy = z.infer<typeof creditPolicySchema>;
 
+export const policySettingsSchema = z.object({
+  policy: creditPolicySchema,
+  source: z.enum(['config', 'global', 'incident']),
+});
+export type PolicySettings = z.infer<typeof policySettingsSchema>;
+
 export const creditPolicyOverrideSchema = creditPolicySchema.partial();
 export type CreditPolicyOverride = z.infer<typeof creditPolicyOverrideSchema>;
 
