@@ -11,6 +11,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../app.js';
 import { createMockDataSource } from '../datasource/mock.js';
 import type { DataSource } from '../datasource/types.js';
+import { createPolicyStore } from '../extensions/policy/store.js';
 import { createNullRunStore, type RunStore } from '../extensions/runs/store.js';
 
 async function setup(runStore: RunStore = createNullRunStore()) {
@@ -37,6 +38,7 @@ async function setup(runStore: RunStore = createNullRunStore()) {
     dataSourceKind: 'mock',
     policy: DEFAULT_POLICY,
     runStore,
+    policyStore: createPolicyStore(':memory:', DEFAULT_POLICY, () => {}),
   });
   const credits = computeCredits(context, DEFAULT_POLICY, Date.now());
   const payload = (excludedAccountIds: string[] = []) => {
@@ -56,6 +58,75 @@ async function setup(runStore: RunStore = createNullRunStore()) {
 }
 
 describe('approval', () => {
+  it('records notices only for payable included accounts and compares the saved policy', async () => {
+    const { app, credits, createAccountNote, payload, url, context } = await setup();
+    const payable = credits.accounts.filter((account) =>
+      Object.values(account.totalsByCurrency).some((cents) => cents > 0),
+    );
+    expect(payable.length).toBeGreaterThan(1);
+    const [included, excluded] = payable;
+    if (!included || !excluded) throw new Error('Expected payable accounts');
+    const saved = { ...DEFAULT_POLICY, minimumOutageHours: 5 };
+    await app.inject({
+      method: 'PUT',
+      url: `/api/incidents/${context.incident.id}/policy`,
+      payload: saved,
+    });
+    const response = await app.inject({
+      method: 'POST',
+      url,
+      payload: {
+        ...payload([excluded.accountId]),
+        notices: [
+          {
+            accountId: included.accountId,
+            channel: 'email',
+            subject: 'Subject',
+            body: 'Final email text',
+          },
+          { accountId: excluded.accountId, channel: 'sms', body: 'Excluded text' },
+        ],
+      },
+    });
+    expect(response.statusCode).toBe(200);
+    const result = approveResponseSchema.parse(response.json());
+    expect(result.notes.find((note) => note.accountId === included.accountId)?.notice).toBe(
+      'email',
+    );
+    expect(result.notes.some((note) => note.accountId === excluded.accountId)).toBe(false);
+    expect(createAccountNote.mock.calls.find(([id]) => id === included.accountId)?.[1]).toContain(
+      'Final email text',
+    );
+    expect(
+      createAccountNote.mock.calls.every(([, html]) =>
+        html.includes('Policy edited for this run.'),
+      ),
+    ).toBe(true);
+    expect(result.csv).toContain('[edited policy]');
+    const retry = await app.inject({
+      method: 'POST',
+      url,
+      payload: {
+        ...payload([excluded.accountId]),
+        notices: [
+          {
+            accountId: included.accountId,
+            channel: 'email',
+            subject: 'Subject',
+            body: 'Changed text',
+          },
+        ],
+      },
+    });
+    expect(
+      approveResponseSchema
+        .parse(retry.json())
+        .notes.find((note) => note.accountId === included.accountId)?.status,
+    ).toBe('already-existed');
+
+    await app.close();
+  });
+
   it('creates notes once, reads fresh context, and exports the specified CSV', async () => {
     const { app, context, credits, getIncidentContext, createAccountNote, payload, url } =
       await setup();

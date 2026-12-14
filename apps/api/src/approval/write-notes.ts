@@ -5,11 +5,13 @@ import type { DataSource } from '../datasource/types.js';
 export interface NoteToWrite {
   accountId: string;
   html: string;
+  notice?: 'email' | 'sms' | 'none';
 }
 
 export interface NoteWriteResult {
   accountId: string;
   status: 'created' | 'already-existed' | 'failed';
+  notice?: 'email' | 'sms' | 'none';
   message?: string;
 }
 
@@ -28,15 +30,20 @@ export async function writeNotes(
       try {
         const existing = await dataSource.listAccountNotes(note.accountId);
         if (existing.some(({ content }) => content.includes(`Ref: ${runRef}`))) {
-          results[index] = { accountId: note.accountId, status: 'already-existed' };
+          results[index] = {
+            accountId: note.accountId,
+            status: 'already-existed',
+            notice: note.notice,
+          };
         } else {
           await dataSource.createAccountNote(note.accountId, note.html);
-          results[index] = { accountId: note.accountId, status: 'created' };
+          results[index] = { accountId: note.accountId, status: 'created', notice: note.notice };
         }
       } catch (error) {
         results[index] = {
           accountId: note.accountId,
           status: 'failed',
+          notice: note.notice,
           message:
             (error instanceof GaiiaError || error instanceof DataSourceError) &&
             error.code === 'ACCOUNT_NOT_FOUND'

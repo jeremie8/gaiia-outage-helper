@@ -12,7 +12,6 @@ import {
 import {
   approveRequestSchema,
   approveResponseSchema,
-  type CreditPolicy,
   currencyEnum,
   idSchema,
   incidentContextSchema,
@@ -21,6 +20,7 @@ import type { FastifyPluginCallback } from 'fastify';
 import { z } from 'zod';
 import { writeNotes } from '../approval/write-notes.js';
 import type { DataSource } from '../datasource/types.js';
+import type { PolicyStore } from '../extensions/policy/store.js';
 import type { RunStore } from '../extensions/runs/store.js';
 
 const paramsSchema = z.object({ id: idSchema });
@@ -28,8 +28,8 @@ const paramsSchema = z.object({ id: idSchema });
 export const approveRoutes: FastifyPluginCallback<{
   dataSource: DataSource;
   runStore: RunStore;
-  policy: CreditPolicy;
-}> = (app, { dataSource, runStore, policy }, done) => {
+  policyStore: PolicyStore;
+}> = (app, { dataSource, runStore, policyStore }, done) => {
   app.post('/api/incidents/:id/approve', async (request, reply) => {
     const params = paramsSchema.safeParse(request.params);
     const body = approveRequestSchema.safeParse(request.body);
@@ -41,7 +41,10 @@ export const approveRoutes: FastifyPluginCallback<{
     if (context.incident.status !== 'RESOLVED' || context.incident.resolvedAt === null) {
       return reply.code(409).send({ error: 'INCIDENT_NOT_RESOLVED' });
     }
-    const editedPolicy = !isDeepStrictEqual(body.data.policy, policy);
+    const editedPolicy = !isDeepStrictEqual(
+      body.data.policy,
+      policyStore.effective(params.data.id).policy,
+    );
     await runStore.assertHistoryComplete?.(params.data.id);
     const priorRuns = await runStore.listForIncident(params.data.id);
     const result = applyPriorRuns(computeCredits(context, body.data.policy, Date.now()), priorRuns);
@@ -58,6 +61,7 @@ export const approveRoutes: FastifyPluginCallback<{
     }
     const runNumber = await runStore.nextRunNumber(context.incident.id);
     const ref = runRef(context.incident.id, runNumber);
+    const notices = new Map(body.data.notices.map((notice) => [notice.accountId, notice]));
     const notes = await writeNotes(
       dataSource,
       ref,
@@ -65,7 +69,13 @@ export const approveRoutes: FastifyPluginCallback<{
         .filter((account) => Object.values(account.totalsByCurrency).some((cents) => cents > 0))
         .map((account) => ({
           accountId: account.accountId,
-          html: buildNoteHtml(account, context, ref, editedPolicy),
+          html: buildNoteHtml(account, context, ref, editedPolicy, notices.get(account.accountId)),
+          notice:
+            notices.get(account.accountId)?.channel === 'email'
+              ? 'email'
+              : notices.get(account.accountId)?.channel === 'sms'
+                ? 'sms'
+                : 'none',
         })),
     );
     const complete = notes.every((note) => note.status !== 'failed');

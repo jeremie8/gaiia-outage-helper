@@ -726,6 +726,19 @@ Copy this block for each session run, accepted or rejected. For a rejected attem
   - The human's UI review turned into a redesign (33a–33e), planned before 31 because 31 would have touched the same files.
   - The review caught a floating-point rounding check that reported rounding on a 23-minute outage.
 
+### 33b — Saved policies and notices on approve (API)
+
+- **Prompt file**: `33b-api-policy-notices.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/33b-api-policy-notices-v1 (base `e041dac`)
+- **Outcome**: accepted
+- **One-shot**: yes (one coordinator fix folded in)
+- **Diff stats**: 8 files changed, +254 / −17
+- **Commit**: feat(api): save credit policies and record notices on approve
+- **What it produced**: a `policy_settings` table (global and per-incident overrides, invalid rows fall back), `GET/PUT/DELETE` policy routes with `source`, `/api/policy` kept policy-only for the current web, and approve writing each notice into its note and reporting the channel.
+- **What surprised me / lesson**:
+  - The session's own review made a retry fail when an existing note had different notice text. After a partial failure and an edited wording, the run could then never save. The coordinator changed it back: an existing note counts as `already-existed`, since that notice already "went out".
+
 ### NN — <session title>
 
 - **Prompt file**: `NN-slug.vK.md`

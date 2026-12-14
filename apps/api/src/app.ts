@@ -1,7 +1,8 @@
 import type { CreditPolicy, DataSourceKind } from '@oca/shared';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { DataSourceError, type DataSource } from './datasource/types.js';
-import { createRunStore, registerRunsExtension } from './extensions/runs/index.js';
+import { createPolicyStore, type PolicyStore } from './extensions/policy/store.js';
+import { createRunStore, registerRunsExtension, runsDbPath } from './extensions/runs/index.js';
 import type { RunStore } from './extensions/runs/store.js';
 import { GaiiaError } from './gaiia/client.js';
 import { approveRoutes } from './routes/approve.js';
@@ -15,6 +16,7 @@ export interface AppOptions {
   policy: CreditPolicy;
   logger?: boolean;
   runStore?: RunStore;
+  policyStore?: PolicyStore;
 }
 
 export async function buildApp({
@@ -23,8 +25,15 @@ export async function buildApp({
   policy,
   logger = false,
   runStore = createRunStore(process.env),
+  policyStore: suppliedPolicyStore,
 }: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({ logger });
+  const policyStore =
+    suppliedPolicyStore ??
+    createPolicyStore(runsDbPath(process.env), policy, () =>
+      app.log.warn('Ignoring invalid stored policy'),
+    );
+  app.addHook('onClose', () => policyStore.close());
   const safeCodes = new Set([
     'RATE_LIMITED',
     'ACCOUNT_NOT_FOUND',
@@ -70,9 +79,9 @@ export async function buildApp({
     return reply.code(502).send({ error: 'UPSTREAM_ERROR' });
   });
   await app.register(healthRoutes, { dataSource: dataSourceKind });
-  await app.register(policyRoutes, { policy });
+  await app.register(policyRoutes, { policyStore });
   await app.register(registerRunsExtension, { runStore });
   await app.register(incidentRoutes, { dataSource, runStore });
-  await app.register(approveRoutes, { dataSource, runStore, policy });
+  await app.register(approveRoutes, { dataSource, runStore, policyStore });
   return app;
 }

@@ -7,12 +7,16 @@ import { fileURLToPath } from 'node:url';
 import { createSqliteRunStore } from './sqlite-store.js';
 import type { RunStore } from './store.js';
 
-export function createRunStore(env: NodeJS.ProcessEnv): RunStore {
+export function runsDbPath(env: NodeJS.ProcessEnv): string {
   const path =
     env.RUNS_DB_PATH ??
     fileURLToPath(new URL('../../../../../data/credit-runs.sqlite', import.meta.url));
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
-  return createSqliteRunStore(path);
+  return path;
+}
+
+export function createRunStore(env: NodeJS.ProcessEnv): RunStore {
+  return createSqliteRunStore(runsDbPath(env));
 }
 
 export const registerRunsExtension: FastifyPluginCallback<{ runStore: RunStore }> = (
