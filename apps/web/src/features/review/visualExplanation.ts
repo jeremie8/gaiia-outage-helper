@@ -1,14 +1,14 @@
 import { explanationStepSchema, type CreditLine } from '@oca/shared';
 
 const reasons: Record<string, string> = {
-  paymentStrategyNotCreditable: 'Payment strategy excluded',
-  productTypeNotCreditable: 'Product type excluded',
-  categoryNotCreditable: 'Category excluded',
-  statusExcluded: 'Status excluded',
-  unknownStatus: 'Unknown status',
-  unknownCurrency: 'Unknown currency',
-  notInService: 'Not in service',
-  underMinimum: 'Under minimum outage',
+  paymentStrategyNotCreditable: 'Payment strategy not credited by policy',
+  productTypeNotCreditable: 'Product type not credited by policy',
+  categoryNotCreditable: 'Category not credited by policy',
+  statusExcluded: 'Subscription status not credited by policy',
+  unknownStatus: 'Subscription status is unknown',
+  unknownCurrency: 'Currency is unknown',
+  notInService: 'Not in service during the outage',
+  underMinimum: 'Outage was under the minimum',
 };
 
 export function visualExplanation(line: CreditLine) {
@@ -38,11 +38,11 @@ export function visualExplanation(line: CreditLine) {
       return null;
     const label =
       rawReason.reason === 'categoryNotCreditable' && rawReason.rejectedValue === 'OTHER'
-        ? 'Equipment'
+        ? "Equipment isn't credited"
         : rawReason.reason === 'productTypeNotCreditable' && rawReason.rejectedValue === 'CREDIT'
-          ? 'Discount product'
+          ? 'Discount product not credited by policy'
           : rawReason.reason === 'statusExcluded' && rawReason.rejectedValue === 'PENDING'
-            ? 'Pending status'
+            ? 'Not credited: pending subscription'
             : Object.hasOwn(reasons, rawReason.reason)
               ? reasons[rawReason.reason]!
               : 'Not credited';
@@ -76,6 +76,7 @@ export function visualExplanation(line: CreditLine) {
     price: proration.monthlyPriceCents,
     days: proration.creditedDays,
     hours: rounding.affectedHours,
+    outageHours: steps.find((step) => step.kind === 'outageWindow')!.hours,
     period: proration.periodDays,
     uncapped: steps.find((step) => step.kind === 'cap')?.uncappedCents,
     chips,

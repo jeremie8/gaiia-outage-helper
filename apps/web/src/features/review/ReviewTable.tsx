@@ -34,19 +34,16 @@ function summary(line: CreditLine) {
   if (!visual) return 'Explanation unavailable';
   if (visual.kind === 'reason') return visual.label;
   if (visual.price === 0) return 'Zero price';
-  return `${money(visual.price, line.currency)}/mo × ${Number.isInteger(visual.days) ? `${visual.days} of ${visual.period} days` : `${formatHours(visual.hours)} of ${formatHours(visual.period * 24)}`} = ${money(visual.uncapped ?? line.creditCents, line.currency)}${visual.uncapped !== undefined ? `, capped at ${money(line.creditCents, line.currency)}` : ''}${visual.chips.length ? ` · ${visual.chips.join(' · ')}` : ''}`;
-}
-
-function creditedTime(lines: CreditLine[]) {
-  const days = lines
-    .filter((line) => line.credited && line.creditCents > 0)
-    .map((line) => line.creditedDays);
-  if (!days.length) return '—';
-  const min = Math.min(...days),
-    max = Math.max(...days);
-  const unit = Number.isInteger(min) && Number.isInteger(max) ? 'days' : 'h';
-  const value = (n: number) => (unit === 'days' ? String(n) : String(Number((n * 24).toFixed(2))));
-  return `${value(min)}${min === max ? '' : `–${value(max)}`} ${unit === 'days' && max === 1 ? 'day' : unit}`;
+  const duration = (days: number) =>
+    Number.isInteger(days) ? `${days} ${days === 1 ? 'day' : 'days'}` : formatHours(days * 24);
+  const difference =
+    visual.days !== visual.outageHours / 24
+      ? ` · credited ${Number.isInteger(visual.days) && Number.isInteger(visual.outageHours / 24) ? visual.days : duration(visual.days)} of ${duration(visual.outageHours / 24)}`
+      : visual.hours !== visual.outageHours
+        ? ` · in service for ${formatHours(visual.hours)}`
+        : '';
+  const qualifiers = visual.chips;
+  return `${duration(visual.days)} of ${money(visual.price, line.currency)}/mo (${visual.period}-day period)${difference}${qualifiers.length ? ` · ${qualifiers.join(' · ')}` : ''}`;
 }
 
 function Explanation({ line }: { line: CreditLine }) {
@@ -125,7 +122,6 @@ export function ReviewTable({
             <col className="w-[17%]" />
             <col className="w-[10%]" />
             <col className="w-[17%]" />
-            <col className="w-[10%]" />
             <col />
             {hasDeltas && (
               <>
@@ -151,7 +147,6 @@ export function ReviewTable({
                 numeric
               />
               <th className={table.cell}>Plans</th>
-              <th className={table.cell}>Credited time</th>
               <th className={table.cell}>Explanation</th>
               {hasDeltas && (
                 <>
@@ -238,56 +233,51 @@ export function ReviewTable({
                         {planList.length > 3 && <Badge>+{planList.length - 2}</Badge>}
                       </div>
                     </td>
-                    <td className={table.cell}>{creditedTime(account.lines)}</td>
                     <td className={`${table.cell} whitespace-normal break-words`}>
-                      {alreadyCredited ? (
-                        <Popover
-                          details={account.lines.map((line) => (
-                            <p key={line.subscriptionId}>
-                              {line.productName}: {explainLine(line)}{' '}
-                              {line.warnings?.includes('missingEndDate') && endDateWarning(line)}
-                            </p>
-                          ))}
-                        >
-                          Already credited:{' '}
-                          {[...prior]
-                            .filter(([, cents]) => cents > 0)
-                            .map(([currency, cents]) => money(cents, currency))
-                            .join(', ')}
-                        </Popover>
-                      ) : account.lines.length === 0 ? (
+                      {account.lines.length === 0 ? (
                         <>
                           <Badge>No credit owed</Badge> <Badge>No subscriptions</Badge>
                         </>
+                      ) : account.lines.length === 1 ? (
+                        <>
+                          {alreadyCredited &&
+                            `Already credited: ${[...prior]
+                              .filter(([, cents]) => cents > 0)
+                              .map(([currency, cents]) => money(cents, currency))
+                              .join(', ')} · `}
+                          <Explanation line={account.lines[0]!} />
+                        </>
                       ) : (
                         <>
-                          {noCredit && (
-                            <>
-                              <span>No plans credited</span> ·{' '}
-                            </>
-                          )}
-                          <Popover
-                            details={account.lines.map((line) => (
-                              <p key={line.subscriptionId}>
-                                {line.productName}: {explainLine(line)}{' '}
-                                {line.warnings?.includes('missingEndDate') && endDateWarning(line)}
-                              </p>
-                            ))}
+                          {alreadyCredited &&
+                            `Already credited: ${[...prior]
+                              .filter(([, cents]) => cents > 0)
+                              .map(([currency, cents]) => money(cents, currency))
+                              .join(', ')} · `}
+                          {
+                            account.lines.filter((line) => line.credited && line.creditCents > 0)
+                              .length
+                          }{' '}
+                          {account.lines.filter((line) => line.credited && line.creditCents > 0)
+                            .length === 1
+                            ? 'plan'
+                            : 'plans'}{' '}
+                          credited ·{' '}
+                          {
+                            account.lines.filter((line) => !line.credited || line.creditCents <= 0)
+                              .length
+                          }{' '}
+                          not credited
+                          <button
+                            type="button"
+                            className="ml-2 rounded text-accent focus-visible:outline-2 focus-visible:outline-accent"
+                            aria-expanded={isExpanded}
+                            onClick={toggleExpanded}
                           >
-                            {[...new Set(account.lines.map(summary))].join(' · ')}
-                          </Popover>
+                            <span aria-hidden="true">{isExpanded ? '▾' : '▸'}</span>{' '}
+                            {account.lines.length} plans
+                          </button>
                         </>
-                      )}
-                      {account.lines.length >= 2 && (
-                        <button
-                          type="button"
-                          className="ml-2 rounded text-accent focus-visible:outline-2 focus-visible:outline-accent"
-                          aria-expanded={isExpanded}
-                          onClick={toggleExpanded}
-                        >
-                          <span aria-hidden="true">{isExpanded ? '▾' : '▸'}</span>{' '}
-                          {account.lines.length} plans
-                        </button>
                       )}
                       {[
                         ...new Set(
@@ -335,7 +325,7 @@ export function ReviewTable({
                     account.lines.map((line) => (
                       <tr
                         key={line.subscriptionId}
-                        className={`bg-surface-muted ${excluded ? 'opacity-50' : ''}`}
+                        className={`bg-surface-muted ${excluded || !line.credited || line.creditCents <= 0 ? 'text-text-muted' : ''} ${excluded ? 'opacity-50' : ''}`}
                       >
                         <th
                           scope="row"
@@ -347,7 +337,6 @@ export function ReviewTable({
                           {money(line.creditCents, line.currency)}
                         </td>
                         <td className={table.cell}>—</td>
-                        <td className={table.cell}>{creditedTime([line])}</td>
                         <td className={`${table.cell} whitespace-normal break-words`}>
                           <Explanation line={line} />
                         </td>

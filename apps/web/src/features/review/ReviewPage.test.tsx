@@ -188,7 +188,7 @@ it('shows explanations on focus and expands only multiple plans', () => {
       ]}
     />,
   );
-  expect(screen.getByText('1–2 days')).toBeDefined();
+  expect(screen.getByText(/2 plans credited · 0 not credited/)).toBeDefined();
   const button = screen.getByRole('button', { name: '2 plans' });
   fireEvent.click(button);
   expect(button.getAttribute('aria-expanded')).toBe('true');
@@ -220,7 +220,7 @@ it('shows plan overflow and prior credits', () => {
     />,
   );
   expect(screen.getByText('+2')).toBeDefined();
-  expect(screen.getByText('Already credited: $4.00')).toBeDefined();
+  expect(screen.getByText(/Already credited: \$4.00/)).toBeDefined();
   expect(screen.queryByText('No credit owed')).toBeNull();
 });
 
@@ -341,7 +341,7 @@ it('shows a reason for a zero-price plan', () => {
       toggleExcluded={vi.fn()}
     />,
   );
-  expect(screen.getByText(/No plans credited/)).toBeDefined();
+  expect(screen.getByText(/0 plans credited · 2 not credited/)).toBeDefined();
 });
 
 it('groups repeated plans by credit state', () => {
@@ -605,5 +605,88 @@ it('recomputes the review after saving an incident policy', async () => {
   expect(fetcher).toHaveBeenCalledWith(
     '/api/incidents/i/policy',
     expect.objectContaining({ method: 'PUT' }),
+  );
+});
+
+it('shows concise explanations and expands each plan separately', () => {
+  const partialContext = {
+    ...context,
+    subscriptions: context.subscriptions.map((sub) => ({
+      ...sub,
+      activatedAt: '2026-06-12T00:00:00Z',
+    })),
+  };
+  const now = Date.parse('2026-06-13T00:00:00Z');
+  const account = computeCredits(partialContext, DEFAULT_POLICY, now).accounts[0]!;
+  const line = account.lines[0]!;
+  const { rerender } = render(
+    <ReviewTable
+      accounts={[account]}
+      context={partialContext}
+      excludedAccountIds={[]}
+      toggleExcluded={vi.fn()}
+    />,
+  );
+  expect(screen.queryByText('Credited time')).toBeNull();
+  expect(
+    screen.getByText(/1 day of \$30.00\/mo \(30-day period\) · credited 1 of 3 days/),
+  ).toBeDefined();
+  const roundedContext = {
+    ...context,
+    subscriptions: context.subscriptions.map((sub) => ({
+      ...sub,
+      activatedAt: '2026-06-10T20:00:00Z',
+    })),
+  };
+  const rounded = computeCredits(roundedContext, DEFAULT_POLICY, Date.parse('2026-06-11T00:00:00Z'))
+    .accounts[0]!;
+  rerender(
+    <ReviewTable
+      accounts={[rounded]}
+      context={roundedContext}
+      excludedAccountIds={[]}
+      toggleExcluded={vi.fn()}
+    />,
+  );
+  expect(screen.getByText(/in service for 4h/)).toBeDefined();
+  const full = computeCredits(context, DEFAULT_POLICY, now).accounts[0]!;
+  rerender(
+    <ReviewTable
+      accounts={[full]}
+      context={context}
+      excludedAccountIds={[]}
+      toggleExcluded={vi.fn()}
+    />,
+  );
+  expect(screen.getByText('3 days of $30.00/mo (30-day period)')).toBeDefined();
+  expect(screen.queryByText(/credited 3 of 3 days/)).toBeNull();
+  const excluded = {
+    ...line,
+    subscriptionId: 'equipment',
+    productName: 'Router',
+    credited: false,
+    creditCents: 0,
+    steps: [
+      {
+        kind: 'notCredited' as const,
+        reason: 'categoryNotCreditable' as const,
+        rejectedValue: 'OTHER',
+      },
+    ],
+  };
+  rerender(
+    <ReviewTable
+      accounts={[{ ...account, lines: [line, excluded] }]}
+      context={partialContext}
+      excludedAccountIds={[]}
+      toggleExcluded={vi.fn()}
+    />,
+  );
+  expect(screen.getByText(/1 plan credited · 1 not credited/)).toBeDefined();
+  fireEvent.click(screen.getByRole('button', { name: /2 plans/ }));
+  expect(screen.getByText("Equipment isn't credited")).toBeDefined();
+  expect(screen.getByText(/1 day of \$30.00/).closest('tr')?.textContent).toContain('Internet');
+  expect(screen.getByText("Equipment isn't credited").closest('tr')?.textContent).toContain(
+    'Router',
   );
 });

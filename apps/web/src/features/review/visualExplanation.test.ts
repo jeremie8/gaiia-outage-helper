@@ -5,14 +5,14 @@ import { visualExplanation } from './visualExplanation.js';
 describe('visual explanation', () => {
   const line = { credited: false, steps: [] } as unknown as CreditLine;
   it.each([
-    ['paymentStrategyNotCreditable', 'Payment strategy excluded'],
-    ['productTypeNotCreditable', 'Product type excluded'],
-    ['categoryNotCreditable', 'Category excluded'],
-    ['statusExcluded', 'Status excluded'],
-    ['unknownStatus', 'Unknown status'],
-    ['unknownCurrency', 'Unknown currency'],
-    ['notInService', 'Not in service'],
-    ['underMinimum', 'Under minimum outage'],
+    ['paymentStrategyNotCreditable', 'Payment strategy not credited by policy'],
+    ['productTypeNotCreditable', 'Product type not credited by policy'],
+    ['categoryNotCreditable', 'Category not credited by policy'],
+    ['statusExcluded', 'Subscription status not credited by policy'],
+    ['unknownStatus', 'Subscription status is unknown'],
+    ['unknownCurrency', 'Currency is unknown'],
+    ['notInService', 'Not in service during the outage'],
+    ['underMinimum', 'Outage was under the minimum'],
     ['futureReason', 'Not credited'],
     ['toString', 'Not credited'],
   ])('maps %s to %s', (reason, label) => {
@@ -25,13 +25,13 @@ describe('visual explanation', () => {
         ...line,
         steps: [{ kind: 'notCredited', reason: 'statusExcluded', rejectedValue: 'PENDING' }],
       }),
-    ).toEqual({ kind: 'reason', label: 'Pending status' });
+    ).toEqual({ kind: 'reason', label: 'Not credited: pending subscription' });
     expect(
       visualExplanation({
         ...line,
         steps: [{ kind: 'notCredited', reason: 'categoryNotCreditable', rejectedValue: 'OTHER' }],
       }),
-    ).toEqual({ kind: 'reason', label: 'Equipment' });
+    ).toEqual({ kind: 'reason', label: "Equipment isn't credited" });
     expect(visualExplanation(line)).toBeNull();
     expect(
       visualExplanation({ ...line, steps: [{ kind: 'notCredited', reason: 'underMinimum' }] }),
