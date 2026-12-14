@@ -28,6 +28,7 @@ const labels: Record<string, string> = {
   TV_PLAN: 'TV plan',
   TV_ADD_ON: 'TV add-on',
   OTHER: 'Other',
+  UNKNOWN: 'Unknown',
   ACTIVE: 'Active',
   PENDING: 'Pending',
   SUSPENDED: 'Suspended',
@@ -44,7 +45,7 @@ function Help({ text }: { text: string }) {
   const id = useId();
   return (
     <span
-      className="relative inline-block"
+      className="inline"
       onMouseEnter={() => setVisible(true)}
       onMouseLeave={() => setVisible(false)}
       onFocus={() => setVisible(true)}
@@ -57,7 +58,7 @@ function Help({ text }: { text: string }) {
         <span
           id={id}
           role="tooltip"
-          className="absolute bottom-full left-0 z-50 w-72 rounded border border-border bg-surface p-3 text-xs font-normal text-text shadow-lg"
+          className="mt-2 block rounded border border-border bg-surface p-3 text-xs font-normal text-text shadow-lg"
         >
           {text}
         </span>
@@ -75,6 +76,7 @@ export function PolicySettings({ id, source }: { id?: string; source?: string })
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
+  const backdropPress = useRef(false);
   useEffect(() => {
     if (open) dialog.current?.showModal();
   }, [open]);
@@ -126,14 +128,21 @@ export function PolicySettings({ id, source }: { id?: string; source?: string })
       setPending(false);
     }
   }
-  function group(label: string, description: string, key: ListKey, options: readonly string[]) {
+  function group(
+    label: string,
+    summary: string,
+    description: string,
+    key: ListKey,
+    options: readonly string[],
+  ) {
     if (!draft) return null;
     const selected: readonly string[] = draft[key];
     return (
       <fieldset className="space-y-2">
-        <legend className="text-sm font-semibold">
+        <legend className="text-sm font-medium">
           {label} <Help text={description} />
         </legend>
+        <p className="text-sm text-text-muted">{summary}</p>
         <div className="flex flex-wrap gap-2">
           {options.map((value) => (
             <label
@@ -182,148 +191,192 @@ export function PolicySettings({ id, source }: { id?: string; source?: string })
             event.preventDefault();
             if (!pending) setClosing(true);
           }}
-          className={`approval-dialog ${closing ? 'closing' : ''} fixed inset-0 z-40 m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-card border border-border bg-surface p-6 text-text shadow-xl backdrop:bg-black/60`}
+          onMouseDown={(event) => {
+            const rect = event.currentTarget.getBoundingClientRect();
+            backdropPress.current =
+              event.target === event.currentTarget &&
+              (event.clientX < rect.left ||
+                event.clientX > rect.right ||
+                event.clientY < rect.top ||
+                event.clientY > rect.bottom);
+          }}
+          onClick={(event) => {
+            const rect = event.currentTarget.getBoundingClientRect();
+            const outside =
+              event.clientX < rect.left ||
+              event.clientX > rect.right ||
+              event.clientY < rect.top ||
+              event.clientY > rect.bottom;
+            if (backdropPress.current && outside && !pending) setClosing(true);
+            backdropPress.current = false;
+          }}
+          className={`approval-dialog ${closing ? 'closing' : ''} fixed inset-0 z-40 m-auto flex max-h-[90vh] w-[calc(100%-2rem)] max-w-2xl flex-col overflow-hidden rounded-card border border-border bg-surface p-0 text-text shadow-xl backdrop:bg-black/60`}
         >
-          <h2 id="policy-title" className="text-xl font-bold">
-            Credit policy
-          </h2>
-          <p className="mt-1 text-sm text-text-muted">
-            {id
-              ? source === 'incident'
-                ? 'This incident uses its own policy.'
-                : 'This incident uses the default policy.'
-              : 'Default policy for all incidents.'}
-          </p>
-          <div className="mt-5 space-y-5">
-            <section className="space-y-4">
-              <h3 className="font-bold">Who qualifies</h3>
-              <label className="block text-sm font-semibold">
-                Minimum affected time{' '}
-                <Help text="Subscriptions affected for less than this receive no credit; for example, 3 hours does not meet a 4 hour minimum." />
-                <div>
-                  <input
-                    className={inputClass}
-                    type="number"
-                    min="0"
-                    step="any"
-                    value={hours}
-                    onChange={(e) => setHours(e.target.value)}
-                  />{' '}
-                  <span>hours</span>
-                </div>
-              </label>
-              {group(
-                'Payment types',
-                'Only selected payment types qualify; for example, recurring plans can qualify.',
-                'creditablePaymentStrategies',
-                paymentStrategyEnum.options,
-              )}
-              {group(
-                'Charge types',
-                'Only selected charge types qualify; for example, discounts can be excluded.',
-                'creditableProductTypes',
-                productTypeEnum.options,
-              )}
-              {group(
-                'Service categories',
-                'Only selected service categories qualify; for example, internet plans can qualify.',
-                'creditableCategoryTypes',
-                productCategoryTypeEnum.options,
-              )}
-              {group(
-                'Excluded statuses',
-                'Subscriptions with selected statuses do not qualify; for example, pending subscriptions can be excluded.',
-                'excludedStatuses',
-                subscriptionStatusEnum.options,
-              )}
-            </section>
-            <section className="space-y-4">
-              <h3 className="font-bold">How much</h3>
-              {(
-                [
-                  [
-                    'roundUpToWholeDays',
-                    'Round up affected time',
-                    'Round affected time up to whole days; for example, 25 hours becomes 2 days.',
-                  ],
-                  [
-                    'capAtOneBillingPeriod',
-                    'Cap at one billing period',
-                    'Limit credit to one monthly price; for example, a long outage cannot exceed $50 on a $50 plan.',
-                  ],
-                ] as const
-              ).map(([key, label, help]) => (
-                <div key={key} className="flex items-center gap-2">
-                  <label
-                    className={`cursor-pointer rounded-full border px-3 py-1 text-sm focus-within:outline-2 focus-within:outline-accent ${draft[key] ? 'border-accent bg-accent/10' : 'border-border'}`}
-                  >
+          <header className="shrink-0 border-b border-border px-6 py-4">
+            <h2 id="policy-title" className="text-xl font-bold">
+              Credit policy
+            </h2>
+            <p className="mt-1 text-sm text-text-muted">
+              {id
+                ? source === 'incident'
+                  ? 'This incident uses its own policy.'
+                  : 'This incident uses the default policy. Change the default with ⚙ Credit policy in the top bar.'
+                : 'Default policy for all incidents.'}
+            </p>
+          </header>
+          <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6" aria-label="Policy settings">
+            <div className="space-y-8">
+              <section className="space-y-5 rounded-lg border border-border bg-surface-muted p-4">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+                  Who qualifies
+                </h3>
+                <label className="block space-y-2 text-sm font-medium">
+                  Minimum affected time{' '}
+                  <Help text="Subscriptions affected for less than this receive no credit; for example, 3 hours does not meet a 4 hour minimum." />
+                  <p className="text-sm font-normal text-text-muted">
+                    Set the minimum time each subscription must be affected.
+                  </p>
+                  <div>
                     <input
-                      className="sr-only"
-                      type="checkbox"
-                      checked={draft[key]}
-                      onChange={(e) => setDraft({ ...draft, [key]: e.target.checked })}
+                      className={inputClass}
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={hours}
+                      onChange={(e) => setHours(e.target.value)}
+                    />{' '}
+                    <span>hours</span>
+                  </div>
+                </label>
+                {group(
+                  'Payment types',
+                  'Choose eligible payment types.',
+                  'Only selected payment types qualify; for example, recurring plans can qualify.',
+                  'creditablePaymentStrategies',
+                  paymentStrategyEnum.options,
+                )}
+                {group(
+                  'Charge types',
+                  'Choose eligible charge types.',
+                  'Only selected charge types qualify; for example, discounts can be excluded.',
+                  'creditableProductTypes',
+                  productTypeEnum.options,
+                )}
+                {group(
+                  'Service categories',
+                  'Choose eligible service categories.',
+                  'Only selected service categories qualify; for example, internet plans can qualify.',
+                  'creditableCategoryTypes',
+                  productCategoryTypeEnum.options,
+                )}
+                {group(
+                  'Excluded statuses',
+                  'Exclude subscriptions with these statuses.',
+                  'Subscriptions with selected statuses do not qualify; for example, pending subscriptions can be excluded.',
+                  'excludedStatuses',
+                  subscriptionStatusEnum.options,
+                )}
+              </section>
+              <section className="space-y-5 rounded-lg border border-border bg-surface-muted p-4">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+                  How much
+                </h3>
+                {(
+                  [
+                    [
+                      'roundUpToWholeDays',
+                      'Round up affected time',
+                      'Round affected time up to whole days; for example, 25 hours becomes 2 days.',
+                    ],
+                    [
+                      'capAtOneBillingPeriod',
+                      'Cap at one billing period',
+                      'Limit credit to one monthly price; for example, a long outage cannot exceed $50 on a $50 plan.',
+                    ],
+                  ] as const
+                ).map(([key, label, help]) => (
+                  <div key={key} className="flex items-center gap-2">
+                    <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+                      <input
+                        className="size-4 accent-accent"
+                        type="checkbox"
+                        checked={draft[key]}
+                        onChange={(e) => setDraft({ ...draft, [key]: e.target.checked })}
+                      />
+                      {label}
+                    </label>
+                    <Help text={help} />
+                  </div>
+                ))}
+                <label className="block space-y-2 text-sm font-medium">
+                  Missing billing period{' '}
+                  <Help text="Choose the period when an account has no billing day; for example, use the calendar month of the outage." />
+                  <p className="text-sm font-normal text-text-muted">
+                    Choose a fallback when the billing period is missing.
+                  </p>
+                  <div>
+                    <select
+                      className={inputClass}
+                      value={draft.noBillingPeriodFallback}
+                      onChange={(e) => {
+                        const parsed = noBillingPeriodFallbackSchema.safeParse(e.target.value);
+                        if (parsed.success)
+                          setDraft({ ...draft, noBillingPeriodFallback: parsed.data });
+                      }}
+                    >
+                      <option value="calendarMonth">Calendar month</option>
+                      <option value="fixed30Days">Fixed 30 days</option>
+                    </select>
+                  </div>
+                </label>
+              </section>
+              <section className="space-y-5 rounded-lg border border-border bg-surface-muted p-4">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+                  Notices
+                </h3>
+                <label className="block space-y-2 text-sm font-medium">
+                  Required contact subscription{' '}
+                  <Help text="Require the contact to subscribe to this notice type; for example, account-updates limits notices to subscribers." />
+                  <p className="text-sm font-normal text-text-muted">
+                    Limit notices to contacts subscribed to this type.
+                  </p>
+                  <div>
+                    <input
+                      className={inputClass}
+                      value={draft.noticeRequiredContactSubscription ?? ''}
+                      placeholder="None"
+                      onChange={(e) =>
+                        setDraft({
+                          ...draft,
+                          noticeRequiredContactSubscription: e.target.value || null,
+                        })
+                      }
                     />
-                    {label}
-                  </label>
-                  <Help text={help} />
-                </div>
-              ))}
-              <label className="block text-sm font-semibold">
-                Missing billing period{' '}
-                <Help text="Choose the period when an account has no billing day; for example, use the calendar month of the outage." />
-                <div>
-                  <select
-                    className={inputClass}
-                    value={draft.noBillingPeriodFallback}
-                    onChange={(e) => {
-                      const parsed = noBillingPeriodFallbackSchema.safeParse(e.target.value);
-                      if (parsed.success)
-                        setDraft({ ...draft, noBillingPeriodFallback: parsed.data });
-                    }}
-                  >
-                    <option value="calendarMonth">Calendar month</option>
-                    <option value="fixed30Days">Fixed 30 days</option>
-                  </select>
-                </div>
-              </label>
-            </section>
-            <section className="space-y-4">
-              <h3 className="font-bold">Notices</h3>
-              <label className="block text-sm font-semibold">
-                Required contact subscription{' '}
-                <Help text="Require the contact to subscribe to this notice type; for example, account-updates limits notices to subscribers." />
-                <div>
-                  <input
-                    className={inputClass}
-                    value={draft.noticeRequiredContactSubscription ?? ''}
-                    placeholder="None"
-                    onChange={(e) =>
-                      setDraft({
-                        ...draft,
-                        noticeRequiredContactSubscription: e.target.value || null,
-                      })
-                    }
-                  />
-                </div>
-              </label>
-            </section>
+                  </div>
+                </label>
+              </section>
+            </div>
           </div>
-          {error && <Alert variant="danger">{error}</Alert>}
-          <div className="mt-5 flex flex-wrap gap-2">
-            <Button
-              variant="primary"
-              disabled={pending || closing}
-              onClick={() => void persist(false)}
-            >
-              Save
-            </Button>
-            <Button disabled={pending || closing} onClick={() => void persist(true)}>
-              {id ? 'Use default policy' : 'Reset to ISP policy'}
-            </Button>
-            <Button disabled={pending || closing} onClick={() => setClosing(true)}>
-              Cancel
-            </Button>
-          </div>
+          <footer className="shrink-0 border-t border-border bg-surface px-6 py-4">
+            {error && <Alert variant="danger">{error}</Alert>}
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="primary"
+                disabled={pending || closing}
+                onClick={() => void persist(false)}
+              >
+                Save
+              </Button>
+              {(!id || source === 'incident') && (
+                <Button disabled={pending || closing} onClick={() => void persist(true)}>
+                  {id ? 'Remove custom policy' : 'Reset to ISP policy'}
+                </Button>
+              )}
+              <Button disabled={pending || closing} onClick={() => setClosing(true)}>
+                Cancel
+              </Button>
+            </div>
+          </footer>
         </dialog>
       )}
     </>
