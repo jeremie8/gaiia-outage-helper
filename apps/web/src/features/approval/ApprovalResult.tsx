@@ -78,9 +78,6 @@ export function ApprovalResult({ response, context, pending, onRetry, notices }:
               );
             })}
           </ul>
-          <p className="text-sm text-text-muted">
-            The CSV is the file billing uses to apply credits.
-          </p>
           {!failed && <Button onClick={() => downloadCsv(response)}>Download CSV again</Button>}
           {failed && (
             <>
