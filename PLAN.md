@@ -1,6 +1,10 @@
+> **Archive:** This is the full archive of session prompts and their original plan.
+> Start with the [README](README.md) for a short guide to the app.
+> See the [journal summary](prompts/README.md) for the story of the build.
+
 # PLAN
 
-Ordered sessions after session 00. One prompt, one fresh session, one commit. The session's agent makes that commit on its own branch; the human reviews it; on "accept" the orchestrator merges it into `main` and pushes. Each prompt below is also saved as `prompts/NN-slug.v1.md`; the file is the source of truth (see `prompts/README.md` for the versioning rule). `prompts/ORCHESTRATOR.md` explains how a coordinator thread runs them.
+Ordered sessions after session 00. One prompt, one fresh session, one commit. The session's agent makes that commit on its own branch; the human reviews it; on "accept" the orchestrator merges it into `main` and pushes. Each prompt below is also saved as `prompts/NN-slug.v1.md`; the file is the source of truth (see `prompts/JOURNAL.md` for the versioning rule). `prompts/ORCHESTRATOR.md` explains how a coordinator thread runs them.
 
 **Workflow rule for every session:** follow "Workflow rule" and "Definition of done" in `AGENTS.md`. Each session yields one commit of about ≤ 300 hand-written lines (lockfiles, generated code, fixture JSON and test files like `*.test.ts` / `*.test.tsx` don't count), made by the session's agent after the review loop. It stops with `git show --stat HEAD`, what the reviews changed, and uncertainties.
 

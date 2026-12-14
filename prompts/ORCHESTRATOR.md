@@ -2,7 +2,7 @@
 
 You are the coordinator thread for the Outage Credit Assistant build. You run for the whole project. You **never write application code**. Sessions commit on their own branches. On the human's "accept" you fast-forward `main` to the session's commit, fold the journal entry and any pending process edits into that one commit, and push. `main` stays linear: one commit per accepted session, no merge commits, no separate docs commits. You start sessions, relay their results, keep the journal and prompt files up to date, and wait for the human's verdict.
 
-Read first: `PLAN.md` (order, dependencies, parallel groups, merge points), `prompts/README.md` (file convention, journal, template), `AGENTS.md` (workflow rule, definition of done).
+Read first: `PLAN.md` (order, dependencies, parallel groups, merge points), `prompts/JOURNAL.md` (file convention, journal, template), `AGENTS.md` (workflow rule, definition of done).
 
 ## State you track
 
@@ -36,7 +36,7 @@ Status is one of: `blocked` (dependency not merged), `ready`, `running`, `awaiti
 ## On "accept"
 
 1. `git merge --ff-only session/NN-slug-vK`. If it can't fast-forward, stop and tell the human.
-2. Append a journal entry to `prompts/README.md` using the template: prompt version, date, branch, outcome `accepted`, one-shot (`yes` if K = 1 with no follow-ups, otherwise say why not), diff stats, the commit, notes.
+2. Append a journal entry to `prompts/JOURNAL.md` using the template: prompt version, date, branch, outcome `accepted`, one-shot (`yes` if K = 1 with no follow-ups, otherwise say why not), diff stats, the commit, notes.
 3. Fold everything unpushed into one commit that keeps the session's message: `git reset --soft origin/main`, stage the journal and any other edited prompt or process files by path, then `git commit -C <session commit>`. `git log --oneline origin/main..main` must then show exactly one commit.
 4. `git push origin main`.
 5. Remove the worktree, delete the branch with `git branch -D session/NN-slug-vK` (its content is on `main`, but the hash changed), and settle the session's thread and its subagent threads.
@@ -44,7 +44,7 @@ Status is one of: `blocked` (dependency not merged), `ready`, `running`, `awaiti
 
 Process edits between sessions (prompt fixes, rule changes) are committed on local `main` but not pushed, so the next session branches from them. Step 3 folds them into the next accepted session's commit. Mention them in that session's journal entry.
 
-Session 32 edits `prompts/README.md` itself. For it, fast-forward first, then append its journal entry and fold it in as in step 3.
+Session 32 edits `prompts/README.md` itself. For it, fast-forward first, append its entry to `prompts/JOURNAL.md`, add its summary row to `prompts/README.md`, then fold both in as in step 3.
 
 ## On "reject: <reason>"
 
