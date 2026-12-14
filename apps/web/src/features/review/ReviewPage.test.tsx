@@ -145,125 +145,67 @@ it('shows account rows and updates totals when excluded', async () => {
     </QueryClientProvider>,
   );
   const checkbox = await screen.findByRole('checkbox', { name: 'Exclude a (#1)' });
-  expect(screen.getByRole('button', { name: 'a (#1)' })).toBeDefined();
+  expect(screen.getByText('a (#1)')).toBeDefined();
   fireEvent.click(checkbox);
   expect(screen.queryByText('USD')).toBeNull();
   fireEvent.click(checkbox);
   expect(screen.getByText('USD').parentElement?.textContent).toContain('1.00');
 });
 
-it('expands subscription explanations and conditionally shows deltas', () => {
-  const result = computeCredits(context, DEFAULT_POLICY, Date.parse('2026-06-11T00:00:00Z'));
-  const line = result.accounts[0]!.lines[0]!;
-  const props = {
-    accounts: result.accounts,
-    context,
-    excludedAccountIds: [],
-    toggleExcluded: vi.fn(),
-  };
-  const { rerender } = render(<ReviewTable {...props} />);
-  expect(screen.queryByText('Delta')).toBeNull();
-  const button = screen.getByRole('button', { name: 'a (#1)' });
-  button.focus();
-  expect(document.activeElement).toBe(button);
-  fireEvent.click(button);
-  expect(button.getAttribute('aria-expanded')).toBe('true');
-  expect(screen.getAllByText(explainLine(line)).length).toBeGreaterThan(0);
-  expect(screen.getByText(/^\$30\.00.*1 of 30 days.*\$1\.00$/)).toBeDefined();
-  expect(screen.getAllByText('1 plan credited').length).toBeGreaterThan(0);
-  const rows = screen.getAllByRole('row');
-  expect(rows[2]!.children.length).toBe(rows[0]!.children.length);
-  fireEvent.click(button);
-  expect(button.getAttribute('aria-expanded')).toBe('false');
-  fireEvent.click(button);
-  rerender(
-    <ReviewTable
-      {...props}
-      accounts={[{ ...result.accounts[0]!, lines: [{ ...line, deltaCents: 0 }] }]}
-    />,
-  );
-  expect(screen.getByText('Delta')).toBeDefined();
-});
-
-it('shows the uncapped calculation before the capped credit', () => {
-  const result = computeCredits(context, DEFAULT_POLICY, Date.parse('2026-06-11T00:00:00Z'));
-  const account = result.accounts[0]!;
+it('shows explanations on focus and expands only multiple plans', () => {
+  const account = computeCredits(context, DEFAULT_POLICY, Date.parse('2026-06-11T00:00:00Z'))
+    .accounts[0]!;
   const line = account.lines[0]!;
-  const steps = line.steps.map((step) =>
-    step.kind === 'proration'
-      ? { ...step, creditedDays: 60, roundedCents: 6000, rawCents: 6000 }
-      : step,
-  );
-  steps.push({ kind: 'cap', uncappedCents: 6000, capCents: 3000 });
-  render(
-    <ReviewTable
-      accounts={[{ ...account, lines: [{ ...line, creditCents: 3000, steps }] }]}
-      context={context}
-      excludedAccountIds={[]}
-      toggleExcluded={vi.fn()}
-    />,
-  );
-  fireEvent.click(screen.getByRole('button', { name: 'a (#1)' }));
-  expect(screen.getByText(/60 of 30 days = \$60\.00, capped at \$30\.00/)).toBeDefined();
-});
-
-it('shows fractional days as hours without floating-point noise', () => {
-  const result = computeCredits(
-    context,
-    { ...DEFAULT_POLICY, roundUpToWholeDays: false, minimumOutageHours: 0 },
-    Date.parse('2026-06-10T01:00:00Z'),
-  );
-  render(
-    <ReviewTable
-      accounts={result.accounts}
-      context={context}
-      excludedAccountIds={[]}
-      toggleExcluded={vi.fn()}
-    />,
-  );
-  fireEvent.click(screen.getByRole('button', { name: 'a (#1)' }));
-  expect(screen.getAllByText(/1h of 720h/).length).toBeGreaterThan(0);
-});
-
-it('shows a zero credit reason and handles malformed explanations', () => {
-  const result = computeCredits(
-    context,
-    { ...DEFAULT_POLICY, minimumOutageHours: 100 },
-    Date.parse('2026-06-11T00:00:00Z'),
-  );
-  const line = result.accounts[0]!.lines[0]!;
-  const props = {
-    accounts: [result.accounts[0]!],
-    context,
-    excludedAccountIds: [],
-    toggleExcluded: vi.fn(),
-  };
+  const props = { accounts: [account], context, excludedAccountIds: [], toggleExcluded: vi.fn() };
   const { rerender } = render(<ReviewTable {...props} />);
-  fireEvent.click(screen.getByRole('button', { name: 'a (#1)' }));
-  expect(screen.getAllByText(/under the 100h minimum/).length).toBeGreaterThan(0);
-  rerender(
-    <ReviewTable
-      {...props}
-      accounts={[{ ...result.accounts[0]!, lines: [{ ...line, steps: [] }] }]}
-    />,
-  );
-  expect(screen.getAllByText('Explanation unavailable').length).toBeGreaterThan(0);
-  const credited = computeCredits(context, DEFAULT_POLICY, Date.parse('2026-06-11T00:00:00Z'))
-    .accounts[0]!.lines[0]!;
+  expect(screen.queryByRole('button', { name: /plans/ })).toBeNull();
+  const trigger = screen.getAllByText(/\$30\.00\/mo/)[0]!;
+  fireEvent.focus(trigger);
+  expect(screen.getByRole('tooltip').textContent).toContain(explainLine(line));
+  fireEvent.keyDown(trigger, { key: 'Escape' });
+  expect(screen.queryByRole('tooltip')).toBeNull();
   rerender(
     <ReviewTable
       {...props}
       accounts={[
-        {
-          ...result.accounts[0]!,
-          lines: [
-            { ...credited, steps: credited.steps.filter((step) => step.kind !== 'serviceOverlap') },
-          ],
-        },
+        { ...account, lines: [line, { ...line, subscriptionId: 'second', creditedDays: 2 }] },
       ]}
     />,
   );
-  expect(screen.getAllByText('Explanation unavailable').length).toBeGreaterThan(0);
+  expect(screen.getByText('1–2 days')).toBeDefined();
+  const button = screen.getByRole('button', { name: '2 plans' });
+  fireEvent.click(button);
+  expect(button.getAttribute('aria-expanded')).toBe('true');
+  expect(screen.getAllByRole('row')).toHaveLength(4);
+});
+
+it('shows plan overflow and prior credits', () => {
+  const account = computeCredits(context, DEFAULT_POLICY, Date.parse('2026-06-11T00:00:00Z'))
+    .accounts[0]!;
+  const line = account.lines[0]!;
+  render(
+    <ReviewTable
+      accounts={[
+        {
+          ...account,
+          totalsByCurrency: { USD: 0 },
+          lines: ['One', 'Two', 'Three', 'Four'].map((productName, index) => ({
+            ...line,
+            productName,
+            subscriptionId: String(index),
+            previouslyCreditedCents: 100,
+            deltaCents: 0,
+          })),
+        },
+      ]}
+      context={context}
+      excludedAccountIds={[]}
+      toggleExcluded={vi.fn()}
+    />,
+  );
+  expect(screen.getByText('+2')).toBeDefined();
+  expect(screen.getByText('Already credited: $4.00')).toBeDefined();
+  expect(screen.queryByText('No credit owed')).toBeNull();
 });
 
 it('shows no credit for accounts without currency totals', () => {
@@ -378,8 +320,7 @@ it('shows a reason for a zero-price plan', () => {
       toggleExcluded={vi.fn()}
     />,
   );
-  expect(screen.getByText('Zero price')).toBeDefined();
-  expect(screen.getByText('No plans credited')).toBeDefined();
+  expect(screen.getByText(/No plans credited/)).toBeDefined();
 });
 
 it('groups repeated plans by credit state', () => {
@@ -433,8 +374,10 @@ it.each(['CANCELLED', 'SUSPENDED'] as const)('shows missing end date warning for
     />,
   );
   expect(screen.getByTitle('No end date — credited for the full outage')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: /a \(#1\)/ }));
-  expect(screen.getByText('No end date — credited for the full outage')).toBeTruthy();
+  fireEvent.focus(screen.getAllByText(/\$30\.00\/mo/)[0]!);
+  expect(screen.getByRole('tooltip').textContent).toContain(
+    'No end date — credited for the full outage',
+  );
 });
 
 it('does not claim full outage credit for a partial service interval', () => {

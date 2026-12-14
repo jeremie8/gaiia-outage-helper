@@ -739,6 +739,19 @@ Copy this block for each session run, accepted or rejected. For a rejected attem
 - **What surprised me / lesson**:
   - The session's own review made a retry fail when an existing note had different notice text. After a partial failure and an edited wording, the run could then never save. The coordinator changed it back: an existing note counts as `already-existed`, since that notice already "went out".
 
+### 33d — Account rows: plans, credited time, hover details
+
+- **Prompt file**: `33d-web-account-rows.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/33d-web-account-rows-v1 (base `e041dac`, cherry-picked)
+- **Outcome**: accepted
+- **One-shot**: yes
+- **Diff stats**: 3 files changed, +283 / −251
+- **Commit**: feat(web): show plans and credited time with hover details
+- **What it produced**: plan-name badges with "+N" overflow, a credited-time column with ranges, full explanations in an accessible hover/focus popover (portalled so the table doesn't clip it), expand only for multi-plan accounts, and "Already credited" rows.
+- **What surprised me / lesson**:
+  - The totals strip lives in `ApproveButton.tsx`, outside the session's files, so the "Already credited" totals group moved to 33e. The prompt's "ask instead of editing" escape hatch worked as intended.
+
 ### NN — <session title>
 
 - **Prompt file**: `NN-slug.vK.md`

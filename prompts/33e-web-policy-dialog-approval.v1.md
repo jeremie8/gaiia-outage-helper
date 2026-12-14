@@ -31,13 +31,17 @@ Don't add packages.
    - Each step has an ⓘ hover tooltip explaining it. For example: "Recorded as a note on the account in gaiia; billing applies the credit from the CSV" and "Saved in the account note; this demo doesn't send messages". The UI otherwise reads like a real product.
    - A failed note shows step 1 as failed with its message, and step 2 as not done.
    - **CSV with a failed note** (found by the coordinator). When a failed note blocks the CSV, say why: "Retry the failed notes to get the CSV". Don't silently hide the button.
-4. **Tests:**
+4. **"Already credited" in the totals** (left over from 33d, which couldn't edit `ApproveButton.tsx`).
+   - Accounts whose credit prior runs already cover are counted in their own "Already credited" group in the totals strip and the approval summary. They are not counted under "No credit owed".
+   - Reuse the coverage check 33d added in `ReviewTable.tsx` (export it) rather than writing a second one.
+5. **Tests:**
    - the global and incident gears open the dialog in the right scope;
    - saving calls the right endpoint;
    - "Use default policy" clears the override;
    - labels never show raw enum values;
    - the result shows both steps per account with the right channel;
-   - a failed note shows the step failure and the CSV reason.
+   - a failed note shows the step failure and the CSV reason;
+   - an account covered by prior runs is counted as "Already credited".
 
 ## Files you may touch
 
