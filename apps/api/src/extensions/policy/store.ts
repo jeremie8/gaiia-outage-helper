@@ -34,6 +34,9 @@ export function createPolicyStore(path: string, config: CreditPolicy, logInvalid
     clear(scope: string) {
       remove.run(scope);
     },
+    clearIncidents() {
+      db.prepare("DELETE FROM policy_settings WHERE scope LIKE 'incident:%'").run();
+    },
     close() {
       db.close();
     },

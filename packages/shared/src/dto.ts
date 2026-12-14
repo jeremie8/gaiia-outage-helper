@@ -148,5 +148,19 @@ export const apiErrorSchema = z.object({
 });
 export type ApiError = z.infer<typeof apiErrorSchema>;
 
-export const apiErrorResponseSchema = z.union([totalsMismatchErrorSchema, apiErrorSchema]);
+export const resetIncompleteErrorSchema = z.object({
+  error: z.literal('RESET_INCOMPLETE'),
+  deletedNotes: z.number().int().nonnegative(),
+  failedNotes: z.number().int().nonnegative(),
+});
+export const apiErrorResponseSchema = z.union([
+  totalsMismatchErrorSchema,
+  apiErrorSchema,
+  resetIncompleteErrorSchema,
+]);
 export type ApiErrorResponse = z.infer<typeof apiErrorResponseSchema>;
+
+export const resetTestDataResponseSchema = z.object({
+  deletedNotes: z.number().int().nonnegative(),
+  clearedRuns: z.number().int().nonnegative(),
+});

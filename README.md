@@ -34,6 +34,7 @@ pnpm dev
 - On **Customer notices**, edit templates and individual messages.
 - **Approve** to write notes and download the billing CSV.
 - Re-run an incident after changes to calculate the difference; open **History** to see past runs.
+- Use **Reset test data** in the top bar to delete the app's notes and run history and start over.
 - Use the top-bar ⚙ to edit the default policy, saved to `config/credit-policy.json`. The incident's policy button sets an override for that incident.
 
 ## How credits are calculated

@@ -13,3 +13,5 @@ export {
 } from './notices/index.js';
 
 export { sumTotals } from './totals.js';
+
+export { selectApprovalNotes, noteRef } from './notes/reset-notes.js';

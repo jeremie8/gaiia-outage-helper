@@ -359,3 +359,29 @@ describe('account notes', () => {
     );
   });
 });
+
+describe('deleteAccountNote', () => {
+  for (const code of ['NOTE_ALREADY_DELETED', 'NOTE_NOT_FOUND']) {
+    it(`accepts ${code}`, async () => {
+      const { dataSource } = fakeGaiia({
+        DeleteNote: () => ({ data: { deleteNote: { note: null, errors: [{ code }] } } }),
+      });
+      await expect(dataSource.deleteAccountNote('account', 'note')).resolves.toBeUndefined();
+    });
+  }
+  it('rejects other errors and missing notes', async () => {
+    for (const errors of [[{ code: 'NOT_NOTE_CREATOR' }], []]) {
+      const { dataSource } = fakeGaiia({
+        DeleteNote: () => ({ data: { deleteNote: { note: null, errors } } }),
+      });
+      await expect(dataSource.deleteAccountNote('account', 'note')).rejects.toThrow();
+    }
+  });
+});
+
+it('rejects unreadable incident rows when strict enumeration is requested', async () => {
+  const { dataSource } = fakeGaiia({
+    ListIncidents: () => ({ data: { incidents: { nodes: [{}], pageInfo: page(false, null) } } }),
+  });
+  await expect(dataSource.listIncidents({ strict: true })).rejects.toThrow();
+});

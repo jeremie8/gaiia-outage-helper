@@ -168,6 +168,7 @@ describe('approval', () => {
       return Promise.resolve();
     });
     const runStore: RunStore = {
+      clear: () => Promise.resolve(0),
       listForIncident: (id) => Promise.resolve(runs.filter((run) => run.incidentId === id)),
       nextRunNumber: () => Promise.resolve(runs.length + 1),
       save,
@@ -222,6 +223,7 @@ describe('approval', () => {
       return Promise.resolve();
     });
     const runStore: RunStore = {
+      clear: () => Promise.resolve(0),
       listForIncident: (id) => Promise.resolve(runs.filter((run) => run.incidentId === id)),
       nextRunNumber: () => Promise.resolve(runs.length + 1),
       save,
@@ -261,6 +263,7 @@ describe('approval', () => {
   it('tolerates run read failures in context but refuses approval', async () => {
     const save = vi.fn();
     const runStore: RunStore = {
+      clear: () => Promise.resolve(0),
       listForIncident: () => Promise.reject(new Error('store unavailable')),
       nextRunNumber: () => Promise.resolve(1),
       save,

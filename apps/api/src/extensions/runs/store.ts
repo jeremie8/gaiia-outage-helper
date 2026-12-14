@@ -1,6 +1,7 @@
 import type { CreditRun } from '@oca/shared';
 
 export interface RunStore {
+  clear(): Promise<number>;
   listForIncident(incidentId: string): Promise<CreditRun[]>;
   assertHistoryComplete?(incidentId: string): Promise<void>;
   nextRunNumber(incidentId: string): Promise<number>;
@@ -10,6 +11,7 @@ export interface RunStore {
 
 export function createNullRunStore(): RunStore {
   return {
+    clear: () => Promise.resolve(0),
     listForIncident() {
       return Promise.resolve([]);
     },

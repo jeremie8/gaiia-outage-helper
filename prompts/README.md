@@ -79,4 +79,5 @@ Sessions are listed in the order they ran, which is why the numbers jump around.
 | 33l | Pin the totals bar while scrolling | Kept the totals bar visible while scrolling. |
 | 31 | Cross-extension integration pass | Tested policy, notices and runs together. |
 | 32 | Docs humans can read | Short README, this summary, full journal archived. |
+| 34 | Reset test data from the UI | One button deletes the app's notes and clears local runs. |
 

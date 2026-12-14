@@ -9,6 +9,7 @@ import { approveRoutes } from './routes/approve.js';
 import { healthRoutes } from './routes/health.js';
 import { incidentRoutes } from './routes/incidents.js';
 import { DEFAULT_POLICY_PATH } from './policy/load.js';
+import { resetTestDataRoutes } from './routes/reset-test-data.js';
 import { policyRoutes } from './routes/policy.js';
 
 export interface AppOptions {
@@ -85,6 +86,7 @@ export async function buildApp({
   await app.register(policyRoutes, { policyStore, policyPath });
   await app.register(registerRunsExtension, { runStore });
   await app.register(incidentRoutes, { dataSource, runStore });
+  await app.register(resetTestDataRoutes, { dataSource, runStore, policyStore });
   await app.register(approveRoutes, { dataSource, runStore, policyStore });
   return app;
 }

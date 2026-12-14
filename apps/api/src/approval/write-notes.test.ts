@@ -26,6 +26,7 @@ function fakeSource() {
   }
 
   const source: DataSource = {
+    deleteAccountNote: async () => {},
     listIncidents: () => Promise.resolve([]),
     getIncidentContext: () => Promise.reject(new Error('not used')),
     listAccountNotes: (accountId) => perform(accountId, 'list', () => stored.get(accountId) ?? []),

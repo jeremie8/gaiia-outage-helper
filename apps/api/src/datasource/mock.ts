@@ -29,6 +29,8 @@ export function createMockDataSource(fixturesDir = DEFAULT_FIXTURES_DIR): DataSo
   }
 
   const createdNotes: MockNote[] = [];
+  const deletedNotes = new Set<string>();
+  let nextNoteId = 1;
 
   // Read on every call so edits to fixture files show up without a restart.
   async function readFixture<T>(fileName: string, schema: z.ZodType<T>): Promise<T> {
@@ -47,7 +49,7 @@ export function createMockDataSource(fixturesDir = DEFAULT_FIXTURES_DIR): DataSo
     return result.data;
   }
 
-  const listIncidents = async () => {
+  const listIncidents: DataSource['listIncidents'] = async (options) => {
     const rows = await readFixture('incidents.json', incidentsFileSchema);
     return rows.flatMap((row) => {
       const parsed = incidentSummarySchema.safeParse(row);
@@ -60,6 +62,7 @@ export function createMockDataSource(fixturesDir = DEFAULT_FIXTURES_DIR): DataSo
         )
       )
         return [parsed.data];
+      if (options?.strict) throw invalidData('incidents', 'unreadable incident');
       console.warn('Skipped an unreadable incident');
       return [];
     });
@@ -132,13 +135,18 @@ export function createMockDataSource(fixturesDir = DEFAULT_FIXTURES_DIR): DataSo
       await assertAccountExists(accountId);
       const notes = [...(await readFixture('notes.json', notesFileSchema)), ...createdNotes];
       return notes
-        .filter((note) => note.accountId === accountId)
+        .filter((note) => note.accountId === accountId && !deletedNotes.has(note.id))
         .map(({ id, content }) => ({ id, content }));
+    },
+
+    async deleteAccountNote(accountId, noteId) {
+      await assertAccountExists(accountId);
+      deletedNotes.add(noteId);
     },
 
     async createAccountNote(accountId, html) {
       await assertAccountExists(accountId);
-      const note = { accountId, id: `mock_note_${createdNotes.length + 1}`, content: html };
+      const note = { accountId, id: `mock_note_${nextNoteId++}`, content: html };
       createdNotes.push(note);
       return { id: note.id };
     },

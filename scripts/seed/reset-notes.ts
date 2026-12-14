@@ -8,7 +8,7 @@ import { MAX_PAGE_SIZE, paginate } from '../../apps/api/src/gaiia/paginate.js';
 import { findIncidents, INCIDENT_A, type SeedLogger } from './incident-a.js';
 import { INCIDENT_B_NAME } from './incident-b.js';
 import { findIncidentByName } from './incident-plan.js';
-import { noteRef, selectApprovalNotes } from './reset-notes-plan.js';
+import { noteRef, selectApprovalNotes } from '../../packages/core/src/index.js';
 
 export async function resetNotes(client: GaiiaClient, log: SeedLogger): Promise<boolean> {
   const accounts = new Map<string, number>();

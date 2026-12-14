@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createGaiiaClient } from '../../src/gaiia/client.js';
 import { parseSeedFlags } from '../../../../scripts/seed/flags.js';
-import { selectApprovalNotes } from '../../../../scripts/seed/reset-notes-plan.js';
+import { selectApprovalNotes } from '@oca/core';
 import { resetNotes } from '../../../../scripts/seed/reset-notes.js';
 
 const matching = '[JV-POC] Outage credit approved: Ref: OC-incident-R1';

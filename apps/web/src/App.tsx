@@ -5,6 +5,7 @@ import { ReviewPage } from './features/review/ReviewPage.js';
 import { IncidentList } from './features/incidents/IncidentList.js';
 import { Badge } from './ui/index.js';
 import { PolicySettings } from './features/policy-editor/PolicyEditorPanel.js';
+import { ResetTestData } from './features/test-data/ResetTestData.js';
 import { ThemeToggle } from './ui/ThemeToggle.js';
 
 function navigate(id: string | null) {
@@ -40,6 +41,7 @@ export function App() {
                 </Badge>
               )}
             </span>
+            <ResetTestData dataSource={health.data?.dataSource} />
             <PolicySettings />
             <ThemeToggle />
           </div>

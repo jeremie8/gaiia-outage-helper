@@ -37,6 +37,20 @@ export function createSqliteRunStore(path: string): RunStore {
   }
 
   return {
+    clear() {
+      return Promise.resolve().then(() => {
+        db.exec('BEGIN');
+        try {
+          db.exec('DELETE FROM credit_run_lines');
+          const count = Number(db.prepare('DELETE FROM credit_runs').run().changes);
+          db.exec('COMMIT');
+          return count;
+        } catch (error) {
+          db.exec('ROLLBACK');
+          throw error;
+        }
+      });
+    },
     listForIncident(incidentId) {
       return Promise.resolve().then(() =>
         runsForIncident.all(incidentId).flatMap((row) => {

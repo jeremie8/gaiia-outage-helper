@@ -1,5 +1,6 @@
 import {
   apiErrorResponseSchema,
+  resetTestDataResponseSchema,
   approveResponseSchema,
   type ApproveRequest,
   healthResponseSchema,
@@ -80,3 +81,6 @@ export const savePolicy = (policy: CreditPolicy, id?: string) =>
   });
 export const clearPolicy = (id: string) =>
   request(policyUrl(id), policySettingsSchema, { method: 'DELETE' });
+
+export const resetTestData = () =>
+  request('/api/test-data/reset', resetTestDataResponseSchema, { method: 'POST' });

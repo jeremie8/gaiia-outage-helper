@@ -4,6 +4,7 @@ import {
   AccountForCreditDocument,
   AccountNotesDocument,
   CreateNoteDocument,
+  DeleteNoteDocument,
   IncidentWithImpactedAccountsDocument,
   ListIncidentsDocument,
 } from '../gaiia/generated/graphql.js';
@@ -155,7 +156,7 @@ export function createLiveDataSource({
   }
 
   return {
-    async listIncidents() {
+    async listIncidents(options) {
       const rows = await paginate(
         async ({ first, after }) =>
           (await client.request(ListIncidentsDocument, { first, after }, listIncidentsSchema))
@@ -173,6 +174,7 @@ export function createLiveDataSource({
             }),
           ];
         } catch {
+          if (options?.strict) throw invalidData('incidents', 'unreadable incident');
           console.warn('Skipped an unreadable incident');
           return [];
         }
@@ -239,6 +241,23 @@ export function createLiveDataSource({
         { maxPageSize: MAX_PAGE_SIZE.default },
       );
       return notes.map(mapNote);
+    },
+
+    async deleteAccountNote(_accountId, noteId) {
+      const { deleteNote } = await client.request(
+        DeleteNoteDocument,
+        { noteId },
+        z.object({
+          deleteNote: z.object({
+            note: z.object({ id: z.string() }).nullable(),
+            errors: z.array(z.object({ code: z.string() })).nullish(),
+          }),
+        }),
+      );
+      const errors = deleteNote.errors ?? [];
+      if (errors.some(({ code }) => code !== 'NOTE_ALREADY_DELETED' && code !== 'NOTE_NOT_FOUND'))
+        throw new Error('deleteNote failed');
+      if (!deleteNote.note && errors.length === 0) throw new Error('deleteNote returned no note');
     },
 
     async createAccountNote(accountId, html) {

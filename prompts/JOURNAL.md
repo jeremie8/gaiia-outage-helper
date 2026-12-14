@@ -913,6 +913,18 @@ Copy this block for each session run, accepted or rejected. For a rejected attem
 - **What it produced**: a ~100-line README (tour, credit rules table, architecture, real vs. simulated, next steps), a one-page build story with a session table and lessons, and an archive note on top of `PLAN.md`. The coordinator added the three screenshots, taken in mock mode on the Riverside incident.
 - **What surprised me / lesson**: the human asked for docs "humans can feasibly read"; giving the session hard line limits (150 and 120 lines) and moving the long records to linked archives worked better than asking it to trim.
 
+### 34 — Reset test data from the UI
+
+- **Prompt file**: `34-reset-test-data.v1.md`
+- **Date**: 2026-12-14
+- **Branch / worktree**: session/34-reset-test-data-v1
+- **Outcome**: accepted
+- **One-shot**: yes
+- **Diff stats**: 21 files changed, +428 / −8
+- **Commit**: feat: reset test data from the ui
+- **What it produced**: a "Reset test data" button and `POST /api/test-data/reset`. It deletes the app's approval notes on `[JV-POC]` incidents, then clears runs and per-incident policies; if a deletion fails, nothing local is cleared. The note-matching rule moved to `packages/core` so the seed script and the route share it.
+- **What surprised me / lesson**: the session's typecheck passed in its worktree but failed on `main`: `scripts/` imported `@oca/core` by package name, which only resolved through the worktree's own `node_modules`. The coordinator switched it to a relative import like the other scripts. Run the full checks on `main` after every merge, not only in the session.
+
 ### NN — <session title>
 
 - **Prompt file**: `NN-slug.vK.md`
