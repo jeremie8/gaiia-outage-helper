@@ -549,8 +549,20 @@ it('sends edited notices only for included customers', async () => {
       <ReviewPage id="i" />
     </QueryClientProvider>,
   );
+  await screen.findByRole('heading', { name: 'Fiber outage' });
+  const totals = screen.getAllByText('Total credit');
+  expect(totals).toHaveLength(1);
+  expect(totals[0]!.closest('[role="tabpanel"]')).toBeNull();
+  const policyButton = screen.getByRole('button', { name: 'Credit policy for this incident' });
+  const topNext = screen.getAllByRole('button', { name: 'Next: review notices' })[0]!;
+  expect(policyButton.parentElement?.parentElement?.parentElement).toBe(topNext.parentElement);
   fireEvent.click(await screen.findByRole('checkbox', { name: 'Exclude b (#1)' }));
   fireEvent.click(screen.getAllByRole('button', { name: 'Next: review notices' })[0]!);
+  expect(screen.getAllByText('Total credit')).toHaveLength(1);
+  expect(screen.queryByRole('button', { name: 'Next: review notices' })).toBeNull();
+  expect(policyButton.parentElement?.parentElement?.parentElement).toBe(
+    screen.getAllByRole('button', { name: 'Approve' })[0]!.parentElement,
+  );
   fireEvent.change(screen.getByLabelText('Email body'), {
     target: { value: 'Credit for {customerName}' },
   });

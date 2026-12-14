@@ -105,95 +105,91 @@ function Review({
       )}
       <RunsPanel context={context} result={result} mode="changes" />
       <style>{`@keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }`}</style>
-      <Tabs
-        selected={tab}
-        onChange={setTab}
-        labels={[
-          '1. Accounts',
+      <ApproveButton
+        context={context}
+        policy={policy}
+        accounts={result.accounts}
+        excludedAccountIds={excludedAccountIds}
+        totals={includedTotalsByCurrency}
+        notices={notices}
+        summaryBadge={source === 'incident' && <Badge variant="info">Custom policy</Badge>}
+        summaryAction={
+          <PolicySettings id={context.incident.id} source={source} showBadge={false} />
+        }
+        alternateAction={
+          tab === 0 ? (
+            <Button
+              variant="primary"
+              onClick={() => {
+                setTab(1);
+                document.getElementById('review-tab-1')?.focus();
+              }}
+            >
+              Next: review notices
+            </Button>
+          ) : undefined
+        }
+        renderContent={(approveAction) => (
           <>
-            2. Customer notices{' '}
-            <Badge>
-              {notices.filter((notice) => notice.channel !== 'skipped').length} to notify
-            </Badge>
-          </>,
-        ]}
-      />
-      <div
-        role="tabpanel"
-        id="review-panel-0"
-        aria-labelledby="review-tab-0"
-        hidden={tab !== 0}
-        className="space-y-4 motion-safe:animate-[fadeIn_200ms_ease-out]"
-      >
-        {tab === 0 && (
-          <ApproveButton
-            context={context}
-            policy={policy}
-            accounts={result.accounts}
-            excludedAccountIds={excludedAccountIds}
-            totals={includedTotalsByCurrency}
-            notices={notices}
-            showAction={false}
-            summaryAction={<PolicySettings id={context.incident.id} source={source} />}
-          />
-        )}
-        <div className="flex justify-end">
-          <Button
-            variant="primary"
-            onClick={() => {
-              setTab(1);
-              document.getElementById('review-tab-1')?.focus();
-            }}
-          >
-            Next: review notices
-          </Button>
-        </div>
-        <ReviewTable
-          accounts={result.accounts}
-          context={context}
-          excludedAccountIds={excludedAccountIds}
-          toggleExcluded={toggleExcluded}
-        />
-        <Button
-          variant="primary"
-          onClick={() => {
-            setTab(1);
-            document.getElementById('review-tab-1')?.focus();
-          }}
-        >
-          Next: review notices
-        </Button>
-      </div>
-      <div
-        role="tabpanel"
-        id="review-panel-1"
-        aria-labelledby="review-tab-1"
-        hidden={tab !== 1}
-        className="space-y-4 motion-safe:animate-[fadeIn_200ms_ease-out]"
-      >
-        <ApproveButton
-          context={context}
-          policy={policy}
-          accounts={result.accounts}
-          excludedAccountIds={excludedAccountIds}
-          totals={includedTotalsByCurrency}
-          notices={notices}
-          showSummary={tab === 1}
-          summaryAction={<PolicySettings id={context.incident.id} source={source} />}
-        >
-          {tab === 1 && (
-            <NoticesPanel
-              context={context}
-              result={result}
-              notices={notices}
-              templates={templates}
-              setTemplates={setTemplates}
-              overrides={overrides}
-              setOverrides={setOverrides}
+            <Tabs
+              selected={tab}
+              onChange={setTab}
+              labels={[
+                '1. Accounts',
+                <>
+                  2. Customer notices{' '}
+                  <Badge>
+                    {notices.filter((notice) => notice.channel !== 'skipped').length} to notify
+                  </Badge>
+                </>,
+              ]}
             />
-          )}
-        </ApproveButton>
-      </div>
+            <div
+              role="tabpanel"
+              id="review-panel-0"
+              aria-labelledby="review-tab-0"
+              hidden={tab !== 0}
+              className="space-y-4 motion-safe:animate-[fadeIn_200ms_ease-out]"
+            >
+              <ReviewTable
+                accounts={result.accounts}
+                context={context}
+                excludedAccountIds={excludedAccountIds}
+                toggleExcluded={toggleExcluded}
+              />
+              <Button
+                variant="primary"
+                onClick={() => {
+                  setTab(1);
+                  document.getElementById('review-tab-1')?.focus();
+                }}
+              >
+                Next: review notices
+              </Button>
+            </div>
+            <div
+              role="tabpanel"
+              id="review-panel-1"
+              aria-labelledby="review-tab-1"
+              hidden={tab !== 1}
+              className="space-y-4 motion-safe:animate-[fadeIn_200ms_ease-out]"
+            >
+              {tab === 1 && (
+                <NoticesPanel
+                  context={context}
+                  result={result}
+                  notices={notices}
+                  templates={templates}
+                  setTemplates={setTemplates}
+                  overrides={overrides}
+                  setOverrides={setOverrides}
+                />
+              )}
+              {tab === 1 && <div className="flex justify-end">{approveAction}</div>}
+            </div>
+          </>
+        )}
+      />
     </div>
   );
 }

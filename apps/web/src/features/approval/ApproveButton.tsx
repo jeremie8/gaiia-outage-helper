@@ -27,6 +27,9 @@ type Props = {
   showSummary?: boolean;
   children?: React.ReactNode;
   summaryAction?: React.ReactNode;
+  summaryBadge?: React.ReactNode;
+  alternateAction?: React.ReactNode;
+  renderContent?: (approveAction: React.ReactNode) => React.ReactNode;
 };
 
 export function ApproveButton({
@@ -40,6 +43,9 @@ export function ApproveButton({
   showSummary = true,
   children,
   summaryAction,
+  summaryBadge,
+  alternateAction,
+  renderContent,
 }: Props) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -133,6 +139,19 @@ export function ApproveButton({
     }
   }
 
+  const approveAction = (
+    <Button
+      variant="primary"
+      disabled={disabled || mismatch}
+      onClick={() => {
+        setError('');
+        setOpen(true);
+      }}
+    >
+      Approve
+    </Button>
+  );
+
   return (
     <>
       {(showSummary || showAction) && (
@@ -160,7 +179,7 @@ export function ApproveButton({
                       )}
                     </div>
                   </div>
-                  <div className="flex gap-4">
+                  <div className="flex flex-wrap gap-4">
                     <div>
                       <p className="text-xs text-text-muted">Credited</p>
                       <p className="font-semibold tabular-nums">{credited.length}</p>
@@ -182,42 +201,32 @@ export function ApproveButton({
                   </div>
                 </>
               )}
-              {summaryAction && (
-                <div className="ml-auto flex items-center gap-2">{summaryAction}</div>
-              )}
-              {showAction && (
-                <Button
-                  className="ml-auto"
-                  variant="primary"
-                  disabled={disabled || mismatch}
-                  onClick={() => {
-                    setError('');
-                    setOpen(true);
-                  }}
-                >
-                  Approve
-                </Button>
-              )}
+              <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+                {summaryBadge}
+                <div className="flex shrink-0 items-center gap-2">
+                  {summaryAction}
+                  {alternateAction ?? (showAction && approveAction)}
+                </div>
+              </div>
             </div>
           </Card>
         </div>
       )}
+      {mismatch && (
+        <div role="alert">
+          <Alert variant="warning">
+            <p>The incident or account data changed since you loaded it.</p>
+            <Button disabled={pending} onClick={() => void reload()}>
+              Reload review
+            </Button>
+          </Alert>
+        </div>
+      )}
+      {renderContent?.(approveAction)}
       {children}
       {children && showAction && (
         <Card>
-          <div className="flex p-5">
-            <Button
-              className="ml-auto"
-              variant="primary"
-              disabled={disabled || mismatch}
-              onClick={() => {
-                setError('');
-                setOpen(true);
-              }}
-            >
-              Approve
-            </Button>
-          </div>
+          <div className="flex justify-end p-5">{approveAction}</div>
         </Card>
       )}
       {response && (
@@ -230,16 +239,6 @@ export function ApproveButton({
             if (lastRequest) void confirm(lastRequest);
           }}
         />
-      )}
-      {mismatch && (
-        <div role="alert">
-          <Alert variant="warning">
-            <p>The incident or account data changed since you loaded it.</p>
-            <Button disabled={pending} onClick={() => void reload()}>
-              Reload review
-            </Button>
-          </Alert>
-        </div>
       )}
       {!open && error && <Alert variant="danger">{error}</Alert>}
       {open && (

@@ -67,7 +67,15 @@ function Help({ text }: { text: string }) {
   );
 }
 
-export function PolicySettings({ id, source }: { id?: string; source?: string }) {
+export function PolicySettings({
+  id,
+  source,
+  showBadge = true,
+}: {
+  id?: string;
+  source?: string;
+  showBadge?: boolean;
+}) {
   const client = useQueryClient();
   const [open, setOpen] = useState(false);
   const [closing, setClosing] = useState(false);
@@ -171,6 +179,7 @@ export function PolicySettings({ id, source }: { id?: string; source?: string })
   const scope = id ? 'Credit policy for this incident' : 'Credit policy for all incidents';
   return (
     <>
+      {showBadge && id && source === 'incident' && <Badge variant="info">Custom policy</Badge>}
       <Popover details={scope}>
         <button
           type="button"
@@ -178,10 +187,11 @@ export function PolicySettings({ id, source }: { id?: string; source?: string })
           className="cursor-pointer rounded-md border border-border px-3 py-2 text-sm hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           onClick={() => void begin()}
         >
-          ⚙ Credit policy
+          <span aria-hidden="true" className="text-lg leading-none">
+            ⚙
+          </span>
         </button>
       </Popover>
-      {id && source === 'incident' && <Badge variant="info">Custom policy</Badge>}
       {!open && error && <Alert variant="danger">{error}</Alert>}
       {open && draft && (
         <dialog
@@ -220,7 +230,7 @@ export function PolicySettings({ id, source }: { id?: string; source?: string })
               {id
                 ? source === 'incident'
                   ? 'This incident uses its own policy.'
-                  : 'This incident uses the default policy. Change the default with ⚙ Credit policy in the top bar.'
+                  : 'This incident uses the default policy. Change the default with the settings button in the top bar.'
                 : 'Default policy for all incidents.'}
             </p>
           </header>

@@ -89,22 +89,36 @@ it('counts channels, previews messages, and omits excluded accounts', async () =
   expect(screen.queryByText('Dan')).toBeNull();
   expect(within(screen.getByText('Cara (#3)').closest('tr')!).getByText('Opted out')).toBeTruthy();
   expect(screen.getAllByText('$1.00 USD').length).toBeGreaterThan(0);
+  const row = screen.getByRole('button', { name: 'Alice (#1)' }).closest('tr')!;
+  expect(within(row).getByText(/^Hello Alice,/)).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Alice (#1)' }));
   expect(screen.getByText(/Subject: Service credit/)).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Edit for this customer' }));
-  fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Personal' } });
+  fireEvent.change(screen.getByLabelText('Message'), {
+    target: { value: 'Hello Alice,111\nPersonal' },
+  });
   fireEvent.change(screen.getByLabelText('Email body'), {
     target: { value: 'Changed {customerName}' },
   });
-  expect(screen.getByLabelText<HTMLTextAreaElement>('Message').value).toBe('Personal');
-  fireEvent.click(screen.getByRole('button', { name: 'Use template' }));
+  expect(screen.getByLabelText<HTMLTextAreaElement>('Message').value).toBe(
+    'Hello Alice,111\nPersonal',
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+  expect(screen.queryByLabelText('Message')).toBeNull();
+  expect(within(row).getByText('Hello Alice,111 Personal')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Edit for this customer' }));
+  expect(screen.getByLabelText<HTMLTextAreaElement>('Message').value).toBe(
+    'Hello Alice,111\nPersonal',
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Reset to template' }));
   expect(screen.getAllByText('Changed Alice').length).toBeGreaterThan(0);
   const writeText = vi.fn().mockResolvedValue(undefined);
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
-  fireEvent.click(screen.getByRole('button', { name: '{amount}' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Copy {amount}' }));
   expect(writeText).toHaveBeenCalledWith('{amount}');
-  expect(await screen.findByText('Copied {amount}')).toBeTruthy();
+  expect(await screen.findByRole('button', { name: 'Copied {amount}' })).toBeTruthy();
+  expect(screen.getByRole('status').textContent).toBe('Copied {amount}');
   writeText.mockRejectedValueOnce(new Error('denied'));
-  fireEvent.click(screen.getByRole('button', { name: '{customerName}' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Copy {customerName}' }));
   expect(await screen.findByText('Copy failed — select and copy the text')).toBeTruthy();
 });

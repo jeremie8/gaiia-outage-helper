@@ -837,6 +837,27 @@ Copy this block for each session run, accepted or rejected. For a rejected attem
   - The session saw an API test fail once on a SQLite lock during parallel test startup; a rerun passed, and the cause wasn't investigated.
   - The preview table's four equal columns leave the message cramped; queued for 31.
 
+### 33j — One totals bar above the tabs (plus the human's live polish)
+
+- **Prompt file**: `33j-web-action-bar.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/33j-web-action-bar-v1 (base `e8b9f51`)
+- **Outcome**: accepted
+- **One-shot**: yes for the prompt; then 12 follow-up turns the human sent directly in the session thread, each amending the commit
+- **Diff stats**: 7 files changed, +312 / −184
+- **Commit**: feat(web): show one totals bar above the review tabs
+- **What it produced**:
+  - One totals bar above the tabs, with the settings button next to the tab's primary action ("Next: review notices" or "Approve").
+  - From the human's follow-ups:
+    - Placeholder pills with a copy icon that turns into a checkmark.
+    - A customer message editor with labels above the fields and Edit / Done (primary) next to Reset to template (secondary), with icons.
+    - Icon-only settings buttons.
+    - A wider Message column.
+    - Previews that start from the real first line.
+- **What surprised me / lesson**:
+  - Driving the session thread directly worked well for small visual tweaks: fast loops, one amended commit.
+  - It also went outside the prompt's file list (`notices/`). The coordinator read the thread before accepting, since the diff alone looked like scope creep.
+
 ### NN — <session title>
 
 - **Prompt file**: `NN-slug.vK.md`

@@ -19,7 +19,6 @@ Prove the extensions and the redesign work together, fix what doesn't, and remov
 
 - The approval result lists accounts by name only; two "Shawn McIntyre" rows look identical. Show the account number, as the table and notices do.
 
-- The notices preview table splits its four columns equally, so Message gets ~260 px while Credit and Channel waste space. Size Account/Credit/Channel to content and give Message the rest.
 - Account rows with only credited plans say "2 plans credited · 0 not credited"; drop the "· 0 not credited" part.
 - An API test once failed on a SQLite lock during parallel test startup (seen in 33h). Find out whether tests share one database file and isolate them if so.
 

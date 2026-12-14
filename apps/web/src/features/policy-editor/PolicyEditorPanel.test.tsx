@@ -28,6 +28,9 @@ function setup(id?: string, source?: string) {
 }
 it('opens global settings and saves them', async () => {
   const fetcher = setup();
+  expect(screen.getByRole('button', { name: 'Credit policy for all incidents' }).textContent).toBe(
+    '⚙',
+  );
   fireEvent.click(screen.getByRole('button', { name: 'Credit policy for all incidents' }));
   await screen.findByRole('dialog');
   expect(screen.getByText('Default policy for all incidents.')).toBeDefined();
@@ -41,6 +44,9 @@ it('opens global settings and saves them', async () => {
 it('opens incident settings and clears an override', async () => {
   const fetcher = setup('i', 'incident');
   expect(screen.getByText('Custom policy')).toBeDefined();
+  expect(screen.getByRole('button', { name: 'Credit policy for this incident' }).textContent).toBe(
+    '⚙',
+  );
   fireEvent.click(screen.getByRole('button', { name: 'Credit policy for this incident' }));
   await screen.findByText('This incident uses its own policy.');
   fireEvent.click(screen.getByRole('button', { name: 'Remove custom policy' }));
