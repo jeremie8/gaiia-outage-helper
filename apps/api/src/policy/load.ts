@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { creditPolicyOverrideSchema, mergePolicy, type CreditPolicy } from '@oca/shared';
 
-const DEFAULT_POLICY_PATH = fileURLToPath(
+export const DEFAULT_POLICY_PATH = fileURLToPath(
   new URL('../../../../config/credit-policy.json', import.meta.url),
 );
 

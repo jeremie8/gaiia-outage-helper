@@ -24,7 +24,7 @@ export type CreditPolicy = z.infer<typeof creditPolicySchema>;
 
 export const policySettingsSchema = z.object({
   policy: creditPolicySchema,
-  source: z.enum(['config', 'global', 'incident']),
+  source: z.enum(['default', 'incident']),
 });
 export type PolicySettings = z.infer<typeof policySettingsSchema>;
 

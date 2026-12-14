@@ -11,7 +11,7 @@ afterEach(() => {
 });
 function setup(id?: string, source?: string) {
   const fetcher = vi.fn(() =>
-    Promise.resolve(Response.json({ policy: DEFAULT_POLICY, source: source ?? 'config' })),
+    Promise.resolve(Response.json({ policy: DEFAULT_POLICY, source: source ?? 'default' })),
   );
   vi.stubGlobal('fetch', fetcher);
   HTMLDialogElement.prototype.showModal = function () {
@@ -33,7 +33,9 @@ it('opens global settings and saves them', async () => {
   );
   fireEvent.click(screen.getByRole('button', { name: 'Credit policy for all incidents' }));
   await screen.findByRole('dialog');
-  expect(screen.getByText('Default policy for all incidents.')).toBeDefined();
+  expect(screen.getByText('Applies to every incident without its own policy.')).toBeDefined();
+  expect(screen.getByRole('heading', { name: 'Default credit policy' })).toBeDefined();
+  expect(screen.queryByRole('button', { name: /Reset/ })).toBeNull();
   expect(screen.getByText('One-time')).toBeDefined();
   expect(screen.queryByText('ONE_TIME')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -58,7 +60,7 @@ it('opens incident settings and clears an override', async () => {
   );
 });
 it('does not show a custom badge for the default policy', () => {
-  setup('i', 'global');
+  setup('i', 'default');
   expect(screen.queryByText('Custom policy')).toBeNull();
 });
 
@@ -70,14 +72,14 @@ it('labels unknown values and keeps footer actions outside the scrollable body',
   expect(screen.queryByText('unknown')).toBeNull();
   const body = screen.getByLabelText('Policy settings');
   expect(body.classList.contains('overflow-y-auto')).toBe(true);
-  for (const name of ['Save', 'Reset to ISP policy', 'Cancel']) {
+  for (const name of ['Save', 'Cancel']) {
     const button = screen.getByRole('button', { name });
     expect(dialog.contains(button)).toBe(true);
     expect(body.contains(button)).toBe(false);
   }
 });
 it('explains the default policy and offers no incident reset without an override', async () => {
-  setup('i', 'global');
+  setup('i', 'default');
   fireEvent.click(screen.getByRole('button', { name: 'Credit policy for this incident' }));
   await screen.findByText(/Change the default with/);
   expect(screen.queryByRole('button', { name: 'Remove custom policy' })).toBeNull();

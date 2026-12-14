@@ -8,6 +8,7 @@ import { GaiiaError } from './gaiia/client.js';
 import { approveRoutes } from './routes/approve.js';
 import { healthRoutes } from './routes/health.js';
 import { incidentRoutes } from './routes/incidents.js';
+import { DEFAULT_POLICY_PATH } from './policy/load.js';
 import { policyRoutes } from './routes/policy.js';
 
 export interface AppOptions {
@@ -17,6 +18,7 @@ export interface AppOptions {
   logger?: boolean;
   runStore?: RunStore;
   policyStore?: PolicyStore;
+  policyPath?: string;
 }
 
 export async function buildApp({
@@ -26,6 +28,7 @@ export async function buildApp({
   logger = false,
   runStore = createRunStore(process.env),
   policyStore: suppliedPolicyStore,
+  policyPath = DEFAULT_POLICY_PATH,
 }: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({ logger });
   const policyStore =
@@ -79,7 +82,7 @@ export async function buildApp({
     return reply.code(502).send({ error: 'UPSTREAM_ERROR' });
   });
   await app.register(healthRoutes, { dataSource: dataSourceKind });
-  await app.register(policyRoutes, { policyStore });
+  await app.register(policyRoutes, { policyStore, policyPath });
   await app.register(registerRunsExtension, { runStore });
   await app.register(incidentRoutes, { dataSource, runStore });
   await app.register(approveRoutes, { dataSource, runStore, policyStore });

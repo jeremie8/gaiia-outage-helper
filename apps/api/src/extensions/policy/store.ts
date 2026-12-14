@@ -23,8 +23,10 @@ export function createPolicyStore(path: string, config: CreditPolicy, logInvalid
     effective(incidentId?: string): PolicySettings {
       const incident = incidentId === undefined ? undefined : read(`incident:${incidentId}`);
       if (incident) return { policy: incident, source: 'incident' };
-      const global = read('global');
-      return global ? { policy: global, source: 'global' } : { policy: config, source: 'config' };
+      return { policy: config, source: 'default' };
+    },
+    setDefault(policy: CreditPolicy) {
+      config = policy;
     },
     save(scope: string, policy: CreditPolicy) {
       put.run(scope, JSON.stringify(policy));

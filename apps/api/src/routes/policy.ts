@@ -1,25 +1,39 @@
+import { randomUUID } from 'node:crypto';
+import { rename, rm, writeFile } from 'node:fs/promises';
 import { creditPolicySchema, idSchema } from '@oca/shared';
 import type { FastifyPluginCallback } from 'fastify';
 import { z } from 'zod';
 import type { PolicyStore } from '../extensions/policy/store.js';
 
-export const policyRoutes: FastifyPluginCallback<{ policyStore: PolicyStore }> = (
-  app,
-  { policyStore },
-  done,
-) => {
+export const policyRoutes: FastifyPluginCallback<{
+  policyStore: PolicyStore;
+  policyPath: string;
+}> = (app, { policyStore, policyPath }, done) => {
   const paramsSchema = z.object({ id: idSchema });
   app.get('/api/policy', () => policyStore.effective().policy);
   app.get('/api/policy/settings', () => policyStore.effective());
-  app.put('/api/policy', (request, reply) => {
+  let pending = Promise.resolve();
+  app.put('/api/policy', async (request, reply) => {
     const body = creditPolicySchema.safeParse(request.body);
     if (!body.success) return reply.code(400).send({ error: 'INVALID_REQUEST' });
-    policyStore.save('global', body.data);
-    return policyStore.effective();
-  });
-  app.delete('/api/policy', () => {
-    policyStore.clear('global');
-    return policyStore.effective();
+    const write = pending.then(async () => {
+      const temporary = `${policyPath}.${randomUUID()}.tmp`;
+      try {
+        await writeFile(temporary, `${JSON.stringify(body.data, null, 2)}\n`, { flag: 'wx' });
+        await rename(temporary, policyPath);
+        policyStore.setDefault(body.data);
+      } catch (error) {
+        await rm(temporary, { force: true }).catch(() => {});
+        throw error;
+      }
+    });
+    pending = write.catch(() => {});
+    try {
+      await write;
+      return policyStore.effective();
+    } catch {
+      return reply.code(500).send({ error: 'POLICY_WRITE_FAILED' });
+    }
   });
   app.get('/api/incidents/:id/policy', (request, reply) => {
     const params = paramsSchema.safeParse(request.params);

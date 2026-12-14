@@ -63,9 +63,9 @@ Cents are always rounded **up**, in the customer's favour. This is fixed, not a 
 ### Where the policy lives
 
 - `DEFAULT_POLICY` in `@oca/shared` holds the defaults above.
-- Each ISP overrides any key in `config/credit-policy.json`. The API validates it with the shared Zod schema at startup and refuses to start on an invalid file, naming the bad key.
-- `GET /api/policy` returns the merged policy. The web app starts every review from it.
-- E3 edits a copy for one review; "Reset" goes back to the ISP policy. The approved run stores the exact policy used.
+- `config/credit-policy.json` holds the default policy. The API validates it at startup and the default policy editor writes changes to it.
+- An incident can have its own saved policy; otherwise it uses the current default. Removing its custom policy restores the default.
+- `GET /api/policy` returns the default policy. The approved run stores the exact policy used.
 
 ### Algorithm, per subscription
 
@@ -166,9 +166,9 @@ Amounts are decimal strings (`5.80`), not cents, because billing reads them by h
 
 ## E3 — Policy editor with live preview
 
-- A form for every policy value in the table above, validated by the same Zod schema the API uses. It starts from the ISP policy (`GET /api/policy`).
+- A form for every policy value in the table above, validated by the same Zod schema the API uses. It starts from the effective incident policy.
 - Changing a value recomputes in the browser via `core` (no round trip) and updates lines and totals immediately.
-- "Reset" returns to the ISP policy. Edits are per review and are not saved back to `config/credit-policy.json`. The approved run stores the exact policy used.
+- The default editor saves to `config/credit-policy.json`; incident policies are stored separately and can be removed to restore the default. The approved run stores the exact policy used.
 
 ## Out of scope (whole project)
 

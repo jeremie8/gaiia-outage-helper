@@ -15,6 +15,7 @@ const app = await buildApp({
   dataSource,
   dataSourceKind: resolveDataSource(process.env),
   policy,
+  policyPath: process.env.CREDIT_POLICY_FILE || undefined,
   logger: true,
 });
 await app.listen({ port: API_PORT });

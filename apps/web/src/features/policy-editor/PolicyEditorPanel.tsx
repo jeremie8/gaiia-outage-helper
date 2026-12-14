@@ -126,7 +126,7 @@ export function PolicySettings({
     setPending(true);
     setError('');
     try {
-      const saved = reset ? await clearPolicy(id) : await savePolicy(parsed.data!, id);
+      const saved = reset && id ? await clearPolicy(id) : await savePolicy(parsed.data!, id);
       client.setQueryData(policyKey(id), saved);
       await client.invalidateQueries({ queryKey: ['policy'] }, { throwOnError: true });
       setClosing(true);
@@ -224,14 +224,14 @@ export function PolicySettings({
         >
           <header className="shrink-0 border-b border-border px-6 py-4">
             <h2 id="policy-title" className="text-xl font-bold">
-              Credit policy
+              {id ? 'Credit policy' : 'Default credit policy'}
             </h2>
             <p className="mt-1 text-sm text-text-muted">
               {id
                 ? source === 'incident'
                   ? 'This incident uses its own policy.'
                   : 'This incident uses the default policy. Change the default with the settings button in the top bar.'
-                : 'Default policy for all incidents.'}
+                : 'Applies to every incident without its own policy.'}
             </p>
           </header>
           <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6" aria-label="Policy settings">
@@ -377,9 +377,9 @@ export function PolicySettings({
               >
                 Save
               </Button>
-              {(!id || source === 'incident') && (
+              {id && source === 'incident' && (
                 <Button disabled={pending || closing} onClick={() => void persist(true)}>
-                  {id ? 'Remove custom policy' : 'Reset to ISP policy'}
+                  Remove custom policy
                 </Button>
               )}
               <Button disabled={pending || closing} onClick={() => setClosing(true)}>

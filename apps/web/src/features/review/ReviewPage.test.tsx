@@ -87,7 +87,7 @@ it('shows the ongoing window and totals by currency', async () => {
       Promise.resolve(
         Response.json(
           String(url).endsWith('/policy')
-            ? { policy: DEFAULT_POLICY, source: 'config' }
+            ? { policy: DEFAULT_POLICY, source: 'default' }
             : { ...context, priorRuns: [] },
         ),
       ),
@@ -147,7 +147,7 @@ it('shows account rows and updates totals when excluded', async () => {
       Promise.resolve(
         Response.json(
           String(url).endsWith('/policy')
-            ? { policy: DEFAULT_POLICY, source: 'config' }
+            ? { policy: DEFAULT_POLICY, source: 'default' }
             : { ...context, priorRuns: [] },
         ),
       ),
@@ -263,7 +263,7 @@ it('filters and sorts accounts without changing totals', async () => {
       Promise.resolve(
         Response.json(
           String(url).endsWith('/policy')
-            ? { policy: DEFAULT_POLICY, source: 'config' }
+            ? { policy: DEFAULT_POLICY, source: 'default' }
             : { ...context, priorRuns: [] },
         ),
       ),
@@ -460,7 +460,7 @@ it('shows prior credits and deltas from the incident context', async () => {
       Promise.resolve(
         Response.json(
           String(url).endsWith('/policy')
-            ? { policy: DEFAULT_POLICY, source: 'config' }
+            ? { policy: DEFAULT_POLICY, source: 'default' }
             : { ...context, priorRuns },
         ),
       ),
@@ -486,7 +486,7 @@ it('switches tabs with the keyboard and hides empty history', async () => {
       Promise.resolve(
         Response.json(
           String(url).endsWith('/policy')
-            ? { policy: DEFAULT_POLICY, source: 'config' }
+            ? { policy: DEFAULT_POLICY, source: 'default' }
             : { ...context, priorRuns: [] },
         ),
       ),
@@ -531,7 +531,7 @@ it('sends edited notices only for included customers', async () => {
         ? Response.json({ runRef: 'run', csv: '', csvFileName: 'credits.csv', notes: [] })
         : Response.json(
             String(url).endsWith('/policy')
-              ? { policy: DEFAULT_POLICY, source: 'config' }
+              ? { policy: DEFAULT_POLICY, source: 'default' }
               : resolved,
           ),
     );
@@ -597,7 +597,7 @@ it('recomputes the review after saving an incident policy', async () => {
     if (String(url).endsWith('/policy')) {
       if (init?.method === 'PUT') policy = { ...DEFAULT_POLICY, minimumOutageHours: 48 };
       return Promise.resolve(
-        Response.json({ policy, source: init?.method === 'PUT' ? 'incident' : 'config' }),
+        Response.json({ policy, source: init?.method === 'PUT' ? 'incident' : 'default' }),
       );
     }
     return Promise.resolve(Response.json({ ...context, priorRuns: [] }));

@@ -78,5 +78,5 @@ export const savePolicy = (policy: CreditPolicy, id?: string) =>
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(policy),
   });
-export const clearPolicy = (id?: string) =>
+export const clearPolicy = (id: string) =>
   request(policyUrl(id), policySettingsSchema, { method: 'DELETE' });
