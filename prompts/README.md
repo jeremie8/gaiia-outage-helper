@@ -678,6 +678,20 @@ Filled in by session 32.
 - **What surprised me / lesson**:
   - Session 28's seam test asserted that all three panels render nothing, so every extension broke it. Seam tests that the next sessions must invalidate should be avoided, or each extension told up front to delete them. All three deleted it; identical deletions apply cleanly.
 
+### 29c — E3: policy editor with live preview
+
+- **Prompt file**: `29c-policy-editor.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/29c-policy-editor-v1 (base `5f0a581`)
+- **Outcome**: accepted
+- **One-shot**: no (stopped once: the seam test, and a 0–72h input range that contradicted the prompt's own 100h test; the coordinator set 0–168)
+- **Diff stats**: 3 files changed, +368 / −39
+- **Commit**: feat(web): add policy editor with live credit preview
+- **What it produced**: a collapsible "Credit policy" panel editing every policy value with Zod validation, a "modified" badge and reset; totals recompute on every valid edit; approval sends the edited policy (and 23j marks it in notes and CSV).
+- **What surprised me / lesson**:
+  - The prompt contradicted itself (max 72h, test with 100h). Codex flagged it instead of guessing.
+  - Cherry-picked onto 29b without conflicts, as the ownership table intended.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.
