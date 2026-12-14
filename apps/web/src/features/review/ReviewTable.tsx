@@ -8,6 +8,14 @@ import { SearchInput } from '../../ui/toolbar.js';
 import { Popover } from '../../ui/Popover.js';
 import { visualExplanation } from './visualExplanation.js';
 
+export function isAlreadyCredited(account: AccountCredit) {
+  return (
+    !Object.values(account.totalsByCurrency).some((cents) => cents > 0) &&
+    account.lines.every((line) => (line.deltaCents ?? line.creditCents) <= 0) &&
+    account.lines.some((line) => (line.previouslyCreditedCents ?? 0) > 0)
+  );
+}
+
 function endDateWarning(line: CreditLine) {
   return line.credited &&
     line.steps?.some((step) => step?.kind === 'serviceOverlap' && step.wholeWindow)
@@ -171,10 +179,7 @@ export function ReviewTable({
                   count: (plan?.count ?? 0) + 1,
                 });
               });
-              const alreadyCredited =
-                noCredit &&
-                account.lines.every((line) => (line.deltaCents ?? line.creditCents) <= 0) &&
-                account.lines.some((line) => (line.previouslyCreditedCents ?? 0) > 0);
+              const alreadyCredited = isAlreadyCredited(account);
               const prior = new Map<string, number>();
               account.lines.forEach((line) =>
                 prior.set(

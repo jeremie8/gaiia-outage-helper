@@ -102,9 +102,15 @@ it('confirms counts and downloads the approved CSV', async () => {
   HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
     this.open = true;
   };
-  renderApproval(<ApproveButton {...props} />);
+  renderApproval(
+    <ApproveButton
+      {...props}
+      notices={[{ accountId: 'a', channel: 'email', subject: 'Subject', body: 'Hello' }]}
+    />,
+  );
   fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
-  expect(screen.getByText('1 credited.')).toBeDefined();
+  expect(screen.getByText('Credit 1 accounts')).toBeDefined();
+  expect(screen.getByText('Notify 1 customers (1 by email, 0 by SMS)')).toBeDefined();
   expect(screen.getByText('1 excluded (by you)')).toBeDefined();
   fireEvent.click(screen.getByRole('button', { name: 'Confirm approval' }));
   await waitFor(() => expect(click).toHaveBeenCalled());
@@ -116,7 +122,7 @@ it('confirms counts and downloads the approved CSV', async () => {
         policy: DEFAULT_POLICY,
         excludedAccountIds: ['b'],
         expectedTotalsByCurrency: { USD: 100 },
-        notices: [],
+        notices: [{ accountId: 'a', channel: 'email', subject: 'Subject', body: 'Hello' }],
       }),
     }),
   );
@@ -152,14 +158,14 @@ it('shows note results, downloads again and retries the same approval safely', a
     csv: 'header',
     csvFileName: 'credits.csv',
     notes: [
-      { accountId: 'a', status: 'created' },
+      { accountId: 'a', status: 'created', notice: 'email' },
       { accountId: 'b', status: 'failed', message: 'Unavailable' },
     ],
   };
   const second = {
     ...first,
     notes: [
-      { accountId: 'a', status: 'already-existed' },
+      { accountId: 'a', status: 'already-existed', notice: 'sms' },
       { accountId: 'b', status: 'already-existed' },
     ],
   };
@@ -176,13 +182,17 @@ it('shows note results, downloads again and retries the same approval safely', a
   renderApproval(<ApproveButton {...props} />);
   fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
   fireEvent.click(screen.getByRole('button', { name: 'Confirm approval' }));
-  expect(await screen.findByText('Note added')).toBeDefined();
-  expect(screen.getByText(/Failed:/)).toBeDefined();
+  expect(await screen.findAllByText(/1. Account credited/)).toHaveLength(2);
+  expect(screen.getByText(/2. Email sent/)).toBeDefined();
+  expect(screen.getByText(/2. Not done/)).toBeDefined();
+  expect(screen.getByText('Retry the failed notes to get the CSV.')).toBeDefined();
   expect(screen.getByText('Failed: Unavailable')).toBeDefined();
   expect(screen.queryByRole('button', { name: 'Download CSV again' })).toBeNull();
   expect(click).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Retry failed notes' }));
-  await waitFor(() => expect(screen.getAllByText(/Note already there/)).toHaveLength(2));
+  await waitFor(() =>
+    expect(screen.getAllByText(/2. Existing note; notice unknown/)).toHaveLength(2),
+  );
   expect(click).toHaveBeenCalledTimes(1);
   expect(fetchMock).toHaveBeenNthCalledWith(
     2,
@@ -265,7 +275,7 @@ it('explains credited, zero and excluded groups', () => {
   const zero = { ...accounts[0]!, accountId: 'zero', totalsByCurrency: {}, lines: [] };
   renderApproval(<ApproveButton {...props} accounts={[...accounts, zero]} />);
   fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
-  expect(screen.getByText('1 credited.')).toBeDefined();
+  expect(screen.getByText('Credit 1 accounts')).toBeDefined();
   expect(screen.getByText('1 no credit owed')).toBeDefined();
   expect(screen.getByText('No subscriptions')).toBeDefined();
   expect(screen.getByText('1 excluded (by you)')).toBeDefined();
@@ -300,4 +310,48 @@ it('starts downloaded CSV blobs with a UTF-8 BOM', async () => {
     reader.readAsArrayBuffer(blob);
   });
   expect([...new Uint8Array(bytes).slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+});
+
+it('counts prior coverage separately', () => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  const covered = {
+    ...accounts[0]!,
+    accountId: 'covered',
+    totalsByCurrency: {},
+    lines: accounts[0]!.lines.map((line) => ({
+      ...line,
+      deltaCents: 0,
+      previouslyCreditedCents: 100,
+    })),
+  };
+  renderApproval(<ApproveButton {...props} accounts={[...accounts, covered]} />);
+  expect(screen.getByText('Already credited').nextSibling?.textContent).toBe('1');
+  expect(screen.getByText('No credit owed').nextSibling?.textContent).toBe('0');
+  fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+  expect(screen.getByText('1 already credited')).toBeDefined();
+});
+
+it('explains known and unknown skipped notice reasons', async () => {
+  const { ApprovalResult } = await import('./ApprovalResult.js');
+  render(
+    <ApprovalResult
+      context={context}
+      pending={false}
+      onRetry={() => {}}
+      notices={[{ accountId: 'a', channel: 'skipped', skipReason: 'no-contact-point', body: '' }]}
+      response={{
+        runRef: 'ref',
+        csv: '',
+        csvFileName: 'x.csv',
+        notes: [
+          { accountId: 'a', status: 'created', notice: 'none' },
+          { accountId: 'b', status: 'created', notice: 'none' },
+        ],
+      }}
+    />,
+  );
+  expect(screen.getByText(/No notice: No contact point/)).toBeDefined();
+  expect(screen.getByText(/No notice: No notice provided/)).toBeDefined();
 });

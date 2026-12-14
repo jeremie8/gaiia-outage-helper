@@ -86,13 +86,16 @@ it('counts channels, previews messages, and omits excluded accounts', () => {
   }
   render(<Harness />);
   expect(screen.queryByText('Dan')).toBeNull();
-  expect(screen.getByText(/Cara \(Opted out\)/)).toBeTruthy();
+  expect(screen.getByText(/Cara \(#3\) \(Opted out\)/)).toBeTruthy();
   fireEvent.change(screen.getByLabelText('Email body'), {
     target: { value: 'Hello {customerName}' },
   });
-  expect(screen.getByText('Hello Alice')).toBeTruthy();
-  expect(screen.getByText('Hello Bob')).toBeTruthy();
-  const card = screen.getByText('Alice').closest('.min-w-0')!;
+  expect(screen.getAllByText('Hello Alice')).toHaveLength(2);
+  expect(screen.getAllByText('Hello Bob')).toHaveLength(2);
+  const card = screen.getByText('Alice (#1)').closest('.min-w-0')!;
+  expect(card.querySelector('details')?.open).toBe(false);
+  fireEvent.click(within(card as HTMLElement).getByText('Alice (#1)'));
+  expect(card.querySelector('details')?.open).toBe(true);
   fireEvent.click(
     within(card as HTMLElement).getByRole('button', { name: 'Edit for this customer' }),
   );
@@ -102,10 +105,10 @@ it('counts channels, previews messages, and omits excluded accounts', () => {
   fireEvent.change(screen.getByLabelText('Email body'), {
     target: { value: 'Changed {customerName}' },
   });
-  expect(screen.getByText('Changed Bob')).toBeTruthy();
+  expect(screen.getAllByText('Changed Bob')).toHaveLength(2);
   expect(within(card as HTMLElement).getByLabelText<HTMLTextAreaElement>('Message').value).toBe(
     'Personal',
   );
   fireEvent.click(within(card as HTMLElement).getByRole('button', { name: 'Use template' }));
-  expect(within(card as HTMLElement).getByText('Changed Alice')).toBeTruthy();
+  expect(within(card as HTMLElement).getAllByText('Changed Alice').length).toBeGreaterThan(0);
 });

@@ -766,6 +766,20 @@ Copy this block for each session run, accepted or rejected. For a rejected attem
   - Over the 300-line budget (about 450 hand-written lines), mostly the notices editor. Accepted: it's one cohesive screen.
   - Screenshots showed polish left for 33e: the "nothing is sent" line is in plain view, previews take a full card each, dates read "Nov 3 06:00, 2026", and skipped customers lack account numbers.
 
+### 33f — Approval steps, already-credited totals, notices polish
+
+- **Prompt file**: `33f-web-approval-steps.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/33f-web-approval-steps-v1 (base `285e1f9`)
+- **Outcome**: accepted
+- **One-shot**: yes
+- **Diff stats**: 8 files changed, +230 / −111
+- **Commit**: feat(web): show approval steps and polish notices
+- **What it produced**: a pre-approve summary ("Credit 5 accounts · Notify 3 customers"), per-account "1. Account credited / 2. Email sent" steps with ⓘ tooltips, the CSV-blocked reason, an "Already credited" totals group, collapsed notice previews with account numbers, and natural notice dates.
+- **What surprised me / lesson**:
+  - 33e was split into 33e (policy dialog) and 33f before launch; the combined prompt had grown past one session's budget once the 33c/33d leftovers were added.
+  - Coordinator mock check on Northfield: an edited email template reached all three previews, approval showed both steps per account, and the five accounts moved to "Already credited". Result rows still lack account numbers (two "Shawn McIntyre" rows), queued for 31.
+
 ### NN — <session title>
 
 - **Prompt file**: `NN-slug.vK.md`

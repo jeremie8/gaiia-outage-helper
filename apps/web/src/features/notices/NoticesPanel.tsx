@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { DEFAULT_NOTICE_TEMPLATES, NOTICE_PLACEHOLDERS } from '@oca/core';
 import type { IncidentContextResponse, Notice, NoticeTemplates } from '@oca/shared';
 import { Badge, Button, Card } from '../../ui/index.js';
+import { Popover } from '../../ui/Popover.js';
 
 type Props = {
   context: IncidentContextResponse;
@@ -42,7 +43,12 @@ export function NoticesPanel({
   return (
     <div className="space-y-4">
       <Card
-        title="Customer notice templates"
+        title={
+          <>
+            Customer notice templates{' '}
+            <Popover details="Notices are previews; nothing is sent.">ⓘ</Popover>
+          </>
+        }
         actions={
           <button
             className="text-sm text-accent hover:underline"
@@ -53,9 +59,7 @@ export function NoticesPanel({
         }
       >
         <div className="space-y-4 p-5">
-          <p className="text-sm text-text-muted">
-            Choose a field, then insert a placeholder. Notices are previews; nothing is sent.
-          </p>
+          <p className="text-sm text-text-muted">Choose a field, then insert a placeholder.</p>
           <div className="flex flex-wrap gap-2">
             {NOTICE_PLACEHOLDERS.map(({ name, description }) => (
               <button
@@ -125,17 +129,25 @@ export function NoticesPanel({
         const editing = Boolean(overrides[notice.accountId]);
         return (
           <Card key={notice.accountId}>
-            <div className="space-y-3 p-5">
-              <div className="flex flex-wrap items-center gap-2">
-                <strong>{account?.displayName ?? notice.accountId}</strong>
-                <Badge variant={notice.channel === 'email' ? 'info' : 'success'}>
-                  {notice.channel === 'email' ? 'Email' : 'SMS'}
-                </Badge>
-                <span className="text-sm text-text-muted">
-                  {notice.channel === 'email'
-                    ? account?.primaryContact?.email
-                    : account?.primaryContact?.mobilePhone}
-                </span>
+            <details className="p-4">
+              <summary className="cursor-pointer space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <strong>
+                    {account?.displayName ?? notice.accountId}{' '}
+                    {account && `(#${account.readableId})`}
+                  </strong>
+                  <Badge variant={notice.channel === 'email' ? 'info' : 'success'}>
+                    {notice.channel === 'email' ? 'Email' : 'SMS'}
+                  </Badge>
+                  <span className="text-sm text-text-muted">
+                    {notice.channel === 'email'
+                      ? account?.primaryContact?.email
+                      : account?.primaryContact?.mobilePhone}
+                  </span>
+                </div>
+                <p className="truncate text-sm text-text-muted">{notice.body.split('\n')[0]}</p>
+              </summary>
+              <div className="space-y-3 pt-3">
                 <Button
                   className="ml-auto"
                   onClick={() =>
@@ -149,54 +161,54 @@ export function NoticesPanel({
                 >
                   {editing ? 'Use template' : 'Edit for this customer'}
                 </Button>
-              </div>
-              {editing && (
-                <p className="text-xs text-text-muted">
-                  Review this custom wording if the incident or credit changes.
-                </p>
-              )}
-              {editing ? (
-                <div className="space-y-2">
-                  {notice.channel === 'email' && (
+                {editing && (
+                  <p className="text-xs text-text-muted">
+                    Review this custom wording if the incident or credit changes.
+                  </p>
+                )}
+                {editing ? (
+                  <div className="space-y-2">
+                    {notice.channel === 'email' && (
+                      <label className="block text-sm">
+                        Subject
+                        <input
+                          className={field}
+                          value={notice.subject}
+                          onChange={(e) =>
+                            setOverrides((current) => ({
+                              ...current,
+                              [notice.accountId]: { ...notice, subject: e.target.value },
+                            }))
+                          }
+                        />
+                      </label>
+                    )}
                     <label className="block text-sm">
-                      Subject
-                      <input
+                      Message
+                      <textarea
                         className={field}
-                        value={notice.subject}
+                        rows={4}
+                        maxLength={notice.channel === 'sms' ? 160 : undefined}
+                        value={notice.body}
                         onChange={(e) =>
                           setOverrides((current) => ({
                             ...current,
-                            [notice.accountId]: { ...notice, subject: e.target.value },
+                            [notice.accountId]: { ...notice, body: e.target.value },
                           }))
                         }
                       />
                     </label>
-                  )}
-                  <label className="block text-sm">
-                    Message
-                    <textarea
-                      className={field}
-                      rows={4}
-                      maxLength={notice.channel === 'sms' ? 160 : undefined}
-                      value={notice.body}
-                      onChange={(e) =>
-                        setOverrides((current) => ({
-                          ...current,
-                          [notice.accountId]: { ...notice, body: e.target.value },
-                        }))
-                      }
-                    />
-                  </label>
-                </div>
-              ) : (
-                <div className="whitespace-pre-wrap text-sm">
-                  {notice.channel === 'email' && (
-                    <p className="mb-2 font-semibold">Subject: {notice.subject}</p>
-                  )}
-                  <p>{notice.body}</p>
-                </div>
-              )}
-            </div>
+                  </div>
+                ) : (
+                  <div className="whitespace-pre-wrap text-sm">
+                    {notice.channel === 'email' && (
+                      <p className="mb-2 font-semibold">Subject: {notice.subject}</p>
+                    )}
+                    <p>{notice.body}</p>
+                  </div>
+                )}
+              </div>
+            </details>
           </Card>
         );
       })}
@@ -206,7 +218,7 @@ export function NoticesPanel({
           {skipped
             .map(
               (notice) =>
-                `${context.accounts.find((a) => a.id === notice.accountId)?.displayName ?? notice.accountId} (${notice.channel === 'skipped' && notice.skipReason === 'opted-out' ? 'Opted out' : 'No contact point'})`,
+                `${context.accounts.find((a) => a.id === notice.accountId)?.displayName ?? notice.accountId} (#${context.accounts.find((a) => a.id === notice.accountId)?.readableId ?? notice.accountId}) (${notice.channel === 'skipped' && notice.skipReason === 'opted-out' ? 'Opted out' : 'No contact point'})`,
             )
             .join(', ')}
         </div>

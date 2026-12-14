@@ -37,7 +37,8 @@ export function draftNotices(
   const start = Date.parse(result.computedForWindow.startedAt);
   const end = Date.parse(result.computedForWindow.endedAt);
   const year = (ms: number) => new Date(ms).getUTCFullYear();
-  const dateTime = (ms: number) => `${formatDateTime(ms)}, ${year(ms)}`;
+  const dateTime = (ms: number) =>
+    `${formatDay(ms)}, ${year(ms)} at ${formatDateTime(ms).split(' ').at(-1)}`;
   const window = `${dateTime(start)} to ${dateTime(end)} UTC`;
 
   return result.accounts.flatMap((credit): Notice[] => {

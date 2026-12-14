@@ -12,6 +12,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { approve, getIncidentContext, TotalsMismatchError } from '../../api/client.js';
 import { ApprovalResult, downloadCsv } from './ApprovalResult.js';
 import { formatMoney } from '../../money.js';
+import { isAlreadyCredited } from '../review/ReviewTable.js';
 import { visualExplanation } from '../review/visualExplanation.js';
 import { Alert, Badge, Button, Card } from '../../ui/index.js';
 
@@ -67,7 +68,15 @@ export function ApproveButton({
   const credited = included.filter((account) =>
     Object.values(account.totalsByCurrency).some((cents) => cents > 0),
   );
-  const zero = included.filter((account) => !credited.includes(account));
+  const alreadyCredited = included.filter(isAlreadyCredited);
+  const zero = included.filter(
+    (account) => !credited.includes(account) && !alreadyCredited.includes(account),
+  );
+  const delivered = notices.filter((notice) =>
+    credited.some((account) => account.accountId === notice.accountId),
+  );
+  const emails = delivered.filter((notice) => notice.channel === 'email').length;
+  const sms = delivered.filter((notice) => notice.channel === 'sms').length;
   const disabled =
     context.incident.status !== 'RESOLVED' ||
     context.incident.resolvedAt === null ||
@@ -153,6 +162,10 @@ export function ApproveButton({
                       <p className="font-semibold tabular-nums">{credited.length}</p>
                     </div>
                     <div className="border-l border-border pl-4">
+                      <p className="text-xs text-text-muted">Already credited</p>
+                      <p className="font-semibold tabular-nums">{alreadyCredited.length}</p>
+                    </div>
+                    <div className="border-l border-border pl-4">
                       <p className="text-xs text-text-muted">No credit owed</p>
                       <p className="font-semibold tabular-nums">{zero.length}</p>
                     </div>
@@ -187,6 +200,7 @@ export function ApproveButton({
           response={response}
           context={context}
           pending={pending || mismatch}
+          notices={lastRequest?.notices ?? []}
           onRetry={() => {
             if (lastRequest) void confirm(lastRequest);
           }}
@@ -217,11 +231,15 @@ export function ApproveButton({
             Confirm approval
           </h3>
           <div className="space-y-2 rounded-lg bg-surface-muted p-4 text-sm">
+            <p>Credit {credited.length} accounts</p>
             <p>
-              <strong>{credited.length} credited.</strong> For each, a note is added to the account
-              in gaiia with the amount and a reference, and a row for each plan with a nonzero
-              credit is added to the CSV.
+              Notify {emails + sms} customers ({emails} by email, {sms} by SMS)
             </p>
+            {alreadyCredited.length > 0 && (
+              <p>
+                <strong>{alreadyCredited.length} already credited</strong>.
+              </p>
+            )}
             {zero.length > 0 && (
               <div>
                 <p>
@@ -261,10 +279,6 @@ export function ApproveButton({
               {Object.entries(totals)
                 .map(([currency, cents]) => `${currency} ${formatMoney(cents, currency)}`)
                 .join(', ')}
-            </p>
-            <p className="text-text-muted">
-              gaiia's API can't apply credits directly. Billing applies them from the CSV; the note
-              tells support the credit is on its way.
             </p>
           </div>
           {error && <Alert variant="danger">{error}</Alert>}

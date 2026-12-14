@@ -1,11 +1,13 @@
 import { Badge, Button, Card } from '../../ui/index.js';
-import type { ApproveResponse, IncidentContext } from '@oca/shared';
+import { Popover } from '../../ui/Popover.js';
+import type { ApproveResponse, IncidentContext, Notice } from '@oca/shared';
 
 type Props = {
   response: ApproveResponse;
   context: IncidentContext;
   pending: boolean;
   onRetry: () => void;
+  notices: Notice[];
 };
 
 export function downloadCsv(response: ApproveResponse) {
@@ -19,35 +21,62 @@ export function downloadCsv(response: ApproveResponse) {
   URL.revokeObjectURL(url);
 }
 
-export function ApprovalResult({ response, context, pending, onRetry }: Props) {
+export function ApprovalResult({ response, context, pending, onRetry, notices }: Props) {
   const failed = response.notes.some((note) => note.status === 'failed');
   return (
     <section aria-label="Approval results">
       <Card title="Approval results">
         <div className="space-y-4 p-5">
-          <p>Approval complete: {response.runRef}.</p>
+          <p>
+            {failed ? 'Approval needs attention' : 'Approval complete'}: {response.runRef}.
+          </p>
           <ul className="divide-y divide-border">
-            {response.notes.map((note) => (
-              <li className="flex flex-wrap items-center gap-2 py-2" key={note.accountId}>
-                {context.accounts.find((account) => account.id === note.accountId)?.displayName ??
-                  note.accountId}
-                <Badge
-                  variant={
-                    note.status === 'created'
-                      ? 'success'
-                      : note.status === 'failed'
-                        ? 'danger'
-                        : 'neutral'
-                  }
-                >
-                  {note.status === 'already-existed'
-                    ? 'Note already there (not duplicated)'
-                    : note.status === 'created'
-                      ? 'Note added'
-                      : `Failed: ${note.message ?? 'Unknown error'}`}
-                </Badge>
-              </li>
-            ))}
+            {response.notes.map((note) => {
+              const notice = notices.find((item) => item.accountId === note.accountId);
+              const reason =
+                notice?.channel !== 'skipped'
+                  ? 'No notice provided'
+                  : notice.skipReason === 'opted-out'
+                    ? 'Opted out'
+                    : 'No contact point';
+              return (
+                <li className="space-y-2 py-3" key={note.accountId}>
+                  <strong>
+                    {context.accounts.find((account) => account.id === note.accountId)
+                      ?.displayName ?? note.accountId}
+                  </strong>
+                  <div>
+                    <Badge variant={note.status === 'failed' ? 'danger' : 'success'}>
+                      {note.status === 'failed' ? '✕' : '✓'} 1. Account credited
+                    </Badge>{' '}
+                    <Popover details="Recorded as a note on the account in gaiia; billing applies the credit from the CSV.">
+                      ⓘ
+                    </Popover>
+                    {note.status === 'failed' && (
+                      <span> Failed: {note.message ?? 'Unknown error'}</span>
+                    )}
+                  </div>
+                  <div>
+                    <Badge
+                      variant={
+                        note.status === 'failed' || note.notice === 'none' ? 'neutral' : 'success'
+                      }
+                    >
+                      {note.status === 'failed'
+                        ? '○ 2. Not done'
+                        : note.status === 'already-existed'
+                          ? '✓ 2. Existing note; notice unknown'
+                          : note.notice === 'none'
+                            ? `○ 2. No notice: ${reason}`
+                            : `✓ 2. ${note.notice === 'email' ? 'Email' : 'SMS'} sent`}
+                    </Badge>{' '}
+                    <Popover details="Saved in the account note; this demo doesn't send messages.">
+                      ⓘ
+                    </Popover>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
           <p className="text-sm text-text-muted">
             The CSV is the file billing uses to apply credits.
@@ -55,6 +84,7 @@ export function ApprovalResult({ response, context, pending, onRetry }: Props) {
           {!failed && <Button onClick={() => downloadCsv(response)}>Download CSV again</Button>}
           {failed && (
             <>
+              <p className="text-sm text-text-muted">Retry the failed notes to get the CSV.</p>
               <p className="text-sm text-text-muted">
                 Retrying is safe: existing notes will not be duplicated.
               </p>
