@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { matchesSearch, nextSort, sortRows, SortHeader, type Sort } from '../../ui/sort.js';
 import { useQuery } from '@tanstack/react-query';
 import { getIncidents } from '../../api/client.js';
-import { Alert, Badge, Card, Spinner, table } from '../../ui/index.js';
+import { Alert, Badge, Card, Loading, Skeleton, table } from '../../ui/index.js';
 import { SearchInput, SegmentedControl } from '../../ui/toolbar.js';
 
 import { formatDateWithoutTimezone, formatDuration } from '../../dateTime.js';
@@ -24,11 +24,25 @@ export function IncidentList({ onSelect }: { onSelect: (id: string) => void }) {
   });
   if (incidents.isPending)
     return (
-      <Card>
-        <div className="p-5">
-          <Spinner>Loading incidents…</Spinner>
-        </div>
-      </Card>
+      <Loading label="Loading incidents…">
+        <Card>
+          <div className="flex items-center justify-between gap-4 p-5">
+            <Skeleton className="h-6 w-32" />
+            <Skeleton className="h-9 w-72" />
+          </div>
+          <div className="h-12 bg-surface-muted" />
+          {Array.from({ length: 5 }, (_, i) => (
+            <div key={i} className="flex items-center gap-6 border-t border-border px-5 py-5">
+              <Skeleton className="h-4 flex-[3]" />
+              <Skeleton className="h-4 flex-1" />
+              <Skeleton className="h-4 flex-1" />
+              <Skeleton className="h-4 flex-[1.5]" />
+              <Skeleton className="h-4 flex-[1.5]" />
+              <Skeleton className="h-4 flex-1" />
+            </div>
+          ))}
+        </Card>
+      </Loading>
     );
   if (incidents.isError && !incidents.data)
     return <Alert variant="danger">Could not load incidents. Please reload the page.</Alert>;

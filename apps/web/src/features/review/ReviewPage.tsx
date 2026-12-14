@@ -8,7 +8,7 @@ import { NoticesPanel } from '../notices/NoticesPanel.js';
 import { PolicySettings } from '../policy-editor/PolicyEditorPanel.js';
 import { ReviewTable } from './ReviewTable.js';
 import { useReviewState } from './useReviewState.js';
-import { Alert, Badge, Card, Spinner } from '../../ui/index.js';
+import { Alert, Badge, Card, Loading, Skeleton } from '../../ui/index.js';
 import { Tabs } from '../../ui/Tabs.js';
 import { Button } from '../../ui/index.js';
 import { formatDateWithoutTimezone, formatDuration } from '../../dateTime.js';
@@ -206,12 +206,41 @@ export function ReviewPage({ id, onBack }: { id: string; onBack?: () => void }) 
     );
   if (!context.data || !policy.data)
     return (
-      <Card>
-        <div className="space-y-3 p-5">
-          <BackLink onBack={onBack} />
-          <Spinner>Loading review…</Spinner>
-        </div>
-      </Card>
+      <div className="space-y-4">
+        <BackLink onBack={onBack} />
+        <Loading label="Loading review…">
+          <div className="space-y-6">
+            <div className="space-y-3">
+              <Skeleton className="h-9 w-2/5" />
+              <Skeleton className="h-4 w-64" />
+            </div>
+            <Card>
+              <div className="flex items-center gap-8 p-5">
+                <Skeleton className="h-10 w-24" />
+                {Array.from({ length: 4 }, (_, i) => (
+                  <Skeleton key={i} className="h-8 w-20" />
+                ))}
+                <Skeleton className="ml-auto h-10 w-40" />
+              </div>
+            </Card>
+            <div className="flex gap-6">
+              <Skeleton className="h-6 w-24" />
+              <Skeleton className="h-6 w-36" />
+            </div>
+            <Card>
+              <div className="h-12 bg-surface-muted" />
+              {Array.from({ length: 5 }, (_, i) => (
+                <div key={i} className="flex items-center gap-6 border-t border-border px-5 py-5">
+                  <Skeleton className="h-4 flex-[2]" />
+                  <Skeleton className="h-4 flex-1" />
+                  <Skeleton className="h-4 flex-[2]" />
+                  <Skeleton className="h-4 flex-[3]" />
+                </div>
+              ))}
+            </Card>
+          </div>
+        </Loading>
+      </div>
     );
   return (
     <Review

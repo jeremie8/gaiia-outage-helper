@@ -81,15 +81,20 @@ export function Alert({
     </div>
   );
 }
-export function Spinner({ children }: { children: ReactNode }) {
+export function Skeleton({ className = '' }: { className?: string }) {
   return (
-    <p role="status" className="flex items-center gap-2 text-sm text-text-muted">
-      <span
-        aria-hidden="true"
-        className="size-4 animate-spin rounded-full border-2 border-border border-t-accent"
-      />
+    <span
+      aria-hidden="true"
+      className={`block animate-pulse rounded-md bg-border/60 motion-reduce:animate-none ${className}`}
+    />
+  );
+}
+export function Loading({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div role="status">
+      <span className="sr-only">{label}</span>
       {children}
-    </p>
+    </div>
   );
 }
 export const table = {
