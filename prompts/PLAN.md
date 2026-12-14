@@ -115,6 +115,7 @@ Ordered sessions after session 00. One prompt, one fresh session, one commit. Th
 | 33l | Pin the totals bar while scrolling | `33l-web-sticky-totals.v1.md` | 33j | 33k |
 | 31 | Cross-extension integration pass | `31-integration.v1.md` | 33k, 33l | — |
 | 32 | README and prompting journal | `32-docs.v1.md` | 31 | — |
+| 34 | Reset test data from the UI | `34-reset-test-data.v1.md` | 32 | — |
 
 Optional parallel tracks: core 05–07 ∥ data 08–14, and approval 17–18 ∥ web 19–21. They touch disjoint folders. Within a track, sessions run in order. Run the tracks sequentially if you prefer simpler reviews. 04 runs before both tracks because it may change `pnpm-lock.yaml`, and 08 may too.
 
