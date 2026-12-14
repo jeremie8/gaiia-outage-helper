@@ -51,6 +51,38 @@ export function ApproveButton({
   const [open, setOpen] = useState(false);
   const [closing, setClosing] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
+  const sentinel = useRef<HTMLDivElement>(null);
+  const summary = useRef<HTMLDivElement>(null);
+  const [pinned, setPinned] = useState(false);
+  const [tooTall, setTooTall] = useState(false);
+  useEffect(() => {
+    if (!sentinel.current || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry) setPinned(!entry.isIntersecting && entry.boundingClientRect.top < 12);
+      },
+      {
+        rootMargin: '-12px 0px 0px 0px',
+        threshold: 0,
+      },
+    );
+    observer.observe(sentinel.current);
+    return () => observer.disconnect();
+  }, [showSummary, showAction]);
+  useEffect(() => {
+    const element = summary.current;
+    if (!element) return;
+    const measure = () =>
+      setTooTall(element.getBoundingClientRect().height > window.innerHeight / 3);
+    measure();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    observer?.observe(element);
+    window.addEventListener('resize', measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [showSummary, showAction]);
   useEffect(() => {
     if (!closing) return;
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -155,62 +187,68 @@ export function ApproveButton({
   return (
     <>
       {(showSummary || showAction) && (
-        <div>
-          <Card>
-            <div className="flex flex-wrap items-center gap-5 p-5">
-              {showSummary && (
-                <>
-                  <div>
-                    <p className="text-xs font-semibold text-text-muted">Total credit</p>
-                    <div className="flex flex-wrap gap-4">
-                      {Object.entries(totals).length ? (
-                        Object.entries(totals).map(([currency, cents]) => (
-                          <div key={currency}>
-                            {Object.keys(totals).length > 1 && (
-                              <p className="text-xs text-text-muted">{currency}</p>
-                            )}
-                            <p className="text-2xl font-bold tabular-nums">
-                              {formatMoney(cents, currency)}
-                            </p>
-                          </div>
-                        ))
-                      ) : (
-                        <p className="text-2xl font-bold">No credits</p>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap gap-4">
+        <>
+          <div ref={sentinel} className="summary-sentinel" aria-hidden="true" />
+          <div
+            ref={summary}
+            className={`sticky-summary ${tooTall ? 'sticky-summary-tall' : ''} ${pinned ? 'sticky-summary-pinned' : ''}`}
+          >
+            <Card>
+              <div className="flex flex-wrap items-center gap-5 p-5">
+                {showSummary && (
+                  <>
                     <div>
-                      <p className="text-xs text-text-muted">Credited</p>
-                      <p className="font-semibold tabular-nums">{credited.length}</p>
+                      <p className="text-xs font-semibold text-text-muted">Total credit</p>
+                      <div className="flex flex-wrap gap-4">
+                        {Object.entries(totals).length ? (
+                          Object.entries(totals).map(([currency, cents]) => (
+                            <div key={currency}>
+                              {Object.keys(totals).length > 1 && (
+                                <p className="text-xs text-text-muted">{currency}</p>
+                              )}
+                              <p className="text-2xl font-bold tabular-nums">
+                                {formatMoney(cents, currency)}
+                              </p>
+                            </div>
+                          ))
+                        ) : (
+                          <p className="text-2xl font-bold">No credits</p>
+                        )}
+                      </div>
                     </div>
-                    <div className="border-l border-border pl-4">
-                      <p className="text-xs text-text-muted">Already credited</p>
-                      <p className="font-semibold tabular-nums">{alreadyCredited.length}</p>
+                    <div className="flex flex-wrap gap-4">
+                      <div>
+                        <p className="text-xs text-text-muted">Credited</p>
+                        <p className="font-semibold tabular-nums">{credited.length}</p>
+                      </div>
+                      <div className="border-l border-border pl-4">
+                        <p className="text-xs text-text-muted">Already credited</p>
+                        <p className="font-semibold tabular-nums">{alreadyCredited.length}</p>
+                      </div>
+                      <div className="border-l border-border pl-4">
+                        <p className="text-xs text-text-muted">No credit owed</p>
+                        <p className="font-semibold tabular-nums">{zero.length}</p>
+                      </div>
+                      <div className="border-l border-border pl-4">
+                        <p className="text-xs text-text-muted">Excluded (by you)</p>
+                        <p className="font-semibold tabular-nums">
+                          {accounts.length - included.length}
+                        </p>
+                      </div>
                     </div>
-                    <div className="border-l border-border pl-4">
-                      <p className="text-xs text-text-muted">No credit owed</p>
-                      <p className="font-semibold tabular-nums">{zero.length}</p>
-                    </div>
-                    <div className="border-l border-border pl-4">
-                      <p className="text-xs text-text-muted">Excluded (by you)</p>
-                      <p className="font-semibold tabular-nums">
-                        {accounts.length - included.length}
-                      </p>
-                    </div>
+                  </>
+                )}
+                <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+                  {summaryBadge}
+                  <div className="flex shrink-0 items-center gap-2">
+                    {summaryAction}
+                    {alternateAction ?? (showAction && approveAction)}
                   </div>
-                </>
-              )}
-              <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-                {summaryBadge}
-                <div className="flex shrink-0 items-center gap-2">
-                  {summaryAction}
-                  {alternateAction ?? (showAction && approveAction)}
                 </div>
               </div>
-            </div>
-          </Card>
-        </div>
+            </Card>
+          </div>
+        </>
       )}
       {mismatch && (
         <div role="alert">

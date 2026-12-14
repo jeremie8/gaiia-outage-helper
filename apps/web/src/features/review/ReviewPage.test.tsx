@@ -707,3 +707,104 @@ it('shows concise explanations and expands each plan separately', () => {
     'Router',
   );
 });
+
+it('pins the totals on both tabs and follows the sentinel', async () => {
+  let notify: IntersectionObserverCallback | undefined;
+  const disconnect = vi.fn();
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(callback: IntersectionObserverCallback) {
+        notify = callback;
+      }
+      observe() {}
+      disconnect = disconnect;
+    },
+  );
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string) =>
+      Promise.resolve(
+        Response.json(
+          String(url).endsWith('/policy')
+            ? { policy: DEFAULT_POLICY, source: 'default' }
+            : { ...context, priorRuns: [] },
+        ),
+      ),
+    ),
+  );
+  const view = render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <ReviewPage id="i" />
+    </QueryClientProvider>,
+  );
+  const bar = (await screen.findByText('Total credit')).closest('.sticky-summary');
+  expect(bar).not.toBeNull();
+  expect(bar?.classList.contains('sticky-summary-pinned')).toBe(false);
+  act(() =>
+    notify?.(
+      [{ isIntersecting: false, boundingClientRect: { top: 0 } } as IntersectionObserverEntry],
+      {} as IntersectionObserver,
+    ),
+  );
+  expect(bar?.classList.contains('sticky-summary-pinned')).toBe(true);
+  fireEvent.click(screen.getByRole('tab', { name: /Customer notices/ }));
+  expect(screen.getByText('Total credit').closest('.sticky-summary')).toBe(bar);
+  act(() =>
+    notify?.(
+      [{ isIntersecting: true, boundingClientRect: { top: 20 } } as IntersectionObserverEntry],
+      {} as IntersectionObserver,
+    ),
+  );
+  expect(bar?.classList.contains('sticky-summary-pinned')).toBe(false);
+  view.unmount();
+  expect(disconnect).toHaveBeenCalled();
+});
+
+it('updates the tall bar fallback as its height changes', async () => {
+  let resize: ResizeObserverCallback | undefined;
+  let height = 100;
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: ResizeObserverCallback) {
+        resize = callback;
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+    () => ({ height }) as DOMRect,
+  );
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string) =>
+      Promise.resolve(
+        Response.json(
+          String(url).endsWith('/policy')
+            ? { policy: DEFAULT_POLICY, source: 'default' }
+            : { ...context, priorRuns: [] },
+        ),
+      ),
+    ),
+  );
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <ReviewPage id="i" />
+    </QueryClientProvider>,
+  );
+  const bar = (await screen.findByText('Total credit')).closest('.sticky-summary');
+  expect(bar?.classList.contains('sticky-summary-tall')).toBe(false);
+  height = window.innerHeight / 3 + 1;
+  act(() => resize?.([], {} as ResizeObserver));
+  expect(bar?.classList.contains('sticky-summary-tall')).toBe(true);
+  height = 100;
+  act(() => resize?.([], {} as ResizeObserver));
+  expect(bar?.classList.contains('sticky-summary-tall')).toBe(false);
+  vi.restoreAllMocks();
+});

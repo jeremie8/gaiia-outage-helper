@@ -125,3 +125,29 @@ body {
     }
   }
 }
+
+.summary-sentinel {
+  height: 1px;
+  margin-bottom: -1px;
+}
+.sticky-summary {
+  position: sticky;
+  top: 12px;
+  z-index: 10;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.sticky-summary-pinned {
+  box-shadow: 0 8px 20px rgb(0 0 0 / 0.16);
+}
+@media (max-width: 39.999rem) {
+  .sticky-summary-tall {
+    position: static;
+    box-shadow: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sticky-summary {
+    transition: box-shadow 150ms ease-out;
+  }
+}

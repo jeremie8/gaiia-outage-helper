@@ -858,6 +858,30 @@ Copy this block for each session run, accepted or rejected. For a rejected attem
   - Driving the session thread directly worked well for small visual tweaks: fast loops, one amended commit.
   - It also went outside the prompt's file list (`notices/`). The coordinator read the thread before accepting, since the diff alone looked like scope creep.
 
+### 33k — The default policy is the config file
+
+- **Prompt file**: `33k-default-policy-in-config.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/33k-default-policy-in-config-v1 (base `231554c`)
+- **Outcome**: accepted
+- **One-shot**: yes
+- **Diff stats**: 12 files changed, +130 / −83
+- **Commit**: feat(policy): save the default policy to the config file
+- **What it produced**: the top-bar ⚙ now edits `config/credit-policy.json` directly, with an atomic write and queued saves, and there's no reset. The policy source is now `default | incident`. The config path is injectable, so tests write to a temp copy.
+- **What surprised me / lesson**: the human picked fewer layers over a safety net ("there shouldn't be a reset, it's their default"). The "ISP policy" name was the coordinator's, and naming a hidden baseline confused more than it helped.
+
+### 33l — Pin the totals bar while scrolling
+
+- **Prompt file**: `33l-web-sticky-totals.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/33l-web-sticky-totals-v1 (base `231554c`, cherry-picked after 33k)
+- **Outcome**: accepted, plus a two-line coordinator fix
+- **One-shot**: yes
+- **Diff stats**: 3 files changed, +215 / −50
+- **Commit**: feat(web): pin the totals bar while scrolling
+- **What it produced**: a sticky totals bar on both tabs with a 12 px gap and a stronger shadow when pinned (`IntersectionObserver` sentinel). Tall wrapped bars aren't pinned.
+- **What surprised me / lesson**: each parallel session was green alone, but together two of 33l's new tests still mocked the policy source `config`, which 33k had just renamed to `default`. Running the full checks after every cherry-pick, not only after each merge, is what caught it.
+
 ### NN — <session title>
 
 - **Prompt file**: `NN-slug.vK.md`
