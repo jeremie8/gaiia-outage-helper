@@ -1,13 +1,15 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { DEFAULT_POLICY, incidentContextResponseSchema } from '@oca/shared';
-import { computeCredits } from '@oca/core';
+import { computeCredits, draftNotices, DEFAULT_NOTICE_TEMPLATES } from '@oca/core';
 import { expect, it } from 'vitest';
+import { useState } from 'react';
+import type { Notice, NoticeTemplates } from '@oca/shared';
 import { NoticesPanel } from './NoticesPanel.js';
 
 it('counts channels, previews messages, and omits excluded accounts', () => {
   const accounts = [
     { id: 'email', displayName: 'Alice', email: true, sms: true },
-    { id: 'sms', displayName: 'Bob', email: false, sms: true },
+    { id: 'sms', displayName: 'Bob', email: true, sms: true },
     { id: 'skip', displayName: 'Cara', email: false, sms: false },
     { id: 'excluded', displayName: 'Dan', email: true, sms: true },
   ];
@@ -65,19 +67,45 @@ it('counts channels, previews messages, and omits excluded accounts', () => {
       ],
     })),
   };
-  render(<NoticesPanel context={context} result={result} excludedAccountIds={['excluded']} />);
-  expect(screen.getByText('Email: 1')).toBeTruthy();
-  expect(screen.getByText('SMS: 1')).toBeTruthy();
-  expect(screen.getByText('Skipped: 1')).toBeTruthy();
-  expect(screen.getByText('Skipped: Opted out')).toBeTruthy();
+  function Harness() {
+    const [templates, setTemplates] = useState<NoticeTemplates>(DEFAULT_NOTICE_TEMPLATES);
+    const [overrides, setOverrides] = useState<Record<string, Notice>>({});
+    const notices = draftNotices(context, result, templates)
+      .filter((n) => n.accountId !== 'excluded')
+      .map((n) => overrides[n.accountId] ?? n);
+    return (
+      <NoticesPanel
+        context={context}
+        notices={notices}
+        templates={templates}
+        setTemplates={setTemplates}
+        overrides={overrides}
+        setOverrides={setOverrides}
+      />
+    );
+  }
+  render(<Harness />);
   expect(screen.queryByText('Dan')).toBeNull();
+  expect(screen.getByText(/Cara \(Opted out\)/)).toBeTruthy();
+  fireEvent.change(screen.getByLabelText('Email body'), {
+    target: { value: 'Hello {customerName}' },
+  });
+  expect(screen.getByText('Hello Alice')).toBeTruthy();
+  expect(screen.getByText('Hello Bob')).toBeTruthy();
+  const card = screen.getByText('Alice').closest('.min-w-0')!;
   fireEvent.click(
-    within(screen.getByText('Alice').closest('tr')!).getByRole('button', { name: 'Preview' }),
+    within(card as HTMLElement).getByRole('button', { name: 'Edit for this customer' }),
   );
-  expect(screen.getByText(/Subject: Service credit/)).toBeTruthy();
-  expect(screen.getByText(/Hello Alice/).textContent).toContain('$1.00 USD');
-  fireEvent.click(
-    within(screen.getByText('Bob').closest('tr')!).getByRole('button', { name: 'Preview' }),
+  fireEvent.change(within(card as HTMLElement).getByLabelText('Message'), {
+    target: { value: 'Personal' },
+  });
+  fireEvent.change(screen.getByLabelText('Email body'), {
+    target: { value: 'Changed {customerName}' },
+  });
+  expect(screen.getByText('Changed Bob')).toBeTruthy();
+  expect(within(card as HTMLElement).getByLabelText<HTMLTextAreaElement>('Message').value).toBe(
+    'Personal',
   );
-  expect(screen.getByText(/Hello Bob/).textContent).toContain('$1.00 USD');
+  fireEvent.click(within(card as HTMLElement).getByRole('button', { name: 'Use template' }));
+  expect(within(card as HTMLElement).getByText('Changed Alice')).toBeTruthy();
 });

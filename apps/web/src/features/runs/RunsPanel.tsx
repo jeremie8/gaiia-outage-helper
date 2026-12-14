@@ -66,14 +66,21 @@ function policySummary(run: CreditRun) {
   return `${policy.minimumOutageHours}h minimum · ${policy.roundUpToWholeDays ? 'Whole days' : 'Partial days'} · ${policy.capAtOneBillingPeriod ? 'Capped at one billing period' : 'No period cap'}`;
 }
 
-export function RunsPanel({ context }: { context: IncidentContextResponse; result: CreditResult }) {
+export function RunsPanel({
+  context,
+  mode = 'history',
+}: {
+  context: IncidentContextResponse;
+  result: CreditResult;
+  mode?: 'history' | 'changes';
+}) {
   const [selected, setSelected] = useState<string | null>(null);
   const runs = [...context.priorRuns].sort((a, b) => b.runNumber - a.runNumber);
   if (runs.length === 0) return null;
   const changes = detectIncidentChanges(context.incident, runs[0]);
   return (
     <div className="space-y-4">
-      {changes.length > 0 && (
+      {mode === 'changes' && changes.length > 0 && (
         <Alert variant="warning">
           <p className="font-semibold">Incident changed since the last run</p>
           <ul>
@@ -92,34 +99,38 @@ export function RunsPanel({ context }: { context: IncidentContextResponse; resul
           </ul>
         </Alert>
       )}
-      <Card>
-        <details>
-          <summary className="cursor-pointer px-5 py-4 font-semibold">
-            Past credit runs ({runs.length})
+      {mode === 'history' && (
+        <details className="relative">
+          <summary className="cursor-pointer text-sm font-medium text-accent hover:underline">
+            History ({runs.length})
           </summary>
-          <div>
-            {runs.map((run) => (
-              <div key={run.id} className="border-t border-border px-5 py-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="space-y-1">
-                    <p>
-                      <Badge>Run {run.runNumber}</Badge>{' '}
-                      <span className="text-sm">
-                        {run.approvedAt} · {totals(run.totals)}
-                      </span>
-                    </p>
-                    <p className="text-sm text-text-muted">{policySummary(run)}</p>
+          <div className="absolute right-0 z-20 mt-2 w-[min(90vw,36rem)] max-h-[70vh] overflow-auto shadow-xl">
+            <Card>
+              <div>
+                {runs.map((run) => (
+                  <div key={run.id} className="border-t border-border px-5 py-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="space-y-1">
+                        <p>
+                          <Badge>Run {run.runNumber}</Badge>{' '}
+                          <span className="text-sm">
+                            {run.approvedAt} · {totals(run.totals)}
+                          </span>
+                        </p>
+                        <p className="text-sm text-text-muted">{policySummary(run)}</p>
+                      </div>
+                      <Button onClick={() => setSelected(selected === run.id ? null : run.id)}>
+                        {selected === run.id ? 'Close' : 'View run'}
+                      </Button>
+                    </div>
+                    {selected === run.id && <RunDetail id={run.id} />}
                   </div>
-                  <Button onClick={() => setSelected(selected === run.id ? null : run.id)}>
-                    {selected === run.id ? 'Close' : 'View run'}
-                  </Button>
-                </div>
-                {selected === run.id && <RunDetail id={run.id} />}
+                ))}
               </div>
-            ))}
+            </Card>
           </div>
         </details>
-      </Card>
+      )}
     </div>
   );
 }

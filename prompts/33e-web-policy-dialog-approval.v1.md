@@ -34,7 +34,12 @@ Don't add packages.
 4. **"Already credited" in the totals** (left over from 33d, which couldn't edit `ApproveButton.tsx`).
    - Accounts whose credit prior runs already cover are counted in their own "Already credited" group in the totals strip and the approval summary. They are not counted under "No credit owed".
    - Reuse the coverage check 33d added in `ReviewTable.tsx` (export it) rather than writing a second one.
-5. **Tests:**
+5. **Notices tab polish** (found by the coordinator on screenshots after 33c).
+   - Remove the visible "Notices are previews; nothing is sent." line. Put that fact behind an ⓘ tooltip next to the "Customer notices" heading, so the page reads like a real product.
+   - Customer previews are compact: one row per customer (name, account number, channel badge, recipient, first line of the message), expanding to the full text and "Edit for this customer" on click. Six full cards push Approve far down.
+   - Skipped customers show their account number (several accounts share a display name).
+   - Dates in the default templates read naturally, e.g. "Nov 3, 2026 at 06:00", not "Nov 3 06:00, 2026". If the format lives in `packages/core` (`draftNotices` values), change it there and update its tests (allowed for this item only).
+6. **Tests:**
    - the global and incident gears open the dialog in the right scope;
    - saving calls the right endpoint;
    - "Use default policy" clears the override;
@@ -45,7 +50,7 @@ Don't add packages.
 
 ## Files you may touch
 
-`apps/web/src/features/**`, `apps/web/src/App.tsx`, `apps/web/src/ui/**`, `apps/web/src/api/**`, colocated tests.
+`apps/web/src/features/**`, `apps/web/src/App.tsx`, `apps/web/src/ui/**`, `apps/web/src/api/**`, `packages/core/src/notices/**` (item 5 only), colocated tests.
 
 ## Acceptance
 

@@ -452,3 +452,88 @@ it('shows prior credits and deltas from the incident context', async () => {
   expect(screen.getByText('Delta')).toBeDefined();
   expect(screen.getByText('USD').parentElement?.textContent).toContain('0.60');
 });
+
+it('switches tabs with the keyboard and hides empty history', async () => {
+  vi.setSystemTime(new Date('2026-06-11T00:00:00Z'));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string) =>
+      Promise.resolve(
+        Response.json(url === '/api/policy' ? DEFAULT_POLICY : { ...context, priorRuns: [] }),
+      ),
+    ),
+  );
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <ReviewPage id="i" />
+    </QueryClientProvider>,
+  );
+  const first = await screen.findByRole('tab', { name: '1. Accounts' });
+  expect(screen.queryByText(/History \(/)).toBeNull();
+  first.focus();
+  fireEvent.keyDown(first, { key: 'ArrowRight' });
+  const second = screen.getByRole('tab', { name: /2. Customer notices/ });
+  expect(second.getAttribute('aria-selected')).toBe('true');
+  expect(document.activeElement).toBe(second);
+  expect(screen.getByLabelText('Email body')).toBeDefined();
+});
+
+it('sends edited notices only for included customers', async () => {
+  const resolved = {
+    ...context,
+    incident: { ...context.incident, status: 'RESOLVED', resolvedAt: '2026-06-11T00:00:00Z' },
+    accounts: context.accounts.map((a) => ({
+      ...a,
+      communicationPreferences: { email: true, sms: false },
+      primaryContact: {
+        email: `${a.id}@example.com`,
+        mobilePhone: null,
+        communicationTypeSubscriptions: [],
+      },
+    })),
+    priorRuns: [],
+  };
+  const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+    void init;
+    return Promise.resolve(
+      url.endsWith('/approve')
+        ? Response.json({ runRef: 'run', csv: '', csvFileName: 'credits.csv', notes: [] })
+        : Response.json(url === '/api/policy' ? DEFAULT_POLICY : resolved),
+    );
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute('open', '');
+  };
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  vi.stubGlobal('URL', { createObjectURL: () => 'blob:test', revokeObjectURL: () => {} });
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <ReviewPage id="i" />
+    </QueryClientProvider>,
+  );
+  fireEvent.click(await screen.findByRole('checkbox', { name: 'Exclude b (#1)' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Next: review notices' }));
+  fireEvent.change(screen.getByLabelText('Email body'), {
+    target: { value: 'Credit for {customerName}' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Edit for this customer' }));
+  fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Personal credit' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm approval' }));
+  await vi.waitFor(() =>
+    expect(fetchMock.mock.calls.some(([url]) => url.endsWith('/approve'))).toBe(true),
+  );
+  const call = fetchMock.mock.calls.find(([url]) => url.endsWith('/approve'))!;
+  expect(typeof call[1]?.body).toBe('string');
+  const body = JSON.parse(call[1]?.body as string) as {
+    notices: { accountId: string; body: string }[];
+  };
+  expect(body.notices).toEqual([
+    expect.objectContaining({ accountId: 'a', body: 'Personal credit' }),
+  ]);
+});

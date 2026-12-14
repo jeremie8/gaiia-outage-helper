@@ -752,6 +752,20 @@ Copy this block for each session run, accepted or rejected. For a rejected attem
 - **What surprised me / lesson**:
   - The totals strip lives in `ApproveButton.tsx`, outside the session's files, so the "Already credited" totals group moved to 33e. The prompt's "ask instead of editing" escape hatch worked as intended.
 
+### 33c — Review tabs and editable notices
+
+- **Prompt file**: `33c-web-review-tabs.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/33c-web-review-tabs-v1 (base `e041dac`, cherry-picked after 33b and 33d without conflicts)
+- **Outcome**: accepted
+- **One-shot**: yes
+- **Diff stats**: 10 files changed, +606 / −178
+- **Commit**: feat(web): split review into accounts and notices tabs
+- **What it produced**: accessible "1. Accounts / 2. Customer notices" tabs, email and SMS template editors with placeholder chips and an SMS counter, per-customer overrides kept across recalculations, final notices sent with approve, and History moved into the header.
+- **What surprised me / lesson**:
+  - Over the 300-line budget (about 450 hand-written lines), mostly the notices editor. Accepted: it's one cohesive screen.
+  - Screenshots showed polish left for 33e: the "nothing is sent" line is in plain view, previews take a full card each, dates read "Nov 3 06:00, 2026", and skipped customers lack account numbers.
+
 ### NN — <session title>
 
 - **Prompt file**: `NN-slug.vK.md`

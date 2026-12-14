@@ -6,6 +6,7 @@ import type {
   CreditPolicy,
   IncidentContext,
   TotalsByCurrency,
+  Notice,
 } from '@oca/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { approve, getIncidentContext, TotalsMismatchError } from '../../api/client.js';
@@ -20,9 +21,21 @@ type Props = {
   accounts: AccountCredit[];
   excludedAccountIds: string[];
   totals: TotalsByCurrency;
+  notices?: Notice[];
+  showAction?: boolean;
+  showSummary?: boolean;
 };
 
-export function ApproveButton({ context, policy, accounts, excludedAccountIds, totals }: Props) {
+export function ApproveButton({
+  context,
+  policy,
+  accounts,
+  excludedAccountIds,
+  totals,
+  notices = [],
+  showAction = true,
+  showSummary = true,
+}: Props) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [closing, setClosing] = useState(false);
@@ -62,7 +75,12 @@ export function ApproveButton({ context, policy, accounts, excludedAccountIds, t
     pending;
 
   async function confirm(
-    body: ApproveRequest = { policy, excludedAccountIds, expectedTotalsByCurrency: totals },
+    body: ApproveRequest = {
+      policy,
+      excludedAccountIds,
+      expectedTotalsByCurrency: totals,
+      notices,
+    },
   ) {
     setPending(true);
     setError('');
@@ -104,56 +122,66 @@ export function ApproveButton({ context, policy, accounts, excludedAccountIds, t
 
   return (
     <>
-      <div className="sticky top-0 z-10">
-        <Card>
-          <div className="flex flex-wrap items-center gap-5 p-5">
-            <div>
-              <p className="text-xs font-semibold text-text-muted">Total credit</p>
-              <div className="flex flex-wrap gap-4">
-                {Object.entries(totals).length ? (
-                  Object.entries(totals).map(([currency, cents]) => (
-                    <div key={currency}>
-                      {Object.keys(totals).length > 1 && (
-                        <p className="text-xs text-text-muted">{currency}</p>
+      {(showSummary || showAction) && (
+        <div>
+          <Card>
+            <div className="flex flex-wrap items-center gap-5 p-5">
+              {showSummary && (
+                <>
+                  <div>
+                    <p className="text-xs font-semibold text-text-muted">Total credit</p>
+                    <div className="flex flex-wrap gap-4">
+                      {Object.entries(totals).length ? (
+                        Object.entries(totals).map(([currency, cents]) => (
+                          <div key={currency}>
+                            {Object.keys(totals).length > 1 && (
+                              <p className="text-xs text-text-muted">{currency}</p>
+                            )}
+                            <p className="text-2xl font-bold tabular-nums">
+                              {formatMoney(cents, currency)}
+                            </p>
+                          </div>
+                        ))
+                      ) : (
+                        <p className="text-2xl font-bold">No credits</p>
                       )}
-                      <p className="text-2xl font-bold tabular-nums">
-                        {formatMoney(cents, currency)}
+                    </div>
+                  </div>
+                  <div className="flex gap-4">
+                    <div>
+                      <p className="text-xs text-text-muted">Credited</p>
+                      <p className="font-semibold tabular-nums">{credited.length}</p>
+                    </div>
+                    <div className="border-l border-border pl-4">
+                      <p className="text-xs text-text-muted">No credit owed</p>
+                      <p className="font-semibold tabular-nums">{zero.length}</p>
+                    </div>
+                    <div className="border-l border-border pl-4">
+                      <p className="text-xs text-text-muted">Excluded (by you)</p>
+                      <p className="font-semibold tabular-nums">
+                        {accounts.length - included.length}
                       </p>
                     </div>
-                  ))
-                ) : (
-                  <p className="text-2xl font-bold">No credits</p>
-                )}
-              </div>
+                  </div>
+                </>
+              )}
+              {showAction && (
+                <Button
+                  className="ml-auto"
+                  variant="primary"
+                  disabled={disabled || mismatch}
+                  onClick={() => {
+                    setError('');
+                    setOpen(true);
+                  }}
+                >
+                  Approve
+                </Button>
+              )}
             </div>
-            <div className="flex gap-4">
-              <div>
-                <p className="text-xs text-text-muted">Credited</p>
-                <p className="font-semibold tabular-nums">{credited.length}</p>
-              </div>
-              <div className="border-l border-border pl-4">
-                <p className="text-xs text-text-muted">No credit owed</p>
-                <p className="font-semibold tabular-nums">{zero.length}</p>
-              </div>
-              <div className="border-l border-border pl-4">
-                <p className="text-xs text-text-muted">Excluded (by you)</p>
-                <p className="font-semibold tabular-nums">{accounts.length - included.length}</p>
-              </div>
-            </div>
-            <Button
-              className="ml-auto"
-              variant="primary"
-              disabled={disabled || mismatch}
-              onClick={() => {
-                setError('');
-                setOpen(true);
-              }}
-            >
-              Approve
-            </Button>
-          </div>
-        </Card>
-      </div>
+          </Card>
+        </div>
+      )}
       {response && (
         <ApprovalResult
           response={response}

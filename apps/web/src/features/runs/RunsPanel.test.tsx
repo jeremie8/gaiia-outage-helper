@@ -47,13 +47,17 @@ const context: IncidentContextResponse = {
   warnings: [],
   priorRuns: [],
 };
-function show(priorRuns: CreditRun[]) {
+function show(priorRuns: CreditRun[], mode: 'history' | 'changes' = 'history') {
   const value = { ...context, priorRuns };
   return render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <RunsPanel context={value} result={computeCredits(value, DEFAULT_POLICY, Date.now())} />
+      <RunsPanel
+        mode={mode}
+        context={value}
+        result={computeCredits(value, DEFAULT_POLICY, Date.now())}
+      />
     </QueryClientProvider>,
   );
 }
@@ -65,7 +69,7 @@ it('renders nothing without runs', () => {
   expect(show([]).container.innerHTML).toBe('');
 });
 it('shows the old and new window', () => {
-  show([run]);
+  show([run], 'changes');
   expect(screen.getByText(/End: 2026-01-02T00:00:00Z → 2026-01-03T00:00:00Z/)).toBeDefined();
 });
 it('opens a past run', async () => {
@@ -74,7 +78,7 @@ it('opens a past run', async () => {
     vi.fn(() => Promise.resolve(Response.json(run))),
   );
   show([run]);
-  fireEvent.click(screen.getByText('Past credit runs (1)'));
+  fireEvent.click(screen.getByText('History (1)'));
   fireEvent.click(screen.getByRole('button', { name: 'View run' }));
   expect(await screen.findByText('Run 1 details')).toBeDefined();
   expect(screen.getByText('Total: $1.00 USD')).toBeDefined();

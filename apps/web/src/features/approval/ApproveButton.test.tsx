@@ -116,6 +116,7 @@ it('confirms counts and downloads the approved CSV', async () => {
         policy: DEFAULT_POLICY,
         excludedAccountIds: ['b'],
         expectedTotalsByCurrency: { USD: 100 },
+        notices: [],
       }),
     }),
   );
@@ -191,6 +192,7 @@ it('shows note results, downloads again and retries the same approval safely', a
         policy: DEFAULT_POLICY,
         excludedAccountIds: ['b'],
         expectedTotalsByCurrency: { USD: 100 },
+        notices: [],
       }),
     }),
   );

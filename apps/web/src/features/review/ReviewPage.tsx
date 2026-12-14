@@ -9,6 +9,8 @@ import { PolicyEditorPanel } from '../policy-editor/PolicyEditorPanel.js';
 import { ReviewTable } from './ReviewTable.js';
 import { useReviewState } from './useReviewState.js';
 import { Alert, Badge, Card, Spinner } from '../../ui/index.js';
+import { Tabs } from '../../ui/Tabs.js';
+import { Button } from '../../ui/index.js';
 import { formatDateWithoutTimezone, formatDuration } from '../../dateTime.js';
 
 function BackLink({ onBack }: { onBack?: () => void }) {
@@ -44,6 +46,7 @@ function Review({
   policy: CreditPolicy;
   onBack?: () => void;
 }) {
+  const [tab, setTab] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (context.incident.resolvedAt !== null) return;
@@ -52,6 +55,11 @@ function Review({
   }, [context.incident.resolvedAt]);
   const {
     result,
+    templates,
+    setTemplates,
+    overrides,
+    setOverrides,
+    notices,
     policy: activePolicy,
     basePolicy,
     setPolicy,
@@ -77,6 +85,9 @@ function Review({
           >
             {context.incident.status}
           </Badge>
+          <div className="ml-auto">
+            <RunsPanel context={context} result={result} />
+          </div>
         </div>
         <p className="text-sm text-text-muted">
           {formatDateWithoutTimezone(startedAt)} →{' '}
@@ -93,22 +104,79 @@ function Review({
       {provisional && (
         <Alert variant="warning">Provisional preview: this incident is ongoing.</Alert>
       )}
+      <RunsPanel context={context} result={result} mode="changes" />
       <ApproveButton
         context={context}
         policy={activePolicy}
         accounts={result.accounts}
         excludedAccountIds={excludedAccountIds}
         totals={includedTotalsByCurrency}
+        notices={notices}
+        showAction={false}
       />
-      <PolicyEditorPanel policy={activePolicy} basePolicy={basePolicy} onChange={setPolicy} />
-      <RunsPanel context={context} result={result} />
-      <ReviewTable
-        accounts={result.accounts}
-        context={context}
-        excludedAccountIds={excludedAccountIds}
-        toggleExcluded={toggleExcluded}
+      <style>{`@keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }`}</style>
+      <Tabs
+        selected={tab}
+        onChange={setTab}
+        labels={[
+          '1. Accounts',
+          <>
+            2. Customer notices{' '}
+            <Badge>
+              {notices.filter((notice) => notice.channel !== 'skipped').length} to notify
+            </Badge>
+          </>,
+        ]}
       />
-      <NoticesPanel context={context} result={result} excludedAccountIds={excludedAccountIds} />
+      <div
+        role="tabpanel"
+        id="review-panel-0"
+        aria-labelledby="review-tab-0"
+        hidden={tab !== 0}
+        className="space-y-4 motion-safe:animate-[fadeIn_200ms_ease-out]"
+      >
+        <PolicyEditorPanel policy={activePolicy} basePolicy={basePolicy} onChange={setPolicy} />
+        <ReviewTable
+          accounts={result.accounts}
+          context={context}
+          excludedAccountIds={excludedAccountIds}
+          toggleExcluded={toggleExcluded}
+        />
+        <Button
+          variant="primary"
+          onClick={() => {
+            setTab(1);
+            document.getElementById('review-tab-1')?.focus();
+          }}
+        >
+          Next: review notices
+        </Button>
+      </div>
+      <div
+        role="tabpanel"
+        id="review-panel-1"
+        aria-labelledby="review-tab-1"
+        hidden={tab !== 1}
+        className="space-y-4 motion-safe:animate-[fadeIn_200ms_ease-out]"
+      >
+        <NoticesPanel
+          context={context}
+          notices={notices}
+          templates={templates}
+          setTemplates={setTemplates}
+          overrides={overrides}
+          setOverrides={setOverrides}
+        />
+        <ApproveButton
+          context={context}
+          policy={activePolicy}
+          accounts={result.accounts}
+          excludedAccountIds={excludedAccountIds}
+          totals={includedTotalsByCurrency}
+          notices={notices}
+          showSummary={false}
+        />
+      </div>
     </div>
   );
 }
