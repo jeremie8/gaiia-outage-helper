@@ -71,7 +71,10 @@ export function ApproveButton({ context, policy, accounts, excludedAccountIds, t
       const result = await approve(context.incident.id, body);
       setLastRequest(body);
       setResponse(result);
-      downloadCsv(result);
+      if (result.notes.every((note) => note.status !== 'failed')) {
+        void queryClient.invalidateQueries({ queryKey: ['context', context.incident.id] });
+        downloadCsv(result);
+      }
       closeDialog();
     } catch (err) {
       if (err instanceof TotalsMismatchError) {

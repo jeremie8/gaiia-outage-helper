@@ -178,10 +178,11 @@ it('shows note results, downloads again and retries the same approval safely', a
   expect(await screen.findByText('Note added')).toBeDefined();
   expect(screen.getByText(/Failed:/)).toBeDefined();
   expect(screen.getByText('Failed: Unavailable')).toBeDefined();
-  fireEvent.click(screen.getByRole('button', { name: 'Download CSV again' }));
-  expect(click).toHaveBeenCalledTimes(2);
+  expect(screen.queryByRole('button', { name: 'Download CSV again' })).toBeNull();
+  expect(click).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Retry failed notes' }));
   await waitFor(() => expect(screen.getAllByText(/Note already there/)).toHaveLength(2));
+  expect(click).toHaveBeenCalledTimes(1);
   expect(fetchMock).toHaveBeenNthCalledWith(
     2,
     '/api/incidents/i/approve',

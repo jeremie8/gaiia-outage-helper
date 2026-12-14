@@ -7,12 +7,18 @@ import { describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../app.js';
 import { createMockDataSource } from '../datasource/mock.js';
 import { DataSourceError, type DataSource } from '../datasource/types.js';
+import { createNullRunStore } from '../extensions/runs/store.js';
 import { GaiiaError } from '../gaiia/client.js';
 
 const mock = createMockDataSource();
 async function setup(overrides: Partial<DataSource> = {}) {
   const dataSource = { ...mock, ...overrides };
-  return buildApp({ dataSource, dataSourceKind: 'mock', policy: DEFAULT_POLICY });
+  return buildApp({
+    dataSource,
+    dataSourceKind: 'mock',
+    policy: DEFAULT_POLICY,
+    runStore: createNullRunStore(),
+  });
 }
 
 describe('incident routes', () => {

@@ -1,11 +1,18 @@
 import { creditRunSummarySchema, idSchema } from '@oca/shared';
 import type { FastifyPluginCallback } from 'fastify';
 import { z } from 'zod';
-import { createNullRunStore, type RunStore } from './store.js';
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createSqliteRunStore } from './sqlite-store.js';
+import type { RunStore } from './store.js';
 
 export function createRunStore(env: NodeJS.ProcessEnv): RunStore {
-  void env;
-  return createNullRunStore();
+  const path =
+    env.RUNS_DB_PATH ??
+    fileURLToPath(new URL('../../../../../data/credit-runs.sqlite', import.meta.url));
+  if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
+  return createSqliteRunStore(path);
 }
 
 export const registerRunsExtension: FastifyPluginCallback<{ runStore: RunStore }> = (

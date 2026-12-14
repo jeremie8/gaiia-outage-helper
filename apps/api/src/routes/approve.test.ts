@@ -11,9 +11,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../app.js';
 import { createMockDataSource } from '../datasource/mock.js';
 import type { DataSource } from '../datasource/types.js';
-import type { RunStore } from '../extensions/runs/store.js';
+import { createNullRunStore, type RunStore } from '../extensions/runs/store.js';
 
-async function setup(runStore?: RunStore) {
+async function setup(runStore: RunStore = createNullRunStore()) {
   const mock = createMockDataSource();
   const incident = (await mock.listIncidents()).find((item) => item.status === 'RESOLVED');
   if (!incident) throw new Error('No resolved fixture');
@@ -173,7 +173,8 @@ describe('approval', () => {
     );
     expect(second.runRef).toBe(first.runRef);
     expect(second.csvFileName).toBe(first.csvFileName);
-    expect(second.csv).toBe(first.csv);
+    expect(first.csv).toBe('');
+    expect(second.csv).not.toBe('');
     expect(
       second.notes.filter((note) => note.status === 'created').map((note) => note.accountId),
     ).toEqual(failed.map((note) => note.accountId));

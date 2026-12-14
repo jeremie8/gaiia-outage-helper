@@ -15,9 +15,15 @@ Prove the three extensions work together, fix what doesn't, and remove seams not
 3. Fix integration bugs in the smallest place possible. List every non-test file you change and why.
 4. Re-read the code for dead seams: wiring from sessions 27–28 that's now unused must be gone.
 
+## Found by the coordinator after 29a–c (include these)
+
+- When prior runs already cover an account, its row reads "No plans credited · No credit owed", and the totals strip counts it under "No credit owed". It should read "Already credited" (with the amount) and be counted separately, so "nothing left to pay" isn't confused with "never owed".
+- The policy editor shows raw enum values (`ONE_TIME`, `INTERNET_PLAN`, `PENDING`). Show plain labels ("One-time", "Internet plan", "Pending"); keep the values in the data.
+- With a failed note the CSV can't be downloaded (29a). The result view must say why ("Retry the failed notes to get the CSV") instead of hiding the button silently.
+
 ## Files you may touch
 
-`apps/web/test/integration/**`, `apps/api/test/integration/**`; for integration fixes, any file under the three extensions' folders plus `ReviewPage.tsx` and `useReviewState.ts`. Nothing else without explaining why.
+`apps/web/test/integration/**`, `apps/api/test/integration/**`; for integration fixes, any file under the three extensions' folders plus `apps/web/src/features/review/**` and `apps/web/src/features/approval/**`. Nothing else without explaining why.
 
 ## Acceptance
 

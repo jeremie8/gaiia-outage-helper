@@ -68,12 +68,26 @@ describe('run stores', () => {
     }
   });
 
-  it('uses a null store until enabled', async () => {
-    const store = createRunStore({});
+  it('creates the configured SQLite store', async () => {
+    const store = createRunStore({ RUNS_DB_PATH: ':memory:' });
     await store.save(run);
-    expect(await store.get(run.id)).toBeUndefined();
-    expect(await store.listForIncident(run.incidentId)).toEqual([]);
-    expect(await store.nextRunNumber(run.incidentId)).toBe(1);
+    expect(await store.get(run.id)).toEqual(run);
+  });
+
+  it('skips a malformed stored run while keeping valid runs', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'runs-'));
+    try {
+      const path = join(dir, 'runs.sqlite');
+      const store = createSqliteRunStore(path);
+      await store.save(run);
+      const db = new DatabaseSync(path);
+      db.prepare('INSERT INTO credit_runs VALUES (?, ?, ?, ?)').run('bad', run.incidentId, 2, '{');
+      expect(await store.listForIncident(run.incidentId)).toEqual([run]);
+      await expect(store.assertHistoryComplete?.(run.incidentId)).rejects.toThrow();
+      db.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 

@@ -21,7 +21,7 @@ export function createSqliteRunStore(path: string): RunStore {
   );
   const runById = db.prepare('SELECT data FROM credit_runs WHERE id = ?');
   const runsForIncident = db.prepare(
-    'SELECT data FROM credit_runs WHERE incident_id = ? ORDER BY run_number',
+    'SELECT id, data FROM credit_runs WHERE incident_id = ? ORDER BY run_number',
   );
   const nextNumber = db.prepare(
     'SELECT COALESCE(MAX(run_number), 0) + 1 AS next FROM credit_runs WHERE incident_id = ?',
@@ -38,7 +38,21 @@ export function createSqliteRunStore(path: string): RunStore {
 
   return {
     listForIncident(incidentId) {
-      return Promise.resolve().then(() => runsForIncident.all(incidentId).map(read));
+      return Promise.resolve().then(() =>
+        runsForIncident.all(incidentId).flatMap((row) => {
+          try {
+            return [read(row)];
+          } catch {
+            console.error('Skipping invalid stored credit run', { incidentId, runId: row.id });
+            return [];
+          }
+        }),
+      );
+    },
+    assertHistoryComplete(incidentId) {
+      return Promise.resolve().then(() => {
+        runsForIncident.all(incidentId).forEach(read);
+      });
     },
     nextRunNumber(incidentId) {
       return Promise.resolve().then(() => Number(nextNumber.get(incidentId)?.next));

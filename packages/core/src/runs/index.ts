@@ -1,3 +1,4 @@
+export { describePayableLine } from '../credits/payable.js';
 import type { CreditResult, CreditRun, Incident, TotalsByCurrency } from '@oca/shared';
 
 export function applyPriorRuns(result: CreditResult, priorRuns: CreditRun[]): CreditResult {

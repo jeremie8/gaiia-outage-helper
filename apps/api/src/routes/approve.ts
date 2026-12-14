@@ -5,8 +5,7 @@ import {
   buildCsv,
   buildNoteHtml,
   computeCredits,
-  explainLine,
-  formatMoney,
+  describePayableLine,
   runRef,
   sumTotals,
 } from '@oca/core';
@@ -43,6 +42,7 @@ export const approveRoutes: FastifyPluginCallback<{
       return reply.code(409).send({ error: 'INCIDENT_NOT_RESOLVED' });
     }
     const editedPolicy = !isDeepStrictEqual(body.data.policy, policy);
+    await runStore.assertHistoryComplete?.(params.data.id);
     const priorRuns = await runStore.listForIncident(params.data.id);
     const result = applyPriorRuns(computeCredits(context, body.data.policy, Date.now()), priorRuns);
     const excluded = new Set(body.data.excludedAccountIds);
@@ -68,7 +68,8 @@ export const approveRoutes: FastifyPluginCallback<{
           html: buildNoteHtml(account, context, ref, editedPolicy),
         })),
     );
-    if (notes.every((note) => note.status !== 'failed')) {
+    const complete = notes.every((note) => note.status !== 'failed');
+    if (complete) {
       await runStore.save({
         id: randomUUID(),
         incidentId: context.incident.id,
@@ -87,10 +88,7 @@ export const approveRoutes: FastifyPluginCallback<{
             subscriptionId: line.subscriptionId,
             creditCents: line.deltaCents ?? line.creditCents,
             currency: line.currency,
-            explanation:
-              line.deltaCents === undefined
-                ? explainLine(line)
-                : `${explainLine(line)} Already credited ${formatMoney(line.previouslyCreditedCents ?? 0, line.currency)}; this run adds ${formatMoney(line.deltaCents, line.currency)}.`,
+            explanation: describePayableLine(line),
           })),
         ),
         excludedAccountIds: body.data.excludedAccountIds,
@@ -99,7 +97,9 @@ export const approveRoutes: FastifyPluginCallback<{
     }
     return approveResponseSchema.parse({
       runRef: ref,
-      csv: buildCsv({ ...result, accounts, totalsByCurrency: totals }, context, ref, editedPolicy),
+      csv: complete
+        ? buildCsv({ ...result, accounts, totalsByCurrency: totals }, context, ref, editedPolicy)
+        : '',
       csvFileName: `outage-credits-${context.incident.readableId}-R${runNumber}.csv`,
       notes,
     });

@@ -692,6 +692,21 @@ Filled in by session 32.
   - The prompt contradicted itself (max 72h, test with 100h). Codex flagged it instead of guessing.
   - Cherry-picked onto 29b without conflicts, as the ownership table intended.
 
+### 29a — E1: credit runs and recalculation
+
+- **Prompt file**: `29a-credit-runs.v1.md`
+- **Date**: 2026-12-13
+- **Branch / worktree**: session/29a-credit-runs-v1 (base `5f0a581`)
+- **Outcome**: accepted
+- **One-shot**: no (stopped twice on scope: exporting a core helper, then the seam test; a coordinator note allowed both)
+- **Diff stats**: 17 files changed, +388 / −68
+- **Commit**: feat(runs): persist credit runs and show run history
+- **What it produced**: the SQLite run store switched on (`RUNS_DB_PATH`, default `data/credit-runs.sqlite`), a change banner and past-runs panel, unreadable stored runs skipped, the delta wording moved to core, the review refreshed after a successful approval, and no CSV download while a note failed (the run isn't saved yet).
+- **What surprised me / lesson**:
+  - All three extensions applied with no conflicts, so session 30 didn't run. The seams (27, 28) and the ownership table did their job.
+  - The coordinator's mock check: run 1 credited $9.92; after moving the incident end one day later, run 2 wrote 5 new notes and credited only the $9.86 difference.
+  - The screenshot showed what tests can't: once a run covers everything, rows say "No credit owed" instead of "Already credited". That interaction between E1 and the $0 rows (23g) is session 31's job.
+
 ## Entry template
 
 Copy this block for each session run, accepted or rejected. For a rejected attempt, add a new entry for the next version rather than editing the old one.
