@@ -46,7 +46,7 @@ pnpm dev
 | Cap | At most one effective monthly price per subscription. |
 | Eligible plans | Recurring main-service charges in service during the outage; exclude prepaid, one-time, discounts, fees and category OTHER. |
 
-For a three-day outage in a 30-day period, a $57.99 monthly plan earns $57.99 × 3 ÷ 30 = **$5.80**, rounded up. See [SPEC.md](SPEC.md) for service intervals, pricing and other rules.
+For a three-day outage in a 30-day period, a $57.99 monthly plan earns $57.99 × 3 ÷ 30 = **$5.80**, rounded up. See [the spec](prompts/SPEC.md) for service intervals, pricing and other rules.
 
 ## Architecture
 
@@ -76,7 +76,7 @@ web  <---->  api  <---->  gaiia or fixtures
 
 ## How it was built
 
-A coordinator split the work into prompts, each run in a fresh session and worktree with one commit. The human reviewed results before the coordinator integrated them. The [journal summary](prompts/README.md) tells the story and links to the full record.
+A coordinator split the work into prompts, each run in a fresh session and worktree with one commit. I reviewed each result before the coordinator integrated it. The [journal summary](prompts/README.md) tells the story and links to the full record.
 
 ## Commands
 

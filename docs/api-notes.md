@@ -8,7 +8,6 @@ Facts verified against the sandbox on 2026-12-10, with read-only queries. Full s
 - Auth header: `X-Gaiia-Api-Key: $GAIIA_API_KEY`. Never log it.
 - All timestamps are UTC ISO strings. Formats vary: incidents return `2025-05-12T07:00:00.000Z`, subscriptions return `2023-08-01T14:02:59+00:00`. Parse with `Date`, never compare strings.
 - Money is integer cents ("smallest currency unit") everywhere. Currency is an enum: `CAD | USD | ARS | COP | BMD | GBP | EUR`. The sandbox is 100% `USD`.
-- Docs pages are a client-rendered SPA. The text below was read from the docs JS bundle (`app.gaiia.com/static/js/*.chunk.js`), not from a browser.
 
 ## Rate limits (docs: /docs/rate-limits)
 
@@ -65,7 +64,7 @@ Facts verified against the sandbox on 2026-12-10, with read-only queries. Full s
 - `BillingSubscription.numberOfRecurrenceDelay` = cycles skipped before billing starts. Null in the sandbox.
 - `BillingCycleAnchor { currentPeriodStart currentPeriodEnd }` exists in the schema but no queryable field returns it.
 
-Consequence for the formula: "billing period" = the calendar-month period that contains the outage, anchored on `billingPeriodDay`. For accounts with `billingPeriodDay = null`, there is no period to anchor on. See SPEC.md, Open questions.
+Consequence for the formula: "billing period" = the calendar-month period that contains the outage, anchored on `billingPeriodDay`. For accounts with `billingPeriodDay = null`, there is no period to anchor on. See prompts/SPEC.md, Open questions.
 
 ## Real values: `paymentStrategy`, `usageType`, product types
 
@@ -107,7 +106,7 @@ From all 72 sandbox subscriptions (`billingSubscriptions(first: 100)`, one page,
 - `createNote(input: CreateNoteInput!): CreateNoteResult!` → `{ note }`. **No `errors` field**; failures arrive as top-level GraphQL errors.
 - Content is **HTML**: existing notes look like `<div>Test 1</div>`.
 - Read back with `Account.notes(filter: { isDeleted: { equals: false }, isReply: { equals: false } }, orderBy: [{ field: CREATED_AT, direction: DESC }])`. Without a filter it includes replies and deleted notes.
-- Notes have no external id or metadata field. Idempotency must come from a marker in the content (see SPEC.md).
+- Notes have no external id or metadata field. Idempotency must come from a marker in the content (see prompts/SPEC.md).
 - **HTML comments are stripped on write** (checked by `pnpm seed --check-notes`, 2026-12-13): `<div>[JV-POC] seed check</div><!-- jv-poc-seed-check -->` reads back as `<div>[JV-POC] seed check</div>`. A hidden marker can't carry the dedupe key; keep the visible `Ref:`.
 - `deleteNote(noteId)` returns `errors` (`NOTE_ALREADY_DELETED`, `NOT_NOTE_CREATOR`, `NOTE_NOT_FOUND`). Only the note's creator can delete it. Deleted notes still exist behind `isDeleted`, hence the read filter above.
 - No `viewer`/`me` query exists, so the API key's own user id can't be looked up directly to filter `createdBy`.

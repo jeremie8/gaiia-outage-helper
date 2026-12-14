@@ -2,22 +2,22 @@
 
 ## How we worked
 
-A coordinator kept the plan and journal, and gave each fresh session one prompt in its own worktree. Codex and Claude worked on sessions; each agent reviewed its changes and made one commit. The human reviewed results, and the coordinator integrated accepted work, using cherry-picks for parallel branches. The journal records outcomes and lessons; the full entries retain the prompt and review details.
+A coordinator kept the plan and journal, and gave each fresh session one prompt in its own worktree. Codex and Claude worked on sessions; each agent reviewed its changes and made one commit. I reviewed results, and the coordinator integrated accepted work, using cherry-picks for parallel branches. The journal records outcomes and lessons; the full entries retain the prompt and review details.
 
 ## The build in phases
 
-- **Spec and plan:** Read-only gaiia discovery exposed policy questions; the human answered them before the plan was split into reviewable sessions.
+- **Spec and plan:** Read-only gaiia discovery exposed policy questions; I answered them before the plan was split into reviewable sessions.
 - **Core and data:** Shared types, credit rules, explanations and export builders grew alongside the gaiia client, sandbox seed and offline fixtures.
 - **API and web:** Incident routes, approval notes and CSV exports connected to the review and approval screens.
 - **UI redesign:** Tailwind, dark mode and a series of table and approval refinements made the workflow easier to scan.
 - **Hardening:** The team handled malformed data, CSV safety, clearer errors and repeatable test data.
 - **Extensions:** Run history and credit differences, customer notice previews, and a live policy editor were built on shared foundations.
-- **Human-driven redesign:** Feedback led to account and notice tabs, editable messages, simpler rows and a policy dialog.
+- **Redesign from my review:** My feedback led to account and notice tabs, editable messages, simpler rows and a policy dialog.
 - **Integration and docs:** Cross-feature tests checked policies, notices and runs together; this summary makes the records easier to navigate.
 
 ## Sessions
 
-The result is the recorded outcome; a follow-up within an accepted session is noted where relevant.
+Sessions are listed in the order they ran, which is why the numbers jump around.
 
 | Session | Title | Result | Note |
 |---|---|---|---|
@@ -75,7 +75,7 @@ The result is the recorded outcome; a follow-up within an accepted session is no
 | 33g | Simpler account rows | Accepted | Simplified account rows and explanations. |
 | 33i | Policy dialog visual hierarchy | Accepted | Clarified the policy dialog hierarchy. |
 | 33h | Notices table, placeholder sidebar, Approve on top | Accepted | Changed notice previews to a table. |
-| 33j | One totals bar above the tabs (plus the human's live polish) | Accepted | Unified totals and actions above the tabs. |
+| 33j | One totals bar above the tabs (plus my live polish) | Accepted | Unified totals and actions above the tabs. |
 | 33k | The default policy is the config file | Accepted | Saved the default policy to the config file. |
 | 33l | Pin the totals bar while scrolling | Accepted | Kept the totals bar visible while scrolling. |
 | 31 | Cross-extension integration pass | Accepted | Tested policy, notices and runs together. |
@@ -91,4 +91,4 @@ The result is the recorded outcome; a follow-up within an accepted session is no
 - Parallel changes passed alone but broke a test together after a policy source was renamed; full checks after integration caught it.
 - A retry must accept an existing note even if the notice was edited after a partial failure, or the run cannot finish.
 
-Read the [full journal](JOURNAL.md), the [session prompt archive](../PLAN.md), and the [coordinator instructions](ORCHESTRATOR.md).
+Read the [full journal](JOURNAL.md), the [session prompt archive](PLAN.md), and the [coordinator instructions](ORCHESTRATOR.md).

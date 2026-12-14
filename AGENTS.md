@@ -2,7 +2,7 @@
 
 Read by every coding agent (Codex reads this file; `CLAUDE.md` imports it).
 
-Outage Credit Assistant: a local full-stack POC on top of the gaiia GraphQL API. Read `SPEC.md` for what to build, `PLAN.md` for the session you're in, `docs/api-notes.md` before touching the gaiia client.
+Outage Credit Assistant: a local full-stack POC on top of the gaiia GraphQL API. Read `prompts/SPEC.md` for what to build, `prompts/PLAN.md` for the session you're in, `docs/api-notes.md` before touching the gaiia client.
 
 ## Workflow rule (every session)
 
@@ -68,7 +68,7 @@ prompts/              session prompts and the prompting journal
 
 ## Conventions
 
-- **Domain logic is pure and fully tested.** `packages/core` has no I/O, no `Date.now()`, no `Math.random()`, no env access. Time comes in as arguments. Every rule in SPEC.md's policy section and every worked example has a test.
+- **Domain logic is pure and fully tested.** `packages/core` has no I/O, no `Date.now()`, no `Math.random()`, no env access. Time comes in as arguments. Every rule in `prompts/SPEC.md`'s policy section and every worked example has a test.
 - **Money is integer cents** with an explicit `currency`. Format only at the edge (UI, CSV, notes).
 - **Time** is handled as UTC epoch milliseconds inside `core`; parse ISO strings at the boundary.
 - **Validate at boundaries.** gaiia responses are mapped through typed codegen + mappers; API inputs and fixture files are parsed with Zod from `@oca/shared`. No `as` casts on external data.
