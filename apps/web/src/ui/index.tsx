@@ -95,6 +95,7 @@ export function Spinner({ children }: { children: ReactNode }) {
 export const table = {
   head: 'whitespace-nowrap bg-surface-muted text-left text-xs font-semibold uppercase tracking-wide text-text-muted',
   cell: 'whitespace-nowrap px-5 py-4',
+  wrapCell: 'px-5 py-4',
   row: 'border-t border-border hover:bg-surface-muted/60',
   numeric: 'text-right tabular-nums',
 };

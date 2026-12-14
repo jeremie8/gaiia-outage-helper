@@ -46,6 +46,28 @@ function summary(line: CreditLine) {
   return `${duration(visual.days)} of ${money(visual.price, line.currency)}/mo (${visual.period}-day period)${difference}${qualifiers.length ? ` · ${qualifiers.join(' · ')}` : ''}`;
 }
 
+function AccountSum({
+  lines,
+  field,
+}: {
+  lines: CreditLine[];
+  field: 'previouslyCreditedCents' | 'deltaCents';
+}) {
+  const sums = new Map<string, number>();
+  lines.forEach((line) => {
+    const cents = line[field];
+    if (cents !== undefined) sums.set(line.currency, (sums.get(line.currency) ?? 0) + cents);
+  });
+  if (sums.size === 0) return <>—</>;
+  return (
+    <>
+      {[...sums].map(([currency, cents]) => (
+        <div key={currency}>{money(cents, currency)}</div>
+      ))}
+    </>
+  );
+}
+
 function Explanation({ line }: { line: CreditLine }) {
   return (
     <Popover
@@ -197,10 +219,7 @@ export function ReviewTable({
                   <tr
                     className={`${table.row} transition-colors duration-150 motion-reduce:transition-none ${excluded || noCredit ? '[&>td:not(:last-child)]:opacity-50 [&>th]:opacity-50' : ''}`}
                   >
-                    <th
-                      scope="row"
-                      className={`${table.cell} whitespace-normal break-words text-left`}
-                    >
+                    <th scope="row" className={`${table.wrapCell} break-words text-left`}>
                       {name} {details && `(#${details.readableId})`}
                     </th>
                     <td className={`${table.cell} ${table.numeric}`}>
@@ -210,7 +229,7 @@ export function ReviewTable({
                             <div key={currency}>{money(cents, currency)}</div>
                           ))}
                     </td>
-                    <td className={`${table.cell} whitespace-normal break-words`}>
+                    <td className={`${table.wrapCell} break-words`}>
                       <div className="flex flex-wrap gap-1.5">
                         {(planList.length > 3 ? planList.slice(0, 2) : planList).map(
                           ([key, plan]) =>
@@ -233,7 +252,7 @@ export function ReviewTable({
                         {planList.length > 3 && <Badge>+{planList.length - 2}</Badge>}
                       </div>
                     </td>
-                    <td className={`${table.cell} whitespace-normal break-words`}>
+                    <td className={`${table.wrapCell} break-words`}>
                       {account.lines.length === 0 ? (
                         <>
                           <Badge>No credit owed</Badge> <Badge>No subscriptions</Badge>
@@ -304,18 +323,10 @@ export function ReviewTable({
                     {hasDeltas && (
                       <>
                         <td className={`${table.cell} ${table.numeric}`}>
-                          {account.lines.length === 1 &&
-                          account.lines[0]!.previouslyCreditedCents !== undefined
-                            ? money(
-                                account.lines[0]!.previouslyCreditedCents,
-                                account.lines[0]!.currency,
-                              )
-                            : '—'}
+                          <AccountSum lines={account.lines} field="previouslyCreditedCents" />
                         </td>
                         <td className={`${table.cell} ${table.numeric}`}>
-                          {account.lines.length === 1 && account.lines[0]!.deltaCents !== undefined
-                            ? money(account.lines[0]!.deltaCents, account.lines[0]!.currency)
-                            : '—'}
+                          <AccountSum lines={account.lines} field="deltaCents" />
                         </td>
                       </>
                     )}
@@ -336,17 +347,14 @@ export function ReviewTable({
                         key={line.subscriptionId}
                         className={`bg-surface-muted ${excluded || !line.credited || line.creditCents <= 0 ? 'text-text-muted' : ''} ${excluded ? 'opacity-50' : ''}`}
                       >
-                        <th
-                          scope="row"
-                          className={`${table.cell} whitespace-normal text-left font-normal`}
-                        >
+                        <th scope="row" className={`${table.wrapCell} text-left font-normal`}>
                           <Badge>{line.productName}</Badge>
                         </th>
                         <td className={`${table.cell} ${table.numeric}`}>
                           {money(line.creditCents, line.currency)}
                         </td>
                         <td className={table.cell}>—</td>
-                        <td className={`${table.cell} whitespace-normal break-words`}>
+                        <td className={`${table.wrapCell} break-words`}>
                           <Explanation line={line} />
                         </td>
                         {hasDeltas && (

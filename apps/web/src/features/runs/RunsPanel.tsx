@@ -1,15 +1,17 @@
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { Fragment, useState } from 'react';
 import { detectIncidentChanges, formatMoney } from '@oca/core';
 import { currencyEnum } from '@oca/shared';
 import type {
+  CreditPolicy,
   CreditResult,
   CreditRun,
   IncidentContextResponse,
   TotalsByCurrency,
 } from '@oca/shared';
-import { Alert, Badge, Button, Card, Spinner } from '../../ui/index.js';
-import { getRun } from './runs-api.js';
+import { formatDate, formatDuration } from '../../dateTime.js';
+import { Alert, Badge, Button, Card } from '../../ui/index.js';
+import { Popover } from '../../ui/Popover.js';
+import { policyValueLabels } from '../policy-editor/PolicyEditorPanel.js';
 
 function totals(values: TotalsByCurrency) {
   return (
@@ -19,43 +21,139 @@ function totals(values: TotalsByCurrency) {
   );
 }
 
-function RunDetail({ id }: { id: string }) {
-  const query = useQuery({ queryKey: ['run', id], queryFn: () => getRun(id) });
-  if (query.isPending) return <Spinner>Loading run…</Spinner>;
-  if (query.isError) return <Alert variant="danger">Could not load this run.</Alert>;
-  const run = query.data;
+const PREVIEW_COUNT = 4;
+
+function AccountList({ ids, name }: { ids: string[]; name: (id: string) => string }) {
+  const [expanded, setExpanded] = useState(false);
+  if (ids.length === 0) return <>None</>;
   return (
-    <div className="space-y-3 border-t border-border p-5 text-sm">
-      <h4 className="font-semibold">Run {run.runNumber} details</h4>
+    <>
+      {(expanded ? ids : ids.slice(0, PREVIEW_COUNT)).map(name).join(', ')}
+      {ids.length > PREVIEW_COUNT && (
+        <button
+          type="button"
+          className="ml-2 rounded text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? 'Show fewer' : `+${ids.length - PREVIEW_COUNT} others`}
+        </button>
+      )}
+    </>
+  );
+}
+
+function list(values: readonly string[]) {
+  return values.map((value) => policyValueLabels[value] ?? value).join(', ') || 'None';
+}
+
+function PolicyRows({ policy }: { policy: CreditPolicy }) {
+  const rows: [string, string][] = [
+    ['Minimum affected time', `${policy.minimumOutageHours} hours`],
+    ['Round up affected time', policy.roundUpToWholeDays ? 'Yes' : 'No'],
+    ['Cap at one billing period', policy.capAtOneBillingPeriod ? 'Yes' : 'No'],
+    ['Payment types', list(policy.creditablePaymentStrategies)],
+    ['Charge types', list(policy.creditableProductTypes)],
+    ['Service categories', list(policy.creditableCategoryTypes)],
+    ['Excluded statuses', list(policy.excludedStatuses)],
+    [
+      'Missing billing period',
+      policy.noBillingPeriodFallback === 'calendarMonth' ? 'Calendar month' : 'Fixed 30 days',
+    ],
+    ['Required contact subscription', policy.noticeRequiredContactSubscription ?? 'None'],
+  ];
+  return (
+    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+      {rows.map(([label, value]) => (
+        <Fragment key={label}>
+          <dt className="text-text-muted">{label}</dt>
+          <dd>{value}</dd>
+        </Fragment>
+      ))}
+    </dl>
+  );
+}
+
+function RunDetail({
+  run,
+  context,
+  result,
+}: {
+  run: CreditRun;
+  context: IncidentContextResponse;
+  result: CreditResult;
+}) {
+  const name = (id: string) => {
+    const account = context.accounts.find((item) => item.id === id);
+    return account ? `${account.displayName} (#${account.readableId})` : id;
+  };
+  const plans = new Map(
+    result.accounts.flatMap((account) =>
+      account.lines.map((line) => [line.subscriptionId, line.productName] as const),
+    ),
+  );
+  const byAccount = new Map<string, CreditRun['lines']>();
+  run.lines.forEach((line) =>
+    byAccount.set(line.accountId, [...(byAccount.get(line.accountId) ?? []), line]),
+  );
+  const snapshot = run.incidentSnapshot;
+  return (
+    <div className="mt-4 space-y-4 border-t border-border pt-4 text-sm">
       <p>
-        {run.incidentSnapshot.name}: {run.incidentSnapshot.startedAt} →{' '}
-        {run.incidentSnapshot.resolvedAt}
+        {formatDate(snapshot.startedAt)} → {formatDate(snapshot.resolvedAt)} (
+        {formatDuration(snapshot.startedAt, snapshot.resolvedAt)})
       </p>
-      <p>Impacted accounts: {run.incidentSnapshot.impactedAccountIds.join(', ') || 'None'}</p>
-      <p>Excluded accounts: {run.excludedAccountIds.join(', ') || 'None'}</p>
+      <div className="space-y-1">
+        <p>
+          <span className="text-text-muted">Impacted accounts:</span>{' '}
+          <AccountList ids={snapshot.impactedAccountIds} name={name} />
+        </p>
+        <p>
+          <span className="text-text-muted">Excluded accounts:</span>{' '}
+          <AccountList ids={run.excludedAccountIds} name={name} />
+        </p>
+      </div>
       <details>
         <summary className="cursor-pointer font-medium">Policy</summary>
-        <pre className="overflow-x-auto whitespace-pre-wrap">
-          {JSON.stringify(run.policy, null, 2)}
-        </pre>
+        <div className="mt-2">
+          <PolicyRows policy={run.policy} />
+        </div>
       </details>
-      <h5 className="font-semibold">Credit lines</h5>
-      {run.lines.length === 0 ? (
-        <p>No lines.</p>
-      ) : (
-        <ul className="space-y-2">
-          {run.lines.map((line, i) => (
-            <li key={`${line.subscriptionId}-${i}`} className="rounded-lg bg-surface-muted p-3">
-              <p>
-                {line.accountId} / {line.subscriptionId}
-                {run.excludedAccountIds.includes(line.accountId) ? ' (excluded)' : ''}:{' '}
-                {formatMoney(line.creditCents, line.currency)} {line.currency}
-              </p>
-              <p>{line.explanation}</p>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div>
+        <h5 className="mb-2 font-semibold">Credit lines</h5>
+        {run.lines.length === 0 ? (
+          <p>No lines.</p>
+        ) : (
+          <table className="w-full">
+            <tbody>
+              {[...byAccount].map(([accountId, lines]) =>
+                lines.map((line, i) => (
+                  <tr
+                    key={`${line.subscriptionId}-${i}`}
+                    className={`${i === 0 ? 'border-t border-border' : ''} ${line.creditCents === 0 ? '[&>td]:text-text-muted' : ''}`}
+                  >
+                    <th scope="row" className="py-1.5 pr-3 text-left align-top font-medium">
+                      {i === 0 && (
+                        <>
+                          {name(accountId)}
+                          {run.excludedAccountIds.includes(accountId) && ' (excluded)'}
+                        </>
+                      )}
+                    </th>
+                    <td className="py-1.5 pr-3 align-top">
+                      <Popover details={line.explanation}>
+                        {plans.get(line.subscriptionId) ?? line.subscriptionId}
+                      </Popover>
+                    </td>
+                    <td className="py-1.5 text-right align-top tabular-nums">
+                      {formatMoney(line.creditCents, line.currency)}
+                    </td>
+                  </tr>
+                )),
+              )}
+            </tbody>
+          </table>
+        )}
+      </div>
       <p className="font-semibold">Total: {totals(run.totals)}</p>
     </div>
   );
@@ -68,6 +166,7 @@ function policySummary(run: CreditRun) {
 
 export function RunsPanel({
   context,
+  result,
   mode = 'history',
 }: {
   context: IncidentContextResponse;
@@ -114,7 +213,7 @@ export function RunsPanel({
                         <p>
                           <Badge>Run {run.runNumber}</Badge>{' '}
                           <span className="text-sm">
-                            {run.approvedAt} · {totals(run.totals)}
+                            {formatDate(run.approvedAt)} · {totals(run.totals)}
                           </span>
                         </p>
                         <p className="text-sm text-text-muted">{policySummary(run)}</p>
@@ -123,7 +222,9 @@ export function RunsPanel({
                         {selected === run.id ? 'Close' : 'View run'}
                       </Button>
                     </div>
-                    {selected === run.id && <RunDetail id={run.id} />}
+                    {selected === run.id && (
+                      <RunDetail run={run} context={context} result={result} />
+                    )}
                   </div>
                 ))}
               </div>

@@ -275,7 +275,7 @@ export function NoticesPanel({
                       </tr>
                       {open && (
                         <tr className={table.row}>
-                          <td colSpan={4} className={`${table.cell} whitespace-normal`}>
+                          <td colSpan={4} className={table.wrapCell}>
                             {notice.channel === 'skipped' ? (
                               <p>
                                 {notice.skipReason === 'opted-out'

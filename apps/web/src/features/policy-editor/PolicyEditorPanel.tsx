@@ -14,7 +14,7 @@ import { Alert, Badge, Button } from '../../ui/index.js';
 import { Popover } from '../../ui/Popover.js';
 
 const inputClass = 'rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text';
-const labels: Record<string, string> = {
+export const policyValueLabels: Record<string, string> = {
   RECURRING: 'Recurring',
   ONE_TIME: 'One-time',
   PREPAID: 'Prepaid',
@@ -169,7 +169,7 @@ export function PolicySettings({
                   if (parsed.success) setDraft(parsed.data);
                 }}
               />
-              {labels[value] ?? value.toLowerCase().replaceAll('_', ' ')}
+              {policyValueLabels[value] ?? value.toLowerCase().replaceAll('_', ' ')}
             </label>
           ))}
         </div>

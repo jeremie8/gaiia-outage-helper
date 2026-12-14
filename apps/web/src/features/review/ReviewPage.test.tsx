@@ -221,6 +221,9 @@ it('shows plan overflow and prior credits', () => {
   );
   expect(screen.getByText('+2')).toBeDefined();
   expect(screen.getByText(/Already credited: \$4.00/)).toBeDefined();
+  const cells = screen.getAllByRole('row')[1]!.querySelectorAll('td');
+  expect(cells[3]!.textContent).toBe('$4.00');
+  expect(cells[4]!.textContent).toBe('$0.00');
   expect(screen.queryByText('No credit owed')).toBeNull();
 });
 
