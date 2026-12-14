@@ -80,14 +80,3 @@ Sessions are listed in the order they ran, which is why the numbers jump around.
 | 31 | Cross-extension integration pass | Tested policy, notices and runs together. |
 | 32 | Docs humans can read | Short README, this summary, full journal archived. |
 
-## Lessons
-
-- Discovery found that many sandbox accounts lacked a billing period and equipment had no dedicated flag; policy needed human decisions.
-- gaiia strips HTML comments from notes, so a visible reference carries the duplicate check.
-- A large first scaffold prompted smaller sessions that were easier to review.
-- Screenshots exposed confusing zero-credit wording that tests had not caught.
-- Human feedback simplified account rows by removing a column and moving detail on demand.
-- Parallel changes passed alone but broke a test together after a policy source was renamed; full checks after integration caught it.
-- A retry must accept an existing note even if the notice was edited after a partial failure, or the run cannot finish.
-
-Read the [full journal](JOURNAL.md), the [session prompt archive](PLAN.md), and the [coordinator instructions](ORCHESTRATOR.md).
